@@ -1,0 +1,359 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Document>
+  <Engineering version="V20" />
+  <DocumentInfo>
+    <Created>2026-10-21T12:16:32.6945647Z</Created>
+    <ExportSetting>None</ExportSetting>
+    <InstalledProducts>
+      <Product>
+        <DisplayName>Totally Integrated Automation Portal</DisplayName>
+        <DisplayVersion>V20</DisplayVersion>
+      </Product>
+      <OptionPackage>
+        <DisplayName>TIA Portal Openness</DisplayName>
+        <DisplayVersion>V20</DisplayVersion>
+      </OptionPackage>
+      <OptionPackage>
+        <DisplayName>TIA Portal Version Control Interface</DisplayName>
+        <DisplayVersion>V20</DisplayVersion>
+      </OptionPackage>
+      <Product>
+        <DisplayName>STEP 7 Professional</DisplayName>
+        <DisplayVersion>V20</DisplayVersion>
+      </Product>
+      <OptionPackage>
+        <DisplayName>STEP 7 Safety</DisplayName>
+        <DisplayVersion>V20</DisplayVersion>
+      </OptionPackage>
+      <Product>
+        <DisplayName>WinCC Basic/Comfort/Advanced</DisplayName>
+        <DisplayVersion>V20</DisplayVersion>
+      </Product>
+      <Product>
+        <DisplayName>WinCC Unified</DisplayName>
+        <DisplayVersion>V20</DisplayVersion>
+      </Product>
+    </InstalledProducts>
+  </DocumentInfo>
+  <SW.Blocks.OB ID="0">
+    <AttributeList>
+      <HeaderAuthor>Iago Duran</HeaderAuthor>
+      <HeaderFamily>Drives</HeaderFamily>
+      <Interface><Sections xmlns="http://www.siemens.com/automation/Openness/SW/Interface/v5">
+  <Section Name="Input">
+    <Member Name="Initial_Call" Datatype="Bool" Informative="true">
+      <Comment>
+        <MultiLanguageText Lang="en-US">Initial call of this OB</MultiLanguageText>
+      </Comment>
+    </Member>
+    <Member Name="Remanence" Datatype="Bool" Informative="true">
+      <Comment>
+        <MultiLanguageText Lang="en-US">=True, if remanent data are available</MultiLanguageText>
+      </Comment>
+    </Member>
+  </Section>
+  <Section Name="Temp" />
+  <Section Name="Constant" />
+</Sections></Interface>
+      <MemoryLayout>Optimized</MemoryLayout>
+      <Name>Main</Name>
+      <Namespace />
+      <Number>1</Number>
+      <ProgrammingLanguage>SCL</ProgrammingLanguage>
+      <SecondaryType>ProgramCycle</SecondaryType>
+      <SetENOAutomatically>false</SetENOAutomatically>
+    </AttributeList>
+    <ObjectList>
+      <MultilingualText ID="1" CompositionName="Comment">
+        <ObjectList>
+          <MultilingualTextItem ID="2" CompositionName="Items">
+            <AttributeList>
+              <Culture>en-US</Culture>
+              <Text>==============================================================================
+ OB ciclico de la cinta DEMO-Cinta01.
+
+ El OB ciclico se llama "Main" porque ese es el nombre que le pone TIA al
+ OB1 del sistema: generar desde una fuente un OB llamado "OB_Main" falla con
+ 'Type conflict: Object "OB_Main" cannot be overwritten'. El estandar
+ OB_&lt;Funcion&gt; de 20-standards/naming.md aplica a los OB de arranque y de
+ error, no al OB1 del sistema, cuyo nombre es de TIA.
+
+ Una cinta con un solo motor (M01) y seta de emergencia.
+
+ El enclavamiento NO se calcula dentro del FB: se ve aqui, en el punto de
+ llamada, que es donde lo mira el mantenedor de la maquina. Ver R08.
+
+ La seta de emergencia (DI_ES01_Ok, contacto normalmente cerrado: TRUE cuando
+ NO esta pulsada) hace las dos cosas que tiene que hacer, y las dos son
+ obligatorias:
+   1. ProhÃ­be arrancar: el Interlock del FB exige DI_ES01_Ok.
+   2. Ordena parar:     CmdStop incluye NOT DI_ES01_Ok, de modo que con la
+                        seta pulsada el motor para aunque nadie pulse el
+                        boton de paro.
+ Si solo se hiciera la primera, el motor seguiria girando con la seta
+ pulsada. Eso no es una seta de emergencia: es un pulsador de arranque.
+
+ "DI_M01_Start" y "DI_M01_Stop" los escribe el HMI (botones de la pantalla
+ Main) y tambien pueden venir de un pulsador de campo. "DI_M01_Feedback"
+ llega del contacto auxiliar del contactor.
+
+ Al generar este bloque, TIA crea el DB de instancia "iDB_M01" del FB_Motor.
+==============================================================================</Text>
+            </AttributeList>
+          </MultilingualTextItem>
+        </ObjectList>
+      </MultilingualText>
+      <SW.Blocks.CompileUnit ID="3" CompositionName="CompileUnits">
+        <AttributeList>
+          <NetworkSource><StructuredText xmlns="http://www.siemens.com/automation/Openness/SW/NetworkSource/StructuredText/v4">
+  <NewLine UId="21" />
+  <Access Scope="Call" UId="22">
+    <CallInfo UId="23" BlockType="FB" Name="FB_Motor">
+      <Instance Scope="GlobalVariable" UId="24">
+        <Component Name="iDB_M01" UId="25">
+          <BooleanAttribute Name="HasQuotes" UId="26">true</BooleanAttribute>
+        </Component>
+      </Instance>
+      <Token Text="(" UId="27" />
+      <Parameter Name="CmdStart" UId="28">
+        <Blank UId="29" />
+        <Token Text=":=" UId="30" />
+        <Blank UId="31" />
+        <Access Scope="GlobalVariable" UId="32">
+          <Symbol UId="33">
+            <Component Name="DI_M01_Start" UId="34">
+              <BooleanAttribute Name="HasQuotes" UId="35">true</BooleanAttribute>
+            </Component>
+          </Symbol>
+        </Access>
+      </Parameter>
+      <Token Text="," UId="36" />
+      <NewLine UId="37" />
+      <Blank Num="10" UId="38" />
+      <Parameter Name="CmdStop" UId="39">
+        <Blank UId="40" />
+        <Token Text=":=" UId="41" />
+        <Blank UId="42" />
+        <Access Scope="GlobalVariable" UId="43">
+          <Symbol UId="44">
+            <Component Name="DI_M01_Stop" UId="45">
+              <BooleanAttribute Name="HasQuotes" UId="46">true</BooleanAttribute>
+            </Component>
+          </Symbol>
+        </Access>
+        <Blank UId="47" />
+        <Token Text="OR" UId="48" />
+        <Blank UId="49" />
+        <Token Text="NOT" UId="50" />
+        <Blank UId="51" />
+        <Access Scope="GlobalVariable" UId="52">
+          <Symbol UId="53">
+            <Component Name="DI_ES01_Ok" UId="54">
+              <BooleanAttribute Name="HasQuotes" UId="55">true</BooleanAttribute>
+            </Component>
+          </Symbol>
+        </Access>
+      </Parameter>
+      <Token Text="," UId="56" />
+      <NewLine UId="57" />
+      <Blank Num="10" UId="58" />
+      <Parameter Name="CmdReset" UId="59">
+        <Blank UId="60" />
+        <Token Text=":=" UId="61" />
+        <Blank UId="62" />
+        <Access Scope="GlobalVariable" UId="63">
+          <Symbol UId="64">
+            <Component Name="DI_M01_Reset" UId="65">
+              <BooleanAttribute Name="HasQuotes" UId="66">true</BooleanAttribute>
+            </Component>
+          </Symbol>
+        </Access>
+      </Parameter>
+      <Token Text="," UId="67" />
+      <NewLine UId="68" />
+      <Blank Num="10" UId="69" />
+      <Parameter Name="Interlock" UId="70">
+        <Blank UId="71" />
+        <Token Text=":=" UId="72" />
+        <Blank UId="73" />
+        <Access Scope="GlobalVariable" UId="74">
+          <Symbol UId="75">
+            <Component Name="DI_ES01_Ok" UId="76">
+              <BooleanAttribute Name="HasQuotes" UId="77">true</BooleanAttribute>
+            </Component>
+          </Symbol>
+        </Access>
+      </Parameter>
+      <Token Text="," UId="78" />
+      <NewLine UId="79" />
+      <Blank Num="10" UId="80" />
+      <Parameter Name="Feedback" UId="81">
+        <Blank UId="82" />
+        <Token Text=":=" UId="83" />
+        <Blank UId="84" />
+        <Access Scope="GlobalVariable" UId="85">
+          <Symbol UId="86">
+            <Component Name="DI_M01_Feedback" UId="87">
+              <BooleanAttribute Name="HasQuotes" UId="88">true</BooleanAttribute>
+            </Component>
+          </Symbol>
+        </Access>
+      </Parameter>
+      <Token Text="," UId="89" />
+      <NewLine UId="90" />
+      <Blank Num="10" UId="91" />
+      <Parameter Name="FeedbackUsed" UId="92">
+        <Blank UId="93" />
+        <Token Text=":=" UId="94" />
+        <Blank UId="95" />
+        <Access Scope="LiteralConstant" UId="96">
+          <Constant UId="97">
+            <ConstantValue UId="99">TRUE</ConstantValue>
+          </Constant>
+        </Access>
+      </Parameter>
+      <Token Text="," UId="100" />
+      <NewLine UId="101" />
+      <Blank Num="10" UId="102" />
+      <Parameter Name="StartTimeout" UId="103">
+        <Blank UId="104" />
+        <Token Text=":=" UId="105" />
+        <Blank UId="106" />
+        <Access Scope="TypedConstant" UId="107">
+          <Constant UId="108">
+            <ConstantValue UId="109">T#3S</ConstantValue>
+          </Constant>
+        </Access>
+      </Parameter>
+      <Token Text="," UId="110" />
+      <NewLine UId="111" />
+      <Blank Num="10" UId="112" />
+      <Parameter Name="StopTimeout" UId="113">
+        <Blank UId="114" />
+        <Token Text=":=" UId="115" />
+        <Blank UId="116" />
+        <Access Scope="TypedConstant" UId="117">
+          <Constant UId="118">
+            <ConstantValue UId="119">T#3S</ConstantValue>
+          </Constant>
+        </Access>
+      </Parameter>
+      <Token Text="," UId="120" />
+      <NewLine UId="121" />
+      <Blank Num="10" UId="122" />
+      <Parameter Name="Run" UId="123">
+        <Blank UId="124" />
+        <Token Text="=&gt;" UId="125" />
+        <Blank UId="126" />
+        <Access Scope="GlobalVariable" UId="127">
+          <Symbol UId="128">
+            <Component Name="DO_M01_Run" UId="129">
+              <BooleanAttribute Name="HasQuotes" UId="130">true</BooleanAttribute>
+            </Component>
+          </Symbol>
+        </Access>
+      </Parameter>
+      <Token Text="," UId="131" />
+      <NewLine UId="132" />
+      <Blank Num="10" UId="133" />
+      <Parameter Name="Running" UId="134">
+        <Blank UId="135" />
+        <Token Text="=&gt;" UId="136" />
+        <Blank UId="137" />
+        <Access Scope="GlobalVariable" UId="138">
+          <Symbol UId="139">
+            <Component Name="M_M01_Running" UId="140">
+              <BooleanAttribute Name="HasQuotes" UId="141">true</BooleanAttribute>
+            </Component>
+          </Symbol>
+        </Access>
+      </Parameter>
+      <Token Text="," UId="142" />
+      <NewLine UId="143" />
+      <Blank Num="10" UId="144" />
+      <Parameter Name="Ready" UId="145">
+        <Blank UId="146" />
+        <Token Text="=&gt;" UId="147" />
+        <Blank UId="148" />
+        <Access Scope="GlobalVariable" UId="149">
+          <Symbol UId="150">
+            <Component Name="M_M01_Interlock" UId="151">
+              <BooleanAttribute Name="HasQuotes" UId="152">true</BooleanAttribute>
+            </Component>
+          </Symbol>
+        </Access>
+      </Parameter>
+      <Token Text="," UId="153" />
+      <NewLine UId="154" />
+      <Blank Num="10" UId="155" />
+      <Parameter Name="Fault" UId="156">
+        <Blank UId="157" />
+        <Token Text="=&gt;" UId="158" />
+        <Blank UId="159" />
+        <Access Scope="GlobalVariable" UId="160">
+          <Symbol UId="161">
+            <Component Name="M_M01_Fault" UId="162">
+              <BooleanAttribute Name="HasQuotes" UId="163">true</BooleanAttribute>
+            </Component>
+          </Symbol>
+        </Access>
+      </Parameter>
+      <Token Text="," UId="164" />
+      <NewLine UId="165" />
+      <Blank Num="10" UId="166" />
+      <Parameter Name="FaultCode" UId="167">
+        <Blank UId="168" />
+        <Token Text="=&gt;" UId="169" />
+        <Blank UId="170" />
+        <Access Scope="GlobalVariable" UId="171">
+          <Symbol UId="172">
+            <Component Name="M_M01_FaultCode" UId="173">
+              <BooleanAttribute Name="HasQuotes" UId="174">true</BooleanAttribute>
+            </Component>
+          </Symbol>
+        </Access>
+      </Parameter>
+      <Token Text=")" UId="175" />
+    </CallInfo>
+  </Access>
+  <Token Text=";" UId="176" />
+  <NewLine UId="177" />
+</StructuredText></NetworkSource>
+          <ProgrammingLanguage>SCL</ProgrammingLanguage>
+        </AttributeList>
+        <ObjectList>
+          <MultilingualText ID="4" CompositionName="Comment">
+            <ObjectList>
+              <MultilingualTextItem ID="5" CompositionName="Items">
+                <AttributeList>
+                  <Culture>en-US</Culture>
+                  <Text />
+                </AttributeList>
+              </MultilingualTextItem>
+            </ObjectList>
+          </MultilingualText>
+          <MultilingualText ID="6" CompositionName="Title">
+            <ObjectList>
+              <MultilingualTextItem ID="7" CompositionName="Items">
+                <AttributeList>
+                  <Culture>en-US</Culture>
+                  <Text />
+                </AttributeList>
+              </MultilingualTextItem>
+            </ObjectList>
+          </MultilingualText>
+        </ObjectList>
+      </SW.Blocks.CompileUnit>
+      <MultilingualText ID="8" CompositionName="Title">
+        <ObjectList>
+          <MultilingualTextItem ID="9" CompositionName="Items">
+            <AttributeList>
+              <Culture>en-US</Culture>
+              <Text />
+            </AttributeList>
+          </MultilingualTextItem>
+        </ObjectList>
+      </MultilingualText>
+    </ObjectList>
+  </SW.Blocks.OB>
+</Document>
