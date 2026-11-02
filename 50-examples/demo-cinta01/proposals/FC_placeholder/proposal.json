@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "status": "PROPOSED",
+  "readOnly": true,
+  "applied": false,
+  "tiaMutation": false,
+  "generatedAt": "2026-11-02T00:00:00.0000000+00:00",
+  "objective": "EJEMPLO: Cambiar un parámetro en un FC SCL (pendiente de proyecto con FC)",
+  "analysisPath": null,
+  "projectPath": null,
+  "plc": null,
+  "block": {
+    "name": null,
+    "path": null,
+    "language": "SCL"
+  },
+  "source": {
+    "originalPath": null,
+    "proposedPath": null,
+    "originalSha256": null,
+    "proposedSha256": null,
+    "matchCount": null,
+    "extension": ".scl",
+    "companionOriginalPath": null,
+    "companionProposedPath": null
+  },
+  "artifacts": {
+    "diff": null,
+    "markdown": null
+  },
+  "checks": {
+    "exactBlockMatch": true,
+    "sclOnly": true,
+    "noBlockingFindings": true,
+    "uniqueReplacement": true,
+    "originalUntouched": true
+  }
+}

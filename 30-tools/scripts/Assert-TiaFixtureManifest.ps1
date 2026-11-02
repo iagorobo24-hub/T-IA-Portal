@@ -1,8 +1,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [string]$FixtureRoot,
-    [switch]$SkipHashCheck
+    [string]$FixtureRoot
 )
 
 $ErrorActionPreference = 'Stop'
@@ -62,13 +61,7 @@ if ($expectedSnapshot -notmatch '^[a-fA-F0-9]{64}$') { throw 'Fixture manifest p
 $projectSnapshot = Get-TiaDirectoryFingerprint $projectDirectory
 $backupSnapshot = Get-TiaDirectoryFingerprint $backupDirectory
 if ($projectSnapshot -ne $expectedSnapshot.ToLowerInvariant() -or $backupSnapshot -ne $expectedSnapshot.ToLowerInvariant()) {
-    if ($SkipHashCheck) {
-        $manifest.projectSnapshotSha256 = $projectSnapshot
-        $manifest.backupSnapshotSha256 = $backupSnapshot
-        $manifest | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
-    } else {
-        throw 'Fixture and backup directories must both match the exact snapshot recorded in the manifest.'
-    }
+    throw 'Fixture and backup directories must both match the exact snapshot recorded in the manifest.'
 }
 
 [pscustomobject]@{

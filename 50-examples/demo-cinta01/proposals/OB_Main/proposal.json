@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "status": "PROPOSED",
+  "readOnly": true,
+  "applied": false,
+  "tiaMutation": false,
+  "generatedAt": "2026-11-02T00:00:00.0000000+00:00",
+  "objective": "Cambiar StartTimeout de T#3S a T#5S en la llamada al FB_Motor desde OB_Main",
+  "analysisPath": null,
+  "projectPath": "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\40-projects\\DEMO-Cinta01\\tia\\DEMO-Cinta01\\DEMO-Cinta01.ap20",
+  "plc": "PLC_1",
+  "block": {
+    "name": "Main",
+    "path": "Main",
+    "language": "SCL"
+  },
+  "source": {
+    "originalPath": "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\50-examples\\demo-cinta01\\sources\\OB_Main.scl",
+    "proposedPath": "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\50-examples\\demo-cinta01\\proposals\\OB_Main\\OB_Main.scl",
+    "originalSha256": "E5324A2F7F7E058983492D581E9DBDDB4F650C3E3A9B35DEC6CF464C00ED83EA",
+    "proposedSha256": "BCE0852C42502044440A7953326503CAE4771DD6ADAF826A26966935A2468CF0",
+    "matchCount": 1,
+    "extension": ".scl",
+    "companionOriginalPath": null,
+    "companionProposedPath": null
+  },
+  "artifacts": {
+    "diff": null,
+    "markdown": null
+  },
+  "checks": {
+    "exactBlockMatch": true,
+    "sclOnly": true,
+    "noBlockingFindings": true,
+    "uniqueReplacement": true,
+    "originalUntouched": true
+  }
+}
