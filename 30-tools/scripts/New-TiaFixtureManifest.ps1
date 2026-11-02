@@ -60,6 +60,7 @@ $manifest = [ordered]@{
     backupProjectPath = $backupFull
     sourceProjectPath = $sourceFull
     projectSnapshotSha256 = $projectFingerprint
+    backupSnapshotSha256 = $backupFingerprint
     purpose = 'TIA-Claude disposable Openness acceptance fixture'
 }
 $json = $manifest | ConvertTo-Json -Depth 5

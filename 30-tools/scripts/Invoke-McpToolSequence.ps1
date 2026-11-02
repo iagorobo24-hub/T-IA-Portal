@@ -25,8 +25,7 @@ param(
     [switch]$CaptureStderr,
     [int]$TimeoutSeconds = 120,
     [string]$LeaseName = 'Local\TIA-Claude-McpSession',
-    [int]$LeaseTimeoutSeconds = 60,
-    [switch]$SkipManifestValidation
+    [int]$LeaseTimeoutSeconds = 60
 )
 
 $ErrorActionPreference = 'Stop'
@@ -53,11 +52,9 @@ elseif ($Arguments -match '(?i)(?:^|\s)--isolated(?:\s|$)') {
     $fixtureRoot = if ($Matches[1]) { $Matches[1] } else { $Matches[2] }
 }
 if ($isIsolated) {
-    if (-not $SkipManifestValidation) {
-        $manifestValidator = Join-Path $PSScriptRoot 'Assert-TiaFixtureManifest.ps1'
-        if (-not (Test-Path -LiteralPath $manifestValidator -PathType Leaf)) { throw "Fixture manifest validator is missing: $manifestValidator" }
-        $null = & $manifestValidator -FixtureRoot $fixtureRoot
-    }
+    $manifestValidator = Join-Path $PSScriptRoot 'Assert-TiaFixtureManifest.ps1'
+    if (-not (Test-Path -LiteralPath $manifestValidator -PathType Leaf)) { throw "Fixture manifest validator is missing: $manifestValidator" }
+    $null = & $manifestValidator -FixtureRoot $fixtureRoot
 }
 # ConvertFrom-Json returns a JSON array as a single object, so wrapping the pipeline
 # inline would nest the whole call list as element 0. Flatten explicitly.
@@ -105,12 +102,7 @@ catch {
 $psi = [Diagnostics.ProcessStartInfo]::new()
 $psi.FileName = $ExecutablePath
 if ($fixtureRoot) {
-    $psi.ArgumentList.Add('--tia-major-version')
-    $psi.ArgumentList.Add('20')
-    $psi.ArgumentList.Add('--isolated')
-    $psi.ArgumentList.Add('--allow-write')
-    $psi.ArgumentList.Add('--fixture-root')
-    $psi.ArgumentList.Add($fixtureRoot)
+    $psi.Arguments = $Arguments + ' --fixture-root "' + $fixtureRoot + '"'
 } else {
     $psi.Arguments = $Arguments
 }

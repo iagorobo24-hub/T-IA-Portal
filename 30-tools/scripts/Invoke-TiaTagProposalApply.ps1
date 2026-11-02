@@ -128,8 +128,7 @@ function Invoke-Sequence {
         [Parameter(Mandatory = $true)] [array]$Calls,
         [Parameter(Mandatory = $true)] [string]$Name,
         [switch]$AllowFailure,
-        [string]$FixtureRoot = '',
-        [switch]$SkipManifestValidation
+        [string]$FixtureRoot = ''
     )
 
     $sequenceScript = Join-Path $root '30-tools\scripts\Invoke-McpToolSequence.ps1'
@@ -144,7 +143,6 @@ function Invoke-Sequence {
     $callsPath = $sequencePath + '.calls.json'
     [IO.File]::WriteAllText($callsPath, ($Calls | ConvertTo-Json -Depth 30 -Compress), (New-Object Text.UTF8Encoding($false)))
     $pwshArgs = @('-NoProfile', '-NonInteractive', '-File', $sequenceScript, '-ExecutablePath', $exe, '-Arguments', $serverArguments, '-CallsJsonPath', $callsPath, '-OutputPath', $sequencePath, '-TimeoutSeconds', '900', '-FixtureRoot', $FixtureRoot)
-    if ($SkipManifestValidation) { $pwshArgs += '-SkipManifestValidation' }
     $output = (& $pwsh @pwshArgs 2>&1 | Out-String).Trim()
     $exitCode = $LASTEXITCODE
     $sequence = if (Test-Path -LiteralPath $sequencePath -PathType Leaf) { Get-Content -Raw -LiteralPath $sequencePath | ConvertFrom-Json } else { $null }
@@ -378,7 +376,6 @@ try {
     else {
         if ([string]::IsNullOrWhiteSpace($FixtureRoot)) { throw 'Apply requires -FixtureRoot pointing to a disposable fixture run directory.' }
         $FixtureRoot = [IO.Path]::GetFullPath($FixtureRoot).TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar)
-        $env:TIA_CLAUDE_FIXTURE_ROOT = $FixtureRoot
         $fixtureValidator = Join-Path $PSScriptRoot 'Assert-TiaFixtureManifest.ps1'
         if (-not (Test-Path -LiteralPath $fixtureValidator -PathType Leaf)) { throw "Missing fixture manifest validator: $fixtureValidator" }
         $fixture = & $fixtureValidator -FixtureRoot $FixtureRoot
@@ -439,7 +436,7 @@ try {
             @{ name = 'Connect' },
             @{ name = 'OpenProject'; args = @{ path = $ProjectFile } },
             @{ name = 'GetState' }
-        ) -Name 'preflight' -FixtureRoot $FixtureRoot
+        ) -Name 'preflight'
         $rosterCall = Get-Call $preflightSequence 'tools/list'
         if (-not $rosterCall -or $rosterCall.success -ne $true) {
             throw 'The active MCP profile did not provide a successful tools/list response; tag capability is unknown.'
@@ -461,7 +458,7 @@ try {
             @{ name = 'GetTags'; args = @{ softwarePath = $proposal.softwarePath; tagTablePath = ''; regexName = '' } },
             @{ name = 'GetTagTables'; args = @{ softwarePath = $proposal.softwarePath; regexName = '' } },
             @{ name = 'GetTagTableInfo'; args = @{ softwarePath = $proposal.softwarePath; tagTablePath = $proposal.tablePath } }
-        ) -Name 'tag-gates' -FixtureRoot $FixtureRoot
+        ) -Name 'tag-gates'
         $tagsPayload = Read-CallJson (Get-Call $gateSequence 'GetTags') 'GetTags'
         Assert-TiaSclTagInventoryWritable -TagPayload $tagsPayload
         $report.inventory = [ordered]@{ success = $true; count = @($tagsPayload.items).Count; safetyTagCount = 0; mode = 'whole-plc-fail-closed' }
@@ -482,7 +479,7 @@ try {
             @{ name = 'Connect' },
             @{ name = 'OpenProject'; args = @{ path = $ProjectFile } },
             @{ name = 'GetTagInfo'; args = @{ softwarePath = $proposal.softwarePath; tagPath = $proposal.tagPath } }
-        ) -Name 'tag-probe' -AllowFailure -FixtureRoot $FixtureRoot
+        ) -Name 'tag-probe' -AllowFailure
         $probeCall = Get-Call $probeSequence 'GetTagInfo'
         $inventoryMatches = @($tagsPayload.items | Where-Object { [string]$_.path -ceq $proposal.tagPath })
         if ($proposal.operation -eq 'create') {
@@ -520,7 +517,7 @@ try {
             @{ name = 'Connect' },
             @{ name = 'OpenProject'; args = @{ path = $ProjectFile } },
             @{ name = 'ExportTagTable'; args = @{ softwarePath = $proposal.softwarePath; tagTablePath = $proposal.tablePath; exportPath = $backupTagsDirectory } }
-        ) -Name 'tag-backup-export' -FixtureRoot $FixtureRoot
+        ) -Name 'tag-backup-export'
         $backupExportCall = Get-Call $backupExportSequence 'ExportTagTable'
         if (-not $backupExportCall -or $backupExportCall.success -ne $true) { throw 'ExportTagTable backup did not succeed; the mutation is blocked.' }
         $backupXml = Get-OnlyExportedXml -Directory $backupTagsDirectory -Context 'Tag table backup'
@@ -586,7 +583,7 @@ try {
             @{ name = 'SaveProject' },
             @{ name = 'ExportTagTable'; args = @{ softwarePath = $proposal.softwarePath; tagTablePath = $proposal.tablePath; exportPath = $srcTagsDirectory } }
         )
-        $mutationSequence = Invoke-Sequence -Calls $mutationCalls -Name 'tag-mutation' -AllowFailure -FixtureRoot $FixtureRoot
+        $mutationSequence = Invoke-Sequence -Calls $mutationCalls -Name 'tag-mutation' -AllowFailure
 
         $compileCalls = @(Get-Calls $mutationSequence 'CompileSoftware')
         $baselineCompileCall = if ($compileCalls.Count -ge 1) { $compileCalls[0] } else { $null }
@@ -673,7 +670,10 @@ try {
         }
 
         # Verificacion post-guardado: un proceso nuevo abre el .ap20 ya guardado y vuelve a leer.
-        # Esto prueba persistencia; el readback anterior solo probaba el estado en memoria.
+        # Esta sesion es SOLO LECTURA: no valida el manifiesto del fixture (que apunta al
+        # estado previo a la mutacion), solo abre el proyecto guardado y compara el tag leído
+        # con lo esperado. No hay mutacion, no hay reescritura de manifiesto, no hay
+        # recalculo de hashes de referencia.
         if ($proposal.operation -eq 'delete') {
             $verifyCalls = @(
                 @{ name = 'Connect' },
@@ -688,7 +688,7 @@ try {
                 @{ name = 'GetTagInfo'; args = @{ softwarePath = $proposal.softwarePath; tagPath = $proposal.readbackPath } }
             )
         }
-        $verifySequence = Invoke-Sequence -Calls $verifyCalls -Name 'tag-verify' -AllowFailure -FixtureRoot $FixtureRoot -SkipManifestValidation
+        $verifySequence = Invoke-Sequence -Calls $verifyCalls -Name 'tag-verify' -AllowFailure
         if ($proposal.operation -eq 'delete') {
             $verifyCall = Get-Call $verifySequence 'GetTags'
             if (-not $verifyCall -or $verifyCall.success -ne $true) {
