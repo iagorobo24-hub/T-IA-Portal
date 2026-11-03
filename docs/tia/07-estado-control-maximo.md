@@ -51,7 +51,7 @@ Un PASS de mock **nunca** se cuenta como Soportado.
 | Bloques anidados (ruta aislada) | **Parcial** | `Test-TiaSclProposalApply.ps1` (staging anidado) | El staging soporta grupos; la mutación sigue bloqueada por roster |
 | UDT / PLC data types | **No soportado** | `20260924-find-db-udt-import-tools-expanded.json` | Herramientas existen (`ImportType`, `BuildPlcUdtXml`) pero no se ha verificado con un proyecto con UDTs |
 | Tags: lectura + clasificación Safety | **Soportado** | `GetTags`/`ExportPlcTagTable`; ADR-013 | El veto es global y conservador |
-| Tags: escritura | **Parcial** | `Invoke-TiaTagProposalApply.ps1`; `Test-TiaTagProposalApply.ps1` (69 aserciones PASS); ADR-019 | Ruta aislada, mutación única y readback post-guardado; E2E live pendiente |
+| Tags: escritura | **Parcial** | `Invoke-TiaTagProposalApply.ps1`; `Test-TiaTagProposalApply.ps1` (77 aserciones PASS); ADR-019 | Ruta aislada, mutación única y readback post-guardado; E2E live pendiente |
 | Librerías globales/proyecto | **No soportado** | FASE 5.1 | DEMO-Cinta01 no tiene librerías; no se ha probado resolución |
 | Multi-instancia / referencias cruzadas | **No soportado** | FASE 5.2 | Solo lectura prevista; sin proyecto de prueba |
 | F-blocks / Safety | **Excluido por diseño** | `Assert-TiaSclBlockWritable`, `Assert-TiaCreateBlockWritable` | Se bloquean, no se editan |

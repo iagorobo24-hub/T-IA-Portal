@@ -1,0 +1,29 @@
+FUNCTION "FC_Escalado" : Int
+{ S7_Optimized_Access := 'TRUE' }
+//==============================================================================
+// Escalado lineal de entrada analógica Siemens (0..27648) a rango de salida.
+//
+// Entradas:
+//   InValue  : Valor de entrada en rango Siemens (0..27648)
+//   OutMin   : Valor mínimo del rango de salida
+//   OutMax   : Valor máximo del rango de salida
+//
+// Salida: valor escalonado como Int (resultado de Redondeo).
+//
+// No usa temporizadores ni contadores: apto para ciclos rápidos.
+//==============================================================================
+   VAR_INPUT
+      InValue : Int;        // Valor de entrada (0-27648)
+      OutMin  : Int;        // Límite inferior del rango de salida
+      OutMax  : Int;        // Límite superior del rango de salida
+   END_VAR
+
+   VAR
+      statScaled : Real;    // Valor intermedio en punto flotante
+   END_VAR
+
+BEGIN
+   // Escalado lineal: OutMin + (InValue / 27648) * (OutMax - OutMin)
+   #statScaled := #OutMin + (IntToReal(#InValue) / 27648.0) * IntToReal(#OutMax - #OutMin);
+   #FC_Escalado := Round(#statScaled);
+END_FUNCTION

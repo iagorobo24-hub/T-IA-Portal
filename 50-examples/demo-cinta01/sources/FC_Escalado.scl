@@ -1,0 +1,17 @@
+FUNCTION "FC_Escalado" : Int
+{ S7_Optimized_Access := 'TRUE' }
+//==============================================================================
+// Escalado lineal básico de entrada analógica Siemens (0..27648) a porcentaje.
+//==============================================================================
+   VAR_INPUT
+      InValue : Int;        // Valor de entrada (0-27648)
+   END_VAR
+
+   VAR
+      statPct : Real;       // Porcentaje calculado
+   END_VAR
+
+BEGIN
+   #statPct := (IntToReal(#InValue) / 27648.0) * 100.0;
+   #FC_Escalado := Round(#statPct);
+END_FUNCTION

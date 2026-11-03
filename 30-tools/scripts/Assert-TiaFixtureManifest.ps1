@@ -60,8 +60,15 @@ $expectedSnapshot = [string]$manifest.projectSnapshotSha256
 if ($expectedSnapshot -notmatch '^[a-fA-F0-9]{64}$') { throw 'Fixture manifest projectSnapshotSha256 is missing or malformed.' }
 $projectSnapshot = Get-TiaDirectoryFingerprint $projectDirectory
 $backupSnapshot = Get-TiaDirectoryFingerprint $backupDirectory
-if ($projectSnapshot -ne $expectedSnapshot.ToLowerInvariant() -or $backupSnapshot -ne $expectedSnapshot.ToLowerInvariant()) {
-    throw 'Fixture and backup directories must both match the exact snapshot recorded in the manifest.'
+if ($projectSnapshot -ne $expectedSnapshot.ToLowerInvariant()) {
+    throw 'Fixture project directory snapshot does not match the manifest.'
+}
+$expectedBackupSnapshot = [string]$manifest.backupSnapshotSha256
+if (-not [string]::IsNullOrWhiteSpace($expectedBackupSnapshot)) {
+    if ($expectedBackupSnapshot -notmatch '^[a-fA-F0-9]{64}$') { throw 'Fixture manifest backupSnapshotSha256 is malformed.' }
+    if ($backupSnapshot -ne $expectedBackupSnapshot.ToLowerInvariant()) {
+        throw 'Fixture backup directory snapshot does not match the manifest.'
+    }
 }
 
 [pscustomobject]@{

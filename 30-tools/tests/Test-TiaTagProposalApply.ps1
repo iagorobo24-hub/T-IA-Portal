@@ -236,6 +236,15 @@ while ($line = [Console]::In.ReadLine()) {
                 $tags = @($state.tags)
                 if ($mode -eq 'tag-safety') { foreach ($t in $tags) { $t.isSafety = $true } }
                 if ($mode -eq 'tag-unclassified') { foreach ($t in $tags) { $t.PSObject.Properties.Remove('isSafety') } }
+                if ($mode -eq 'before-mismatch') { foreach ($t in $tags) { $t.logicalAddress = '%M8.8' } }
+                $skipRest = $false
+                if ($mode -eq 'unexpected-probe-error') {
+                    $result = New-ErrorResult "Database locked while reading tags."
+                    $skipRest = $true
+                }
+                if ($mode -eq 'readback-mismatch' -and $mutated) { foreach ($t in $tags) { $t.logicalAddress = '%M8.8' } }
+                if ($mode -eq 'verify-mismatch' -and $state.saved -eq $true) { foreach ($t in $tags) { $t.logicalAddress = '%M7.7' } }
+                if ($skipRest) { break }
                 $tablePath = [string]$callArgs.tagTablePath
                 if ($tablePath) {
                     $leaf = $tablePath.Split('/')[-1]
@@ -282,7 +291,7 @@ while ($line = [Console]::In.ReadLine()) {
                 }
                 else {
                     $address = [string]$tag.logicalAddress
-                    if ($mode -eq 'before-mismatch') { $address = '%M9.9' }
+                    if ($mode -eq 'before-mismatch') { $address = '%M8.8' }
                     if ($mode -eq 'readback-mismatch' -and $mutated) { $address = '%M8.8' }
                     if ($mode -eq 'verify-mismatch' -and $state.saved -eq $true) { $address = '%M7.7' }
                     $result = New-TextResult ([ordered]@{
@@ -506,7 +515,19 @@ while ($line = [Console]::In.ReadLine()) {
     Assert-Equal 'BLOCKED' $case.report.status 'missing-tool status'
     Assert-Equal 'False' $case.report.tiaMutation 'missing-tool must not mutate'
 
-    # --- Caso 13: compile roto -> FAILED sin guardar ----------------------------
+    # --- Caso 12: fallo inesperado del probe de ausencia -> BLOCKED -------------
+    $case = Invoke-Case -Name 'unexpected-probe-error' -Proposal $createProposal -Mode 'unexpected-probe-error'
+    Assert-Equal 'BLOCKED' $case.report.status 'unexpected-probe-error status'
+    Assert-True (-not ($case.order -contains 'CreateTag')) 'unexpected-probe-error must not mutate'
+
+    # --- Caso 13: readback distinto -> APPLIED_CONTENT_MISMATCH sin guardar -----
+    $case = Invoke-Case -Name 'readback-mismatch' -Proposal $updateProposal -Mode 'readback-mismatch'
+    Assert-Equal 'True' $case.failed 'readback-mismatch must throw'
+    Assert-Equal 'APPLIED_CONTENT_MISMATCH' $case.report.status 'readback-mismatch status'
+    Assert-Equal 'True' $case.report.tiaMutation 'readback-mismatch mutated in memory'
+    Assert-Equal 'False' $case.report.save.attempted 'readback-mismatch must not save'
+
+    # --- Caso 14: compile roto -> FAILED sin guardar ----------------------------
     $case = Invoke-Case -Name 'compile-error' -Proposal $updateProposal -Mode 'compile-error'
     Assert-Equal 'FAILED' $case.report.status 'compile-error status'
     Assert-Equal 'True' $case.report.compile.attempted 'compile-error attempted'

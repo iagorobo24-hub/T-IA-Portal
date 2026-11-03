@@ -1,0 +1,28 @@
+ORGANIZATION_BLOCK "Main"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+AUTHOR : JMellid
+FAMILY : Drives
+//==============================================================================
+// OB ciclico de la cinta DEMO-Cinta01 (version original).
+//
+// El enclavamiento NO se calcula dentro del FB: se ve aqui, en el punto de
+// llamada, que es donde lo mira el mantenedor de la maquina. Ver R08.
+//
+// El DB de instancia "iDB_M01" se crea automaticamente al instanciar FB_Motor.
+//==============================================================================
+BEGIN
+   "iDB_M01"(CmdStart     := "DI_M01_Start",
+             CmdStop      := "DI_M01_Stop" OR NOT "DI_ES01_Ok",
+             CmdReset     := "DI_M01_Reset",
+             Interlock    := "DI_ES01_Ok",
+             Feedback     := "DI_M01_Feedback",
+             FeedbackUsed := TRUE,
+             StartTimeout := T#3S,
+             StopTimeout  := T#3S,
+             Run          => "DO_M01_Run",
+             Running      => "M_M01_Running",
+             Ready        => "M_M01_Interlock",
+             Fault        => "M_M01_Fault",
+             FaultCode    => "M_M01_FaultCode");
+END_ORGANIZATION_BLOCK

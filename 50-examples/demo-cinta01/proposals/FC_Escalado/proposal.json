@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "status": "PROPOSED",
+  "readOnly": true,
+  "applied": false,
+  "tiaMutation": false,
+  "generatedAt": "2026-11-03T00:00:00.0000000+00:00",
+  "objective": "Agregar bloque FC_Escalado al proyecto DEMO-Cinta01 (escalado lineal de entrada analógica Siemens)",
+  "analysisPath": null,
+  "projectPath": "C:\\TIA-Claude\\e2e\\fb\\project\\DEMO-Cinta01\\DEMO-Cinta01.ap20",
+  "plc": "PLC_1",
+  "block": {
+    "name": "FC_Escalado",
+    "path": "FC_Escalado",
+    "language": "SCL"
+  },
+  "source": {
+    "originalPath": "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\50-examples\\demo-cinta01\\proposals\\FC_Escalado\\FC_Escalado.scl",
+    "proposedPath": "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\50-examples\\demo-cinta01\\proposals\\FC_Escalado\\FC_Escalado.scl",
+    "originalSha256": "B88C833327D273569DB31C877B7C56DA503D110C760D09ED852015F09C300EDD",
+    "proposedSha256": "CA1055C830D6D0099B29A95963816B718C937863B50254E3344DD1029FB38FF1",
+    "matchCount": 0,
+    "extension": ".scl",
+    "companionOriginalPath": null,
+    "companionProposedPath": null
+  },
+  "artifacts": {
+    "diff": null,
+    "markdown": null
+  },
+  "checks": {
+    "exactBlockMatch": true,
+    "sclOnly": true,
+    "noBlockingFindings": true,
+    "uniqueReplacement": true,
+    "originalUntouched": true
+  }
+}

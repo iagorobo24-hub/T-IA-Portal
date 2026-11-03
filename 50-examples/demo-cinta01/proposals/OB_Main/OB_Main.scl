@@ -1,12 +1,4 @@
-﻿// Al generar este bloque, TIA crea el DB de instancia "iDB_M01" del FB_Motor.
-//==============================================================================
-DATA_BLOCK "iDB_M01"
-{ S7_Optimized_Access := 'TRUE' }
-VERSION : 0.1
-   "FB_Motor"
-END_DATA_BLOCK
-
-ORGANIZATION_BLOCK "Main"
+﻿ORGANIZATION_BLOCK "Main"
 { S7_Optimized_Access := 'TRUE' }
 VERSION : 0.1
 AUTHOR : JMellid
@@ -28,18 +20,16 @@ FAMILY : Drives
 // La seta de emergencia (DI_ES01_Ok, contacto normalmente cerrado: TRUE cuando
 // NO esta pulsada) hace las dos cosas que tiene que hacer, y las dos son
 // obligatorias:
-//   1. ProhÃ­be arrancar: el Interlock del FB exige DI_ES01_Ok.
+//   1. Prohíbe arrancar: el Interlock del FB exige DI_ES01_Ok.
 //   2. Ordena parar:     CmdStop incluye NOT DI_ES01_Ok, de modo que con la
 //                        seta pulsada el motor para aunque nadie pulse el
 //                        boton de paro.
-// Si solo se hiciera la primera, el motor seguiria girando con la seta
-// pulsada. Eso no es una seta de emergencia: es un pulsador de arranque.
 //
 // "DI_M01_Start" y "DI_M01_Stop" los escribe el HMI (botones de la pantalla
 // Main) y tambien pueden venir de un pulsador de campo. "DI_M01_Feedback"
 // llega del contacto auxiliar del contactor.
 //
-// Al generar este bloque, TIA crea el DB de instancia "iDB_M01" del FB_Motor.
+// El DB de instancia "iDB_M01" se crea automaticamente al instanciar FB_Motor.
 //==============================================================================
 BEGIN
    "iDB_M01"(CmdStart     := "DI_M01_Start",
@@ -56,4 +46,3 @@ BEGIN
              Fault        => "M_M01_Fault",
              FaultCode    => "M_M01_FaultCode");
 END_ORGANIZATION_BLOCK
-

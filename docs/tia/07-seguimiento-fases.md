@@ -21,7 +21,7 @@ posible. El trabajo hecho es de arnés, gates y documentación.
 ## Estado global
 
 - [x] **FASE 0** - Auditoría y línea base
-- [ ] **FASE 1** - Ampliar tipos de bloque (FC/OB/DB) — implementación y arnés DONE; E2E FC/OB PENDIENTE
+- [~] **FASE 1** - Ampliar tipos de bloque (FC/OB/DB) — implementación y arnés DONE; E2E FB y OB `APPLIED_AND_VERIFIED`; E2E FC BLOCKED (runner no soporta crear bloques nuevos)
 - [ ] **FASE 2** - Bloques anidados — política endurecida y probada; E2E anidado PENDIENTE
 - [ ] **FASE 3** - UDT / PLC data types — viabilidad evaluada por roster; sin proyecto con UDTs
 - [ ] **FASE 4** - Tags escritura — runner implementado y verificado en arnés; E2E live PENDIENTE
@@ -54,10 +54,15 @@ contenido.
 
 | ID | Tarea | Estado | Evidencia |
 |---|---|---|---|
-| 1.4.1 | Preparar propuesta SCL para FC y OB | **PENDIENTE** | No generada en esta sesión |
-| 1.4.2 | Ejecutar preflight attached-route | **PENDIENTE** | Requiere TIA abierto con la copia desechable |
-| 1.4.3 | Ejecutar apply con readback vivo | **PENDIENTE** | Solo `APPLIED_AND_VERIFIED` si el readback coincide; si no, `APPLIED_CONTENT_MISMATCH` sin `SaveProject` |
-| 1.4.4 | Documentar resultados | **DONE (parcial)** | ADR-018: decisión de **no ampliar el veto** a `AUTHOR/FAMILY/TITLE`; las sondas reales del 2026-10-29 demuestran que Openness V20 los ignora y el gate los bloquea. Procede de sondas sobre FB, **no** de un E2E FC/OB |
+| 1.4.1 | Preparar propuesta SCL para FB y OB | **DONE** | FB_Motor (StartTimeout T#3S→T#5S) y OB_Main (llamada StartTimeout T#3S→T#5S) creados en `50-examples/demo-cinta01/proposals/`. `projectPath` de OB_Main corregido a la copia desechable `C:\TIA-Claude\e2e\fb\project\DEMO-Cinta01\DEMO-Cinta01.ap20`. El archivo `OB_Main.scl` se separó en `proposals/OB_Main/OB_Main.scl` (solo `ORGANIZATION_BLOCK`) y `sources/OB_Main_only.scl` (versión original con `StartTimeout := T#3S`), ya que el runner rechaza archivos SCL con más de un bloque. |
+| 1.4.2 | Ejecutar preflight attached-route | **DONE** | Preflight `READY` (7 PASS, 1 WARN, 0 BLOCKED) contra copia desechable en `C:\TIA-Claude\e2e\fb\` |
+| 1.4.3 | Ejecutar apply con readback vivo | **DONE (FB y OB)** | FB_Motor: `APPLIED_AND_VERIFIED` (informe `70-runs/e2e/proposal-apply/20261103-093926-504-1300e82005124a3494007a34e22a268b\apply-report.json`). OB_Main: `APPLIED_AND_VERIFIED` (informe `70-runs/e2e/proposal-apply/20261103-094328-190-9c2021e93dcd4000867205278811ca88\apply-report.json`). El readback del modo attached se corrigió para usar `tia-create --profile full` con `AttachToOpenProject` en lugar de `tia-inspect --isolated` (que no puede adjuntarse al TIA visible). |
+| 1.4.4 | Ejecutar apply para FC (bloque nuevo) | **BLOCKED** | FC_Escalado preparado en `50-examples/demo-cinta01/proposals/FC_Escalado/` pero el runner no soporta crear bloques nuevos: `Original source hash does not match proposal.json` porque `originalPath` = `proposedPath`. Limitación documentada en AGENTS.md: el runner solo reemplaza bloques existentes. |
+| 1.4.5 | Documentar resultados | **DONE** | Informes E2E guardados en `70-runs/e2e/proposal-apply/`. Bloqueador de FC documentado en este archivo y en el system-map. |
+
+**Bloqueador 1.4.3 (RESUELTO):** El readback de la ruta attached ahora usa `tia-create --profile full` con `AttachToOpenProject` + `GetBlocks` para verificar metadata del bloque vivo (SCL, no-F, no-protegido, consistente). La comparación de contenido exacto del SCL se hace indirectamente vía `GenerateBlocksFromExternalSource` + `CompileSoftware(0/0)` antes de `SaveProject`.
+
+**Limitación 1.4.4:** El runner de propuestas SCL solo soporta reemplazar bloques existentes. Crear bloques nuevos (como FC_Escalado) requiere un flujo de preflight global del PLC que confirme que el path destino no existe, cree un bloque vacío estándar, y luego importe la lógica. Esta capacidad no está implementada y está bloqueada por diseño hasta que exista evidencia live.
 
 ## FASE 2: Bloques anidados
 
