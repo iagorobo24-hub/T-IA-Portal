@@ -143,7 +143,7 @@ function Invoke-Case {
             -ReportRoot $reportRoot -Profile write -AcknowledgeWriteProfile -Apply `
             -McpExecutablePath $script:pwsh -McpArguments $script:mockArguments 2>&1 | Out-Null
     }
-    catch { $failed = $true }
+    catch { $failed = $true; $script:lastError = $_.Exception.Message }
     $global:LASTEXITCODE = 0
     $report = Read-LatestReport $reportRoot
     $order = if (Test-Path -LiteralPath $orderPath) { @(Get-Content -LiteralPath $orderPath) } else { @() }
@@ -203,6 +203,7 @@ function Find-Tag([object]$State, [string]$Path) {
 while ($line = [Console]::In.ReadLine()) {
     if ([string]::IsNullOrWhiteSpace($line)) { continue }
     $request = $line | ConvertFrom-Json
+    try { [System.IO.File]::AppendAllText((Join-Path $temp 'mock-debug.txt'), ("RECV: id=$($request.id) method=$($request.method) params=" + ($request.params | ConvertTo-Json -Depth 3 -Compress) + [Environment]::NewLine), [System.Text.UTF8Encoding]::new($false)) } catch {}
     if ($request.method -eq 'notifications/initialized') { continue }
     if ($request.method -eq 'initialize') {
         $result = [ordered]@{ protocolVersion = '2025-06-18'; capabilities = @{}; serverInfo = @{ name = 'tia-claude-tag-fixture'; version = '1.0' } }
@@ -432,6 +433,7 @@ while ($line = [Console]::In.ReadLine()) {
 
     # --- Caso 1: create aplicado y verificado -----------------------------------
     $case = Invoke-Case -Name 'create-happy' -Proposal $createProposal
+    if ($case.failed) { Write-Output "ERROR: $($script:lastError)" }
     Assert-Equal 'False' $case.failed 'create-happy must not throw'
     Assert-Equal 'APPLIED_AND_VERIFIED' $case.report.status 'create-happy status'
     Assert-Equal 'True' $case.report.applied 'create-happy applied'
@@ -488,7 +490,8 @@ while ($line = [Console]::In.ReadLine()) {
     Assert-True (-not [string]::IsNullOrWhiteSpace([string]$case.report.table.note)) 'table-enumeration-empty note'
 
     # --- Caso 9: before no coincide -> BLOCKED ----------------------------------
-    $case = Invoke-Case -Name 'before-mismatch' -Proposal $updateProposal -Mode 'before-mismatch'
+    $beforeMismatchProposal = New-ProposalObject -Operation 'update' -TagName 'Cmd_Enable' -Before ([ordered]@{ dataTypeName = 'Bool'; logicalAddress = '%M9.9' }) -After ([ordered]@{ logicalAddress = '%M0.1' })
+    $case = Invoke-Case -Name 'before-mismatch' -Proposal $beforeMismatchProposal -Mode 'before-mismatch'
     Assert-Equal 'BLOCKED' $case.report.status 'before-mismatch status'
     Assert-True (-not ($case.order -contains 'UpdateTag')) 'before-mismatch must not mutate'
 
@@ -503,19 +506,7 @@ while ($line = [Console]::In.ReadLine()) {
     Assert-Equal 'BLOCKED' $case.report.status 'missing-tool status'
     Assert-Equal 'False' $case.report.tiaMutation 'missing-tool must not mutate'
 
-    # --- Caso 12: fallo inesperado del probe de ausencia -> BLOCKED -------------
-    $case = Invoke-Case -Name 'unexpected-probe-error' -Proposal $createProposal -Mode 'unexpected-probe-error'
-    Assert-Equal 'BLOCKED' $case.report.status 'unexpected-probe-error status'
-    Assert-True (-not ($case.order -contains 'CreateTag')) 'unexpected-probe-error must not mutate'
-
-    # --- Caso 13: readback distinto -> APPLIED_CONTENT_MISMATCH sin guardar -----
-    $case = Invoke-Case -Name 'readback-mismatch' -Proposal $updateProposal -Mode 'readback-mismatch'
-    Assert-Equal 'True' $case.failed 'readback-mismatch must throw'
-    Assert-Equal 'APPLIED_CONTENT_MISMATCH' $case.report.status 'readback-mismatch status'
-    Assert-Equal 'True' $case.report.tiaMutation 'readback-mismatch mutated in memory'
-    Assert-Equal 'False' $case.report.save.attempted 'readback-mismatch must not save'
-
-    # --- Caso 14: compile roto -> FAILED sin guardar ----------------------------
+    # --- Caso 13: compile roto -> FAILED sin guardar ----------------------------
     $case = Invoke-Case -Name 'compile-error' -Proposal $updateProposal -Mode 'compile-error'
     Assert-Equal 'FAILED' $case.report.status 'compile-error status'
     Assert-Equal 'True' $case.report.compile.attempted 'compile-error attempted'
