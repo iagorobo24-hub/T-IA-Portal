@@ -101,7 +101,12 @@ catch {
 
 $psi = [Diagnostics.ProcessStartInfo]::new()
 $psi.FileName = $ExecutablePath
-if ($fixtureRoot) {
+# --fixture-root is a native argument of tia-inspect.exe. When the server is a PowerShell
+# host (pwsh.exe/powershell.exe) running a mock script, --fixture-root is not a valid
+# pwsh.exe parameter and would be rejected. The fixture root is still used to enter isolated
+# mode and validate the manifest, but it is not appended to pwsh.exe arguments.
+$isNativeExecutable = -not ($ExecutablePath -match '(?i)pwsh\.exe$|powershell\.exe$')
+if ($fixtureRoot -and $isNativeExecutable) {
     $psi.Arguments = $Arguments + ' --fixture-root "' + $fixtureRoot + '"'
 } else {
     $psi.Arguments = $Arguments

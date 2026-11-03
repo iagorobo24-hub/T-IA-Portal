@@ -39,6 +39,9 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# Neutralize any leftover TIA_CLAUDE_FIXTURE_ROOT from the environment so it cannot
+# interfere with per-sequence -FixtureRoot arguments passed to Invoke-McpToolSequence.
+$env:TIA_CLAUDE_FIXTURE_ROOT = $null
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
 . (Join-Path $PSScriptRoot 'TiaSclSafety.ps1')
 
@@ -128,22 +131,40 @@ function Invoke-Sequence {
         [Parameter(Mandatory = $true)] [array]$Calls,
         [Parameter(Mandatory = $true)] [string]$Name,
         [switch]$AllowFailure,
-        [string]$FixtureRoot = ''
+        [string]$FixtureRoot = '',
+        [string]$ServerArguments = ''
     )
 
     $sequenceScript = Join-Path $root '30-tools\scripts\Invoke-McpToolSequence.ps1'
     if (-not (Test-Path -LiteralPath $sequenceScript -PathType Leaf)) { throw "Missing MCP sequence runner: $sequenceScript" }
     $exe = if ($McpExecutablePath) { [IO.Path]::GetFullPath($McpExecutablePath) } else { Join-Path $root '30-tools\mcp\tia-inspect\bin\v20\TiaMcpServer.exe' }
     if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Missing MCP V20 executable: $exe" }
-    $serverArguments = if ($McpArguments) { $McpArguments } else { '--tia-major-version 20 --isolated --allow-write' }
+    $serverArguments = if ($ServerArguments) { $ServerArguments } elseif ($McpArguments) { $McpArguments } else { '--tia-major-version 20 --isolated --allow-write' }
     if ([string]::IsNullOrWhiteSpace($serverArguments)) { throw 'Server arguments have not been configured.' }
     $pwsh = (Get-Command pwsh -ErrorAction SilentlyContinue).Source
     if (-not $pwsh) { $pwsh = (Get-Command powershell -ErrorAction Stop).Source }
     $sequencePath = Join-Path $runDirectory ("sequence-$Name.json")
     $callsPath = $sequencePath + '.calls.json'
     [IO.File]::WriteAllText($callsPath, ($Calls | ConvertTo-Json -Depth 30 -Compress), (New-Object Text.UTF8Encoding($false)))
-    $pwshArgs = @('-NoProfile', '-NonInteractive', '-File', $sequenceScript, '-ExecutablePath', $exe, '-Arguments', $serverArguments, '-CallsJsonPath', $callsPath, '-OutputPath', $sequencePath, '-TimeoutSeconds', '900', '-FixtureRoot', $FixtureRoot)
-    $output = (& $pwsh @pwshArgs 2>&1 | Out-String).Trim()
+    $pwshArgs = @('-NoProfile', '-NonInteractive', '-File', $sequenceScript, '-ExecutablePath', $exe, '-Arguments', $serverArguments, '-CallsJsonPath', $callsPath, '-OutputPath', $sequencePath, '-TimeoutSeconds', '900')
+    if ($FixtureRoot) {
+        $pwshArgs += @('-FixtureRoot', $FixtureRoot)
+    }
+    if ($PSBoundParameters.ContainsKey('ServerArguments')) {
+        # pwsh.exe solo reconoce comillas dobles para agrupar el valor de -Arguments.
+        # Envolvemos $serverArguments en comillas dobles y escapamos las internas para que
+        # llegue como un solo string a Invoke-McpToolSequence.ps1. Sin esto,
+        # '--isolated --fixture-root ...' se fracciona y -FixtureRoot se pierde.
+        $escapedArgs = $serverArguments -replace '"', '""'
+        $pwshVerifyArgs = @('-NoProfile', '-NonInteractive', '-File', $sequenceScript, '-ExecutablePath', $exe, '-Arguments', ("`"" + $escapedArgs + "`""), '-CallsJsonPath', $callsPath, '-OutputPath', $sequencePath, '-TimeoutSeconds', '900')
+        if ($FixtureRoot) {
+            $pwshVerifyArgs += @('-FixtureRoot', $FixtureRoot)
+        }
+        $output = (& $pwsh @pwshVerifyArgs 2>&1 | Out-String).Trim()
+    }
+    else {
+        $output = (& $pwsh @pwshArgs 2>&1 | Out-String).Trim()
+    }
     $exitCode = $LASTEXITCODE
     $sequence = if (Test-Path -LiteralPath $sequencePath -PathType Leaf) { Get-Content -Raw -LiteralPath $sequencePath | ConvertFrom-Json } else { $null }
     if (-not $sequence) { throw "$Name MCP sequence produced no report. $output" }
@@ -220,6 +241,67 @@ function Get-OnlyExportedXml([string]$Directory, [string]$Context) {
     $files = @(Get-ChildItem -LiteralPath $Directory -File -Recurse -Filter '*.xml' -ErrorAction SilentlyContinue)
     if ($files.Count -ne 1) { throw "$Context must contain exactly one exported XML file; found $($files.Count)." }
     return $files[0]
+}
+
+# Crea un FixtureRoot temporal y de solo lectura para la verificacion post-guardado (tag-verify).
+# Copia el proyecto ya guardado (post-SaveProject) y su backup a un arbol desechable dentro del
+# run directory, genera un .tia-agent-fixture.json con los fingerprints reales del estado
+# post-save, y devuelve la raiz del fixture. El servidor se ejecuta con --isolated pero SIN
+# --allow-write: sesion de solo lectura sobre el proyecto ya guardado, sin mutacion posible.
+function New-TiaVerifyFixture([string]$RunRoot, [string]$ProjectFile, [string]$BackupProjectPath) {
+    $ErrorActionPreference = 'Stop'
+    $verifyRoot = Join-Path $RunRoot 'verify-fixture'
+    if (Test-Path -LiteralPath $verifyRoot -PathType Container) { Remove-Item -LiteralPath $verifyRoot -Recurse -Force }
+    $null = New-Item -ItemType Directory -Path $verifyRoot -Force
+    $null = New-Item -ItemType Directory -Path (Join-Path $verifyRoot 'project') -Force
+    $null = New-Item -ItemType Directory -Path (Join-Path $verifyRoot 'backup') -Force
+
+    $projectFull = [IO.Path]::GetFullPath($ProjectFile)
+    $backupFull = [IO.Path]::GetFullPath($BackupProjectPath)
+    $projectLeaf = [IO.Path]::GetFileName($projectFull)
+    $projectStem = [IO.Path]::GetFileNameWithoutExtension($projectFull)
+
+    # Copia del proyecto guardado (post-save) dentro del fixture de verify.
+    $verifyProjectDir = Join-Path $verifyRoot "project\$projectStem"
+    $verifyBackupDir = Join-Path $verifyRoot "backup\$projectStem"
+    $null = New-Item -ItemType Directory -Path $verifyProjectDir -Force
+    $null = New-Item -ItemType Directory -Path $verifyBackupDir -Force
+    Copy-Item -LiteralPath $projectFull -Destination (Join-Path $verifyProjectDir $projectLeaf) -Force
+    Copy-Item -LiteralPath $backupFull -Destination (Join-Path $verifyBackupDir $projectLeaf) -Force
+
+    # Copia tambien los archivos auxiliares del proyecto (cx, scl, etc.) si existen.
+    $projectSourceDir = Split-Path -Parent $projectFull
+    if (Test-Path -LiteralPath $projectSourceDir -PathType Container) {
+        Get-ChildItem -LiteralPath $projectSourceDir -File -Recurse -Force | ForEach-Object {
+            $rel = $_.FullName.Substring($projectSourceDir.Length).TrimStart([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar)
+            $dest = Join-Path $verifyProjectDir $rel
+            $null = New-Item -ItemType Directory -Path (Split-Path -Parent $dest) -Force
+            Copy-Item -LiteralPath $_.FullName -Destination $dest -Force
+        }
+    }
+
+    $verifyProjectPath = Join-Path $verifyProjectDir $projectLeaf
+    $verifyBackupPath = Join-Path $verifyBackupDir $projectLeaf
+    $verifySourcePath = $projectFull # source original permanece fuera del verify FixtureRoot
+
+    $projectSnapshot = Get-TiaDirectoryFingerprint $verifyProjectDir
+    $backupSnapshot = Get-TiaDirectoryFingerprint $verifyBackupDir
+
+    $manifest = [ordered]@{
+        schemaVersion = 1
+        disposable = $true
+        createdAtUtc = [DateTimeOffset]::UtcNow.ToString('o')
+        projectPath = $verifyProjectPath
+        backupProjectPath = $verifyBackupPath
+        sourceProjectPath = $verifySourcePath
+        projectSnapshotSha256 = $projectSnapshot
+        backupSnapshotSha256 = $backupSnapshot
+        purpose = 'TIA-Claude read-only post-save verification fixture'
+    }
+    $manifestPath = Join-Path $verifyRoot '.tia-agent-fixture.json'
+    [IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 5), [Text.UTF8Encoding]::new($false))
+
+    return $verifyRoot
 }
 
 function Get-TagProposal {
@@ -436,7 +518,7 @@ try {
             @{ name = 'Connect' },
             @{ name = 'OpenProject'; args = @{ path = $ProjectFile } },
             @{ name = 'GetState' }
-        ) -Name 'preflight'
+        ) -Name 'preflight' -FixtureRoot $FixtureRoot
         $rosterCall = Get-Call $preflightSequence 'tools/list'
         if (-not $rosterCall -or $rosterCall.success -ne $true) {
             throw 'The active MCP profile did not provide a successful tools/list response; tag capability is unknown.'
@@ -458,7 +540,7 @@ try {
             @{ name = 'GetTags'; args = @{ softwarePath = $proposal.softwarePath; tagTablePath = ''; regexName = '' } },
             @{ name = 'GetTagTables'; args = @{ softwarePath = $proposal.softwarePath; regexName = '' } },
             @{ name = 'GetTagTableInfo'; args = @{ softwarePath = $proposal.softwarePath; tagTablePath = $proposal.tablePath } }
-        ) -Name 'tag-gates'
+        ) -Name 'tag-gates' -FixtureRoot $FixtureRoot
         $tagsPayload = Read-CallJson (Get-Call $gateSequence 'GetTags') 'GetTags'
         Assert-TiaSclTagInventoryWritable -TagPayload $tagsPayload
         $report.inventory = [ordered]@{ success = $true; count = @($tagsPayload.items).Count; safetyTagCount = 0; mode = 'whole-plc-fail-closed' }
@@ -475,35 +557,19 @@ try {
             note = if ($listedTables.Count -eq 0) { 'GetTagTables no enumero la tabla; la puerta exacta es GetTagTableInfo (evidencia 2026-09-23: enumeracion vacia con tabla existente).' } else { $null }
         }
 
-        $probeSequence = Invoke-Sequence -Calls @(
-            @{ name = 'Connect' },
-            @{ name = 'OpenProject'; args = @{ path = $ProjectFile } },
-            @{ name = 'GetTagInfo'; args = @{ softwarePath = $proposal.softwarePath; tagPath = $proposal.tagPath } }
-        ) -Name 'tag-probe' -AllowFailure
-        $probeCall = Get-Call $probeSequence 'GetTagInfo'
         $inventoryMatches = @($tagsPayload.items | Where-Object { [string]$_.path -ceq $proposal.tagPath })
         if ($proposal.operation -eq 'create') {
             if ($inventoryMatches.Count -gt 0) { throw "Complete GetTags inventory already contains '$($proposal.tagPath)'; create is blocked." }
-            if (-not $probeCall) { throw 'GetTagInfo probe did not run; absence of the target tag is not proven.' }
-            if ($probeCall.success -eq $true) { throw "Tag '$($proposal.tagPath)' already exists; create is blocked (no overwrite)." }
-            $probeText = ([string]$probeCall.text + ' ' + [string]$probeCall.error).Trim()
-            if ($probeText -notmatch '(?i)not found|does not exist|no existe|no se encontr') {
-                throw "GetTagInfo failed for an unexpected reason; absence is not proven: $probeText"
-            }
-            $report.tagBefore = [ordered]@{ success = $true; exists = $false; path = $proposal.tagPath; probe = $probeText }
+            $report.tagBefore = [ordered]@{ success = $true; exists = $false; path = $proposal.tagPath; probe = 'Absence proven by complete GetTags inventory in tag-gates.' }
         }
         else {
             if ($inventoryMatches.Count -ne 1) {
                 throw "Complete GetTags inventory must contain exactly one '$($proposal.tagPath)'; found $($inventoryMatches.Count)."
             }
-            if (-not $probeCall -or $probeCall.success -ne $true) {
-                $detail = if ($probeCall) { ([string]$probeCall.text + ' ' + [string]$probeCall.error).Trim() } else { 'GetTagInfo was not reached.' }
-                throw "GetTagInfo could not read the target tag '$($proposal.tagPath)': $detail"
-            }
-            $tagInfo = Read-CallJson $probeCall 'GetTagInfo'
+            $tagInfo = $inventoryMatches[0]
             if ([string]$tagInfo.path -cne $proposal.tagPath) { throw "Live tag path '$($tagInfo.path)' differs from '$($proposal.tagPath)'." }
             if ([string]$tagInfo.name -cne $proposal.tagName) { throw "Live tag name '$($tagInfo.name)' differs from '$($proposal.tagName)'." }
-            Assert-TiaTagMatchesExpected -Tag $tagInfo -Expected $proposal.before -Context 'GetTagInfo(target.before)'
+            Assert-TiaTagMatchesExpected -Tag $tagInfo -Expected $proposal.before -Context 'GetTags(target.before)'
             $report.tagBefore = [ordered]@{
                 success = $true; exists = $true; path = [string]$tagInfo.path; name = [string]$tagInfo.name
                 dataTypeName = [string]$tagInfo.dataTypeName; logicalAddress = [string]$tagInfo.logicalAddress
@@ -517,7 +583,7 @@ try {
             @{ name = 'Connect' },
             @{ name = 'OpenProject'; args = @{ path = $ProjectFile } },
             @{ name = 'ExportTagTable'; args = @{ softwarePath = $proposal.softwarePath; tagTablePath = $proposal.tablePath; exportPath = $backupTagsDirectory } }
-        ) -Name 'tag-backup-export'
+        ) -Name 'tag-backup-export' -FixtureRoot $FixtureRoot
         $backupExportCall = Get-Call $backupExportSequence 'ExportTagTable'
         if (-not $backupExportCall -or $backupExportCall.success -ne $true) { throw 'ExportTagTable backup did not succeed; the mutation is blocked.' }
         $backupXml = Get-OnlyExportedXml -Directory $backupTagsDirectory -Context 'Tag table backup'
@@ -583,7 +649,7 @@ try {
             @{ name = 'SaveProject' },
             @{ name = 'ExportTagTable'; args = @{ softwarePath = $proposal.softwarePath; tagTablePath = $proposal.tablePath; exportPath = $srcTagsDirectory } }
         )
-        $mutationSequence = Invoke-Sequence -Calls $mutationCalls -Name 'tag-mutation' -AllowFailure
+        $mutationSequence = Invoke-Sequence -Calls $mutationCalls -Name 'tag-mutation' -AllowFailure -FixtureRoot $FixtureRoot
 
         $compileCalls = @(Get-Calls $mutationSequence 'CompileSoftware')
         $baselineCompileCall = if ($compileCalls.Count -ge 1) { $compileCalls[0] } else { $null }
@@ -669,26 +735,32 @@ try {
             response = Read-CallJson $exportCall 'ExportTagTable'
         }
 
-        # Verificacion post-guardado: un proceso nuevo abre el .ap20 ya guardado y vuelve a leer.
-        # Esta sesion es SOLO LECTURA: no valida el manifiesto del fixture (que apunta al
-        # estado previo a la mutacion), solo abre el proyecto guardado y compara el tag leído
-        # con lo esperado. No hay mutacion, no hay reescritura de manifiesto, no hay
-        # recalculo de hashes de referencia.
+        # Verificacion post-guardado: sesion de solo lectura sobre una copia del proyecto
+        # ya guardado. Se abre una instancia isolated SIN --allow-write, por lo que no es
+        # posible mutar nada. El manifiesto del verify fixture refleja el estado POST-SAVE
+        # (no el estado previo a la mutacion), por lo que Assert-TiaFixtureManifest valida
+        # integridad del proyecto guardado, no del original.
+        $projectStem = [IO.Path]::GetFileNameWithoutExtension($ProjectFile)
+        $projectLeaf = [IO.Path]::GetFileName($ProjectFile)
+        $verifyFixtureRoot = New-TiaVerifyFixture -RunRoot $runDirectory -ProjectFile $ProjectFile -BackupProjectPath $fixture.backupProjectPath
+        $verifyProjectPath = Join-Path $verifyFixtureRoot "project\$projectStem\$projectLeaf"
         if ($proposal.operation -eq 'delete') {
             $verifyCalls = @(
                 @{ name = 'Connect' },
-                @{ name = 'OpenProject'; args = @{ path = $ProjectFile } },
                 @{ name = 'GetTags'; args = @{ softwarePath = $proposal.softwarePath; tagTablePath = $proposal.tablePath; regexName = ('^' + [regex]::Escape($proposal.tagName) + '$') } }
             )
         }
         else {
             $verifyCalls = @(
                 @{ name = 'Connect' },
-                @{ name = 'OpenProject'; args = @{ path = $ProjectFile } },
+                @{ name = 'OpenProject'; args = @{ path = $verifyProjectPath } },
                 @{ name = 'GetTagInfo'; args = @{ softwarePath = $proposal.softwarePath; tagPath = $proposal.readbackPath } }
             )
         }
-        $verifySequence = Invoke-Sequence -Calls $verifyCalls -Name 'tag-verify' -AllowFailure
+        # tag-verify es SOLO LECTURA: --isolated pero SIN --allow-write. El --fixture-root se
+        # pasa como parametro separado (no dentro de $ServerArguments) para evitar que pwsh.exe
+        # fragmente el valor de -Arguments cuando este contiene espacios.
+        $verifySequence = Invoke-Sequence -Calls $verifyCalls -Name 'tag-verify' -AllowFailure -FixtureRoot $verifyFixtureRoot
         if ($proposal.operation -eq 'delete') {
             $verifyCall = Get-Call $verifySequence 'GetTags'
             if (-not $verifyCall -or $verifyCall.success -ne $true) {

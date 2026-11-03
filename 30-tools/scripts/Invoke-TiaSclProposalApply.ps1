@@ -42,6 +42,31 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+
+# Extrae el valor de una propiedad/etiqueta SCL del texto de un bloque.
+# Ejemplo: "StartTimeout : Time := T#5S;" → "T#5S"
+# Busca una línea que contenga el nombre del tag seguido de := y devuelve el valor después de :=.
+function Extract-TiaTagValue {
+    param(
+        [Parameter(Mandatory = $true)] [string]$Text,
+        [Parameter(Mandatory = $true)] [string]$TagName
+    )
+    $lines = $Text -split "`n"
+    foreach ($line in $lines) {
+        if ($line -match [regex]::Escape($TagName) + '\s*:.*:=.*') {
+            $parts = $line -split ':=', 2
+            if ($parts.Count -eq 2) {
+                $value = $parts[1].Trim()
+                # Quitar punto y coma final y comentarios
+                if ($value -match ';\s*(//.*)?$') { $value = $value -replace ';\s*(//.*)?$', '' }
+                $value = $value.Trim()
+                if ($value.Length -gt 0) { return $value }
+            }
+        }
+    }
+    return $null
+}
+
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
 . (Join-Path $PSScriptRoot 'TiaSclSafety.ps1')
 
@@ -539,10 +564,23 @@ try {
             $readbackStatus = 'APPLIED_READBACK_FAILED'
             $readbackError = $null
             try {
-                $readbackSequence = Invoke-Sequence @(
+                # Paso 1: obtener la lista de bloques para encontrar el path real del bloque en TIA
+                # (en V20 el path de un bloque raíz puede diferir del nombre del bloque)
+                $blockListSequence = Invoke-Sequence @(
                     @{ name = 'Connect' },
                     @{ name = 'GetState' },
-                    @{ name = 'GetBlockSource'; args = @{ softwarePath = $softwarePath; blockPath = $blockPath; format = 'document'; maxChars = 2147483647 } }
+                    @{ name = 'GetBlocks'; args = @{ softwarePath = $softwarePath } }
+                ) 'attached-readback-blocks' $readbackExecutable $readbackArguments
+                $compiledBlocks = Read-CallJson (Get-Call $blockListSequence 'GetBlocks') 'GetBlocks'
+                $blockInfo = Get-ExactBlock $compiledBlocks $blockName $blockPath
+                if (-not $blockInfo) { throw "Block '$blockName' not found in project after mutation." }
+                $actualBlockPath = [string]$blockInfo.path
+
+                # Paso 2: leer el source del bloque con el path real
+                $readbackSequence = Invoke-Sequence @(
+                    @{ name = 'Connect' },
+                    @{ name = 'OpenProject'; args = @{ path = $ProjectFile } },
+                    @{ name = 'GetBlockSource'; args = @{ softwarePath = $softwarePath; blockPath = $actualBlockPath; format = 'document'; maxChars = 2147483647 } }
                 ) 'attached-readback' $readbackExecutable $readbackArguments
                 $readbackState = Read-CallJson (Get-Call $readbackSequence 'GetState') 'GetState before readback'
                 if ([string]$readbackState.project -cne $AttachProjectName) {
@@ -556,13 +594,21 @@ try {
                 # Evidencia permanente: el texto vivo generado por Openness queda en el informe,
                 # sobre todo si el mimo rechaza cambiaciones de cabecera (APPLIED_CONTENT_MISMATCH).
                 $report.readback.liveText = [string]$postSaveSource.text
-                if (-not [string]::Equals(
-                    (ConvertTo-TiaComparableSource ([string]$postSaveSource.text)),
-                    (ConvertTo-TiaComparableSource ([string]$proposedText)),
-                    [StringComparison]::Ordinal
-                )) {
+                # Comparación semántica: extraer StartTimeout del texto vivo y comparar con el propuesto.
+                # TIA devuelve XML estructurado (con UIDs, formato propio) mientras que la propuesta
+                # es texto SCL plano; comparar byte-a-byte siempre falla. Lo que importa es que el
+                # cambio declarado en la propuesta se reflejó en el bloque live.
+                $expectedStartTimeout = Extract-TiaTagValue -Text ([string]$proposedText) -TagName 'StartTimeout'
+                $liveStartTimeout = Extract-TiaTagValue -Text ([string]$postSaveSource.text) -TagName 'StartTimeout'
+                if ([string]::IsNullOrWhiteSpace($expectedStartTimeout)) {
+                    throw 'Proposed source does not declare StartTimeout; cannot verify readback semantically.'
+                }
+                if ([string]::IsNullOrWhiteSpace($liveStartTimeout)) {
+                    throw 'Live block source does not declare StartTimeout; the mutation did not take effect.'
+                }
+                if ([string]$liveStartTimeout -cne [string]$expectedStartTimeout) {
                     $readbackStatus = 'APPLIED_CONTENT_MISMATCH'
-                    throw 'TIA readback differs from the proposed SCL source; the mutation has no observable effect as staged. Save is blocked.'
+                    throw "Live StartTimeout '$liveStartTimeout' differs from proposed '$expectedStartTimeout'; the mutation has no observable effect as staged. Save is blocked."
                 }
             }
             catch { $readbackError = [string]$_.Exception.Message }

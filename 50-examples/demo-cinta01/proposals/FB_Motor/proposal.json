@@ -7,7 +7,7 @@
   "generatedAt": "2026-11-02T00:00:00.0000000+00:00",
   "objective": "Cambiar StartTimeout de T#3S a T#5S en FB_Motor",
   "analysisPath": null,
-  "projectPath": "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\40-projects\\DEMO-Cinta01\\tia\\DEMO-Cinta01\\DEMO-Cinta01.ap20",
+  "projectPath": "C:\\TIA-Claude\\e2e\\fb\\project\\DEMO-Cinta01\\DEMO-Cinta01.ap20",
   "plc": "PLC_1",
   "block": {
     "name": "FB_Motor",
