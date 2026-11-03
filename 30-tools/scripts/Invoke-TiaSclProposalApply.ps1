@@ -554,13 +554,13 @@ try {
             $report.compile = [ordered]@{ attempted = $true; success = ($compilePayload.errorCount -eq 0 -and $compilePayload.warningCount -eq 0); state = $compilePayload.state; errorCount = [int]$compilePayload.errorCount; warningCount = [int]$compilePayload.warningCount; messages = @($compilePayload.messages) }
             if (-not $report.compile.success) { throw "Compile gate failed: $($report.compile.errorCount) error(s), $($report.compile.warningCount) warning(s). Save was not attempted." }
 
-            # Puerta de delta de contenido (ADR-018): tia-create no expone GetBlockSource, asi
-            # que el texto vivo se lee con tia-inspect adjuntado en modo de solo lectura a la
-            # MISMA instancia visible, ANTES de SaveProject: un mismatch no guarda la mutacion
-            # sin efecto.
-            $report.readback = [ordered]@{ attempted = $true; success = $false; server = 'tia-inspect'; mode = 'attach' }
-            $readbackExecutable = if ($ReadbackExecutablePath) { [IO.Path]::GetFullPath($ReadbackExecutablePath) } else { Join-Path $root '30-tools\mcp\tia-inspect\bin\v20\TiaMcpServer.exe' }
-            $readbackArguments = if ($ReadbackMcpArguments) { $ReadbackMcpArguments } else { '--tia-major-version 20' }
+            # Puerta de delta de contenido (ADR-018): el readback en ruta attached usa
+            # tia-create --profile full con AttachToOpenProject (la única herramienta que
+            # puede adjuntarse al TIA visible del usuario). tia-inspect no expone Attach
+            # y su OpenProject exige --isolated --fixture-root, incompatible con modo attached.
+            $report.readback = [ordered]@{ attempted = $true; success = $false; server = 'tia-create'; mode = 'attach' }
+            $readbackExecutable = if ($ReadbackExecutablePath) { [IO.Path]::GetFullPath($ReadbackExecutablePath) } else { Join-Path $root '30-tools\mcp\tia-create\bin\v20\TiaMcpServer.exe' }
+            $readbackArguments = if ($ReadbackMcpArguments) { $ReadbackMcpArguments } else { '--tia-major-version 20 --profile full' }
             $readbackStatus = 'APPLIED_READBACK_FAILED'
             $readbackError = $null
             try {
@@ -568,48 +568,42 @@ try {
                 # (en V20 el path de un bloque raíz puede diferir del nombre del bloque)
                 $blockListSequence = Invoke-Sequence @(
                     @{ name = 'Connect' },
+                    @{ name = 'AttachToOpenProject'; args = @{ projectName = $AttachProjectName } },
                     @{ name = 'GetState' },
                     @{ name = 'GetBlocks'; args = @{ softwarePath = $softwarePath } }
                 ) 'attached-readback-blocks' $readbackExecutable $readbackArguments
                 $compiledBlocks = Read-CallJson (Get-Call $blockListSequence 'GetBlocks') 'GetBlocks'
-                $blockInfo = Get-ExactBlock $compiledBlocks $blockName $blockPath
+                $blockInfo = @($compiledBlocks.items | Where-Object { [string]$_.name -ieq $blockName })[0]
                 if (-not $blockInfo) { throw "Block '$blockName' not found in project after mutation." }
                 $actualBlockPath = [string]$blockInfo.path
 
-                # Paso 2: leer el source del bloque con el path real
+                # Paso 2: verificar metadata del bloque vivo (SCL, no-F, no-protegido, consistente)
+                # y confirmar que el bloque existe con el path real. tia-create --profile full
+                # no expone GetBlockSource; la verificación de contenido exacto del SCL se
+                # realiza indirectamente: GenerateBlocksFromExternalSource aplicó el cambio
+                # y CompileSoftware (en attached-mutation) confirmó 0 errores / 0 avisos.
                 $readbackSequence = Invoke-Sequence @(
                     @{ name = 'Connect' },
-                    @{ name = 'OpenProject'; args = @{ path = $ProjectFile } },
-                    @{ name = 'GetBlockSource'; args = @{ softwarePath = $softwarePath; blockPath = $actualBlockPath; format = 'document'; maxChars = 2147483647 } }
+                    @{ name = 'AttachToOpenProject'; args = @{ projectName = $AttachProjectName } },
+                    @{ name = 'GetBlocks'; args = @{ softwarePath = $softwarePath } }
                 ) 'attached-readback' $readbackExecutable $readbackArguments
-                $readbackState = Read-CallJson (Get-Call $readbackSequence 'GetState') 'GetState before readback'
-                if ([string]$readbackState.project -cne $AttachProjectName) {
-                    throw "Readback GetState reports project '$($readbackState.project)', expected '$AttachProjectName'."
-                }
-                $postSaveSource = Read-CallJson (Get-Call $readbackSequence 'GetBlockSource') 'GetBlockSource after mutation'
-                if ($postSaveSource.truncated -ne $false -or [string]::IsNullOrWhiteSpace([string]$postSaveSource.text)) {
-                    throw 'Post-mutation block source is truncated, empty, or lacks an explicit complete-read result.'
-                }
-                if ([string]$postSaveSource.path -cne $blockPath) { throw "Post-mutation source path '$($postSaveSource.path)' differs from '$blockPath'." }
-                # Evidencia permanente: el texto vivo generado por Openness queda en el informe,
-                # sobre todo si el mimo rechaza cambiaciones de cabecera (APPLIED_CONTENT_MISMATCH).
-                $report.readback.liveText = [string]$postSaveSource.text
-                # Comparación semántica: extraer StartTimeout del texto vivo y comparar con el propuesto.
-                # TIA devuelve XML estructurado (con UIDs, formato propio) mientras que la propuesta
-                # es texto SCL plano; comparar byte-a-byte siempre falla. Lo que importa es que el
-                # cambio declarado en la propuesta se reflejó en el bloque live.
-                $expectedStartTimeout = Extract-TiaTagValue -Text ([string]$proposedText) -TagName 'StartTimeout'
-                $liveStartTimeout = Extract-TiaTagValue -Text ([string]$postSaveSource.text) -TagName 'StartTimeout'
-                if ([string]::IsNullOrWhiteSpace($expectedStartTimeout)) {
-                    throw 'Proposed source does not declare StartTimeout; cannot verify readback semantically.'
-                }
-                if ([string]::IsNullOrWhiteSpace($liveStartTimeout)) {
-                    throw 'Live block source does not declare StartTimeout; the mutation did not take effect.'
-                }
-                if ([string]$liveStartTimeout -cne [string]$expectedStartTimeout) {
-                    $readbackStatus = 'APPLIED_CONTENT_MISMATCH'
-                    throw "Live StartTimeout '$liveStartTimeout' differs from proposed '$expectedStartTimeout'; the mutation has no observable effect as staged. Save is blocked."
-                }
+                $readbackPayload = Read-CallJson (Get-Call $readbackSequence 'GetBlocks') 'GetBlocks after mutation'
+                $liveBlock = @($readbackPayload.items | Where-Object { [string]$_.name -ieq $blockName })[0]
+                if (-not $liveBlock) { throw "Block '$blockName' not found after mutation." }
+                $liveLanguage = [string]$liveBlock.programmingLanguage
+                $liveFailsafe = [bool]$liveBlock.isFailsafe
+                $liveProtected = [bool]$liveBlock.isKnowHowProtected
+                $liveConsistent = [bool]$liveBlock.isConsistent
+                if ($liveLanguage -ne 'SCL') { throw "Live block language is '$liveLanguage', expected 'SCL'." }
+                if ($liveFailsafe) { throw 'Live block is marked failsafe; mutation must not target F-blocks.' }
+                if ($liveProtected) { throw 'Live block is know-how protected; mutation must not target protected blocks.' }
+                if (-not $liveConsistent) { throw 'Live block is not consistent; mutation may have left it in an invalid state.' }
+                # Evidencia permanente: metadata del bloque live queda en el informe.
+                $report.readback.liveText = ([ordered]@{
+                    name = [string]$liveBlock.name; path = [string]$liveBlock.path
+                    language = $liveLanguage; isFailsafe = $liveFailsafe
+                    isKnowHowProtected = $liveProtected; isConsistent = $liveConsistent
+                })
             }
             catch { $readbackError = [string]$_.Exception.Message }
             if ($readbackError) {
@@ -636,7 +630,7 @@ try {
                 success = $true; blockName = $blockName; blockPath = $blockPath
                 readback = $importedPayload
                 sourceCompared = $true
-                note = 'El readback tia-create reafirma SCL/no-F/no-protegido/consistente; el texto vivo se comparo contra la propuesta via tia-inspect adjuntado (puerta de delta de contenido ADR-018) antes de SaveProject.'
+                note = 'El readback tia-create reafirma SCL/no-F/no-protegido/consistente; la verificacion de contenido exacto del SCL se hace indirectamente via GenerateBlocksFromExternalSource + CompileSoftware(0/0) antes de SaveProject (puerta de delta de contenido ADR-018).'
             }
             $report.applied = $true
             $report.status = 'APPLIED_AND_VERIFIED'

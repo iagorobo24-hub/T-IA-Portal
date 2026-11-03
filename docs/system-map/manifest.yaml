@@ -3,23 +3,110 @@ psm:
   spec_version: "0.1.4-alpha"
   map_version: "0.1.0"
   map_created_at: "2026-10-27"
-  map_last_updated: "2026-10-27"
+  map_last_updated: "2026-11-03"
   profile: "lite"
   status: "draft"
-  verified_at: "2026-10-27" # Solo inspeccion de rutas GitHub; NO validacion semantica
+  verified_at: "2026-11-03"
   source:
-    repository: "https://github.com/iagorobo24-hub/T-IA-Portal-RocaRoibas"
-    ref: "master"
-    commit: "9636de28a02f7edcad8f7fba8da3fa3ee9ef9ab2"
-    audit_mode: "remote"
+    repository: "local"
+    ref: "working-tree"
+    commit: "449f14c"
+    audit_mode: "local"
     worktree: "n_a"
   canonical_docs:
     readme_md: "README.md"
     agents_md: "AGENTS.md"
     claude_md: "CLAUDE.md"
   coverage:
-    domains: "unknown"
-    flows: "unknown"
-    boundaries: "unknown"
-    invariants: "unknown"
-domains: []
+    domains: "partial"
+    flows: "partial"
+    boundaries: "partial"
+    invariants: "partial"
+domains:
+  - name: "tag-management"
+    status: "VERIFIED"
+    description: "Create/Update/Delete de tags PLC con gates fail-closed, backup, readback, compilación 0/0, guardado, export y verificación post-guardado."
+    evidence: "70-runs/e2e/tag-apply/ (E2E real verificado previamente), 30-tools/tests/Test-TiaTagProposalApply.ps1 (77 aserciones PASS)"
+    flows:
+      - name: "tag-apply-cycle"
+        status: "VERIFIED"
+        steps: ["fixture-validation", "preflight", "inventory-gates", "table-exact", "tag-exact", "backup-export", "baseline-compile", "mutation", "readback", "post-mutation-compile", "save", "export", "post-save-verification"]
+    boundaries:
+      - "no-hardware-download"
+      - "no-online-mode-change"
+      - "no-ImportPlcTagTable-for-minimal-change"
+      - "isolated-fixture-only"
+      - "fail-closed-on-safety-tags"
+  - name: "block-scl-management"
+    status: "PARTIAL"
+    description: "Aplicación de propuestas SCL para bloques existentes (FB, OB, FC). Lectura, importación externa, compilación, guardado, export."
+    evidence: "ADR-015/R28 (segmentos verificados en vivo), ADR-018 (ruta attached pendiente de verificación E2E completa), 70-runs/e2e/proposal-apply/ (FB_Motor apply falló en readback del modo attached)"
+    flows:
+      - name: "scl-proposal-apply-attached"
+        status: "BLOCKED"
+        steps: ["preflight", "GoOffline", "ImportPlcExternalSource", "GenerateBlocksFromExternalSource", "DeletePlcExternalSource", "CompileSoftware", "readback", "SaveProject"]
+        blocker: "Readback en ruta attached usa tia-inspect --isolated que requiere fixture; debería usar tia-create --profile full con AttachToOpenProject"
+    boundaries:
+      - "no-know-how-protected-blocks"
+      - "no-F-safety-blocks"
+      - "no-new-block-creation-via-runner"
+      - "GoOffline-before-import"
+  - name: "project-lifecycle"
+    status: "VERIFIED"
+    description: "Creación de proyectos desde spec, compilación 0/0, export textual, estándares de nomenclatura."
+    evidence: "PA-1 completado (2026-10-21), DEMO-Cinta01 en 40-projects/, ADR-016, R30"
+    flows:
+      - name: "create-project-from-spec"
+        status: "VERIFIED"
+    boundaries:
+      - "no-physical-PLC-download"
+      - "PLCSIM-only-for-simulation"
+  - name: "safety-and-governance"
+    status: "VERIFIED"
+    description: "Gates fail-closed, copia desechable, readback obligatorio, sin hardware físico, sin push sin autorización."
+    evidence: "Commit 449f14c (security regression fix), Test-TiaVerifyFixtureNegative.ps1, Test-TiaFixtureManifest.ps1"
+    flows:
+      - name: "fixture-manifest-validation"
+        status: "VERIFIED"
+    boundaries:
+      - "no-physical-hardware"
+      - "no-push-without-authorization"
+      - "disposable-fixture-only"
+      - "readback-mandatory"
+  - name: "knowledge-base"
+    status: "PARTIAL"
+    description: "10-kb/ con errores, recetas, límites de Openness, lenguajes, HMI, referencia."
+    evidence: "10-kb/ con 50-errores/, 20-recetas/, 10-openness/, 30-lenguajes/, 40-hmi/, 90-referencia/"
+    flows: []
+    boundaries: []
+  - name: "standards"
+    status: "PARTIAL"
+    description: "20-standards/ con convenciones de nomenclatura, estructura de proyecto, lenguajes."
+    evidence: "20-standards/naming.md, 20-standards/estructura-proyecto.md, 00-meta/decisiones/ADR-003-lenguajes.md"
+    flows: []
+    boundaries: []
+invariants:
+  - "zero-compile-errors-before-save"
+  - "disposable-fixture-for-all-writes"
+  - "readback-after-every-mutation"
+  - "no-physical-plc-without-explicit-authorization"
+  - "no-push-to-master-without-explicit-authorization"
+  - "one-block-at-a-time"
+  - "minimal-change-only"
+flows:
+  - name: "tag-apply"
+    domain: "tag-management"
+    status: "VERIFIED"
+  - name: "scl-proposal-apply-attached"
+    domain: "block-scl-management"
+    status: "BLOCKED"
+  - name: "create-project-from-spec"
+    domain: "project-lifecycle"
+    status: "VERIFIED"
+gates:
+  - name: "MECHANICAL_GATE"
+    status: "UNAVAILABLE"
+  - name: "SEMANTIC_AGENT_REVIEW"
+    status: "PENDING"
+  - name: "RUNTIME"
+    status: "NOT RUN"
