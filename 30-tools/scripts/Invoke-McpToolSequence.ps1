@@ -29,6 +29,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$Arguments = $Arguments.Trim()
 $ExecutablePath = [IO.Path]::GetFullPath($ExecutablePath)
 if (-not (Test-Path -LiteralPath $ExecutablePath -PathType Leaf)) { throw "Executable does not exist: $ExecutablePath" }
 # An isolated sequence owns the Openness session it opens: it is the only mode in which
@@ -38,7 +39,7 @@ $isIsolated = $false
 $fixtureRoot = $null
 if ([string]::IsNullOrWhiteSpace($FixtureRoot) -eq $false) {
     $isIsolated = $true
-    $fixtureRoot = [IO.Path]::GetFullPath($FixtureRoot)
+    $fixtureRoot = [IO.Path]::GetFullPath($FixtureRoot.Trim())
 }
 elseif ([string]::IsNullOrWhiteSpace($env:TIA_CLAUDE_FIXTURE_ROOT) -eq $false) {
     $isIsolated = $true

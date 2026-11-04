@@ -140,31 +140,22 @@ function Invoke-Sequence {
     $exe = if ($McpExecutablePath) { [IO.Path]::GetFullPath($McpExecutablePath) } else { Join-Path $root '30-tools\mcp\tia-inspect\bin\v20\TiaMcpServer.exe' }
     if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Missing MCP V20 executable: $exe" }
     $serverArguments = if ($ServerArguments) { $ServerArguments } elseif ($McpArguments) { $McpArguments } else { '--tia-major-version 20 --isolated --allow-write' }
+    $serverArguments = $serverArguments.Trim()
     if ([string]::IsNullOrWhiteSpace($serverArguments)) { throw 'Server arguments have not been configured.' }
     $pwsh = (Get-Command pwsh -ErrorAction SilentlyContinue).Source
     if (-not $pwsh) { $pwsh = (Get-Command powershell -ErrorAction Stop).Source }
     $sequencePath = Join-Path $runDirectory ("sequence-$Name.json")
     $callsPath = $sequencePath + '.calls.json'
     [IO.File]::WriteAllText($callsPath, ($Calls | ConvertTo-Json -Depth 30 -Compress), (New-Object Text.UTF8Encoding($false)))
+    # $serverArguments va como un solo string en -Arguments a Invoke-McpToolSequence.ps1.
+    # pwsh.exe pasa este string completo al script sin fragmentarlo.
+    # $FixtureRoot se pasa vía variable de entorno TIA_CLAUDE_FIXTURE_ROOT, que
+    # Invoke-McpToolSequence.ps1 lee cuando $FixtureRoot parameter está vacío.
+    $envSaved = $env:TIA_CLAUDE_FIXTURE_ROOT
+    if ($FixtureRoot) { $env:TIA_CLAUDE_FIXTURE_ROOT = $FixtureRoot.Trim() }
     $pwshArgs = @('-NoProfile', '-NonInteractive', '-File', $sequenceScript, '-ExecutablePath', $exe, '-Arguments', $serverArguments, '-CallsJsonPath', $callsPath, '-OutputPath', $sequencePath, '-TimeoutSeconds', '900')
-    if ($FixtureRoot) {
-        $pwshArgs += @('-FixtureRoot', $FixtureRoot)
-    }
-    if ($PSBoundParameters.ContainsKey('ServerArguments')) {
-        # pwsh.exe solo reconoce comillas dobles para agrupar el valor de -Arguments.
-        # Envolvemos $serverArguments en comillas dobles y escapamos las internas para que
-        # llegue como un solo string a Invoke-McpToolSequence.ps1. Sin esto,
-        # '--isolated --fixture-root ...' se fracciona y -FixtureRoot se pierde.
-        $escapedArgs = $serverArguments -replace '"', '""'
-        $pwshVerifyArgs = @('-NoProfile', '-NonInteractive', '-File', $sequenceScript, '-ExecutablePath', $exe, '-Arguments', ("`"" + $escapedArgs + "`""), '-CallsJsonPath', $callsPath, '-OutputPath', $sequencePath, '-TimeoutSeconds', '900')
-        if ($FixtureRoot) {
-            $pwshVerifyArgs += @('-FixtureRoot', $FixtureRoot)
-        }
-        $output = (& $pwsh @pwshVerifyArgs 2>&1 | Out-String).Trim()
-    }
-    else {
-        $output = (& $pwsh @pwshArgs 2>&1 | Out-String).Trim()
-    }
+    $output = (& $pwsh @pwshArgs 2>&1 | Out-String).Trim()
+    $env:TIA_CLAUDE_FIXTURE_ROOT = $envSaved
     $exitCode = $LASTEXITCODE
     $sequence = if (Test-Path -LiteralPath $sequencePath -PathType Leaf) { Get-Content -Raw -LiteralPath $sequencePath | ConvertFrom-Json } else { $null }
     if (-not $sequence) { throw "$Name MCP sequence produced no report. $output" }
