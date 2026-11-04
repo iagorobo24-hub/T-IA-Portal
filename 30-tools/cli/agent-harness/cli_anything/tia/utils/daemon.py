@@ -41,6 +41,25 @@ def _write_daemon_file(payload: dict) -> None:
     os.replace(tmp, path)
 
 
+def _acquire_instance_lock():
+    """Un solo daemon por máquina. Devuelve el handle o None si ya hay otro."""
+    path = daemon_file().with_suffix(".lock")
+    handle = open(path, "a+", encoding="utf-8")
+    try:
+        if os.name == "nt":
+            import msvcrt
+
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return handle
+    except OSError:
+        handle.close()
+        return None
+
+
 def _read_daemon_file() -> dict | None:
     path = daemon_file()
     if not path.exists():
@@ -84,6 +103,10 @@ class _Server:
                 return
             try:
                 op = request.get("op")
+                if op == "ping":
+                    _send_line(conn, {"ok": True, "result": {"pong": True, "pid": os.getpid(),
+                                                             "transport": self.backend.transport}})
+                    return
                 if op == "shutdown":
                     _send_line(conn, {"ok": True, "result": {"stopping": True}})
                     self.stop()
@@ -125,6 +148,10 @@ def _send_line(conn: socket.socket, payload: dict) -> None:
 
 def serve(transport: str = "stdio", *, command: str | None = None, args: list[str] | None = None) -> int:
     """Bucle del daemon. Se ejecuta en un proceso propio (``tia daemon serve``)."""
+    lock = _acquire_instance_lock()
+    if lock is None:
+        print("ya hay un daemon vivo en esta máquina; no se arranca otro", flush=True)
+        return 0
     backend = MockTiaBackend() if transport == "mock" else make_backend(transport, command=command, args=args)
     token = secrets.token_hex(24)
     os.environ[_TOKEN_ENV] = token
@@ -149,6 +176,8 @@ def serve(transport: str = "stdio", *, command: str | None = None, args: list[st
         if path.exists():
             with contextlib.suppress(OSError):
                 path.unlink()
+        with contextlib.suppress(OSError):
+            lock.close()
     return 0
 
 
@@ -158,7 +187,7 @@ def status() -> dict:
         return {"running": False}
     try:
         with socket.create_connection(("127.0.0.1", int(info["port"])), timeout=2.0) as conn:
-            _send_line(conn, {"token": info.get("token"), "op": "list"})
+            _send_line(conn, {"token": info.get("token"), "op": "ping"})
             probe = json.loads(_read_line(conn) or "{}")
         return {"running": bool(probe.get("ok")), **info, "token": "***"}
     except OSError:

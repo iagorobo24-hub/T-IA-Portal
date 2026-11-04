@@ -3,6 +3,10 @@
 > Estado: **contrato y arnés verificados con motor sintético; corrida contra TIA real pendiente** ·
 > Fecha: 2026-11-04 · Rama: `feat/cli-anything` · Ámbito: TIA Portal V20, Openness, servidores MCP del
 > workspace, cualquier agente con shell.
+>
+> **Este documento describe la v0.1 (15 comandos).** El rediseño por dominios —79 verbos, registro de
+> capacidades, binding, apply/verify y detección de deriva— está en
+> [09-plano-de-control-por-dominios.md](09-plano-de-control-por-dominios.md).
 
 ## 1. La pregunta
 

@@ -19,16 +19,21 @@ import atexit
 import json
 import os
 import shlex
+import hashlib
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import click
 
-from .core import session
-from .core.errors import GateBlocked, TiaCliError, ToolError, TransportError
+from .core import gates, registry, session
+from .core.errors import GateBlocked, NotFoundError, TiaCliError, ToolError, TransportError
+from .core.registry import Verb
+from .utils import binding as binding_mod
 from .utils import daemon as daemon_mod
 from .utils.tia_backend import make_backend
 
@@ -45,6 +50,9 @@ MUTATING_TOOL_MARKERS = (
 )
 
 _BACKENDS: dict[str, object] = {}
+_BINDING_CACHE: dict[str, dict] = {}
+_ONLINE_CACHE: dict[str, bool] = {}
+_ROSTER_CACHE: dict[str, set] = {}
 
 # Último comando en curso, para que un error que escapa del comando salga igualmente
 # con nombre y duración en el sobre JSON.
@@ -173,6 +181,58 @@ def fail(ctx: Cli, command: str, exc: TiaCliError, *, started: float) -> int:
     return exc.exit_code
 
 
+def _sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _roster(ctx: Cli) -> set[str]:
+    """Roster vivo, una vez por proceso: el CLI nunca asume qué herramientas existen."""
+    key = f"{ctx.transport}::{ctx.server}::{ctx.server_cmd}"
+    if key not in _ROSTER_CACHE:
+        _ROSTER_CACHE[key] = {
+            tool["name"] for tool in ctx.backend().list_tools() if tool.get("name")
+        }
+    return _ROSTER_CACHE[key]
+
+
+def ensure_software(ctx: Cli, *, plc: str | None = None, explicit: str | None = None,
+                    kind: str = "plc") -> str:
+    """Resuelve el `softwarePath` real del tipo pedido (plc/hmi). Nunca lo inventa."""
+    if explicit:
+        payload = {"softwarePath": explicit, "plc": plc, "kind": kind,
+                   "source": "explicit", "candidates": [explicit]}
+        session.set_binding(payload, kind)
+        return explicit
+    backend = ctx.backend()
+    cache_key = f"{kind}::{id(backend)}::{plc or ''}"
+    if cache_key in _BINDING_CACHE:
+        return _BINDING_CACHE[cache_key]["softwarePath"]
+    bound = session.get_binding(kind) or {}
+    if bound.get("softwarePath") and (not plc or plc.lower() in bound["softwarePath"].lower()):
+        _BINDING_CACHE[cache_key] = bound
+        return bound["softwarePath"]
+    resolved = binding_mod.resolve(backend, plc=plc, kind=kind)
+    session.set_binding(resolved, kind)
+    _BINDING_CACHE[cache_key] = resolved
+    return resolved["softwarePath"]
+
+
+def probe_online(ctx: Cli, software: str | None) -> bool | None:
+    """Estado online real si el servidor lo expone. `None` = no se puede saber."""
+    if not software:
+        return None
+    if software in _ONLINE_CACHE:
+        return _ONLINE_CACHE[software]
+    try:
+        result = ctx.backend().call_tool("GetOnlineState", {"softwarePath": software})
+    except TiaCliError:
+        return None
+    online = bool(result.get("online"))
+    _ONLINE_CACHE[software] = online
+    session.set_online(online, result.get("address"))
+    return online
+
+
 # ---------------------------------------------------------------------------
 # Grupo raíz
 # ---------------------------------------------------------------------------
@@ -205,6 +265,21 @@ class TiaGroup(click.Group):
             else:
                 click.echo(f"✗ {exc.message}", err=True)
                 code = exc.exit_code
+            raise click.exceptions.Exit(code) from None
+        except Exception as exc:  # noqa: BLE001 - un agente no debe recibir un traceback crudo
+            if os.environ.get("TIA_CLI_DEBUG") == "1":
+                raise
+            wrapped = TiaCliError(
+                f"Fallo inesperado del CLI: {type(exc).__name__}: {exc}",
+                hint="Repite con TIA_CLI_DEBUG=1 para ver el traceback y repórtalo.",
+                details={"type": type(exc).__name__},
+            )
+            if isinstance(ctx.obj, Cli):
+                name = _CURRENT.get("command") or ctx.command_path.replace("tia ", "")
+                code = fail(ctx.obj, name, wrapped, started=started)
+            else:
+                click.echo(f"✗ {wrapped.message}", err=True)
+                code = wrapped.exit_code
             raise click.exceptions.Exit(code) from None
 
 
@@ -314,7 +389,8 @@ def tree(ctx: Cli, depth: int) -> None:
 def blocks(ctx: Cli, plc: str) -> None:
     """Lista bloques con su ruta Openness y su marca Failsafe."""
     started = begin(ctx)
-    result = ctx.backend().call_tool("GetBlocks", {"plcName": plc})
+    software = ensure_software(ctx, plc=plc)
+    result = ctx.backend().call_tool("GetBlocks", {"softwarePath": software})
     rows = result.get("blocks") or []
     human = [f"{b.get('type', '?'):<3} {b.get('name', ''):<28} {b.get('path', '')}"
              f"{'  [F]' if b.get('isFailsafe') else ''}" for b in rows]
@@ -328,7 +404,8 @@ def blocks(ctx: Cli, plc: str) -> None:
 def tags(ctx: Cli, plc: str) -> None:
     """Lista tags con dirección, tipo y marca Safety."""
     started = begin(ctx)
-    result = ctx.backend().call_tool("GetTags", {"plcName": plc})
+    software = ensure_software(ctx, plc=plc)
+    result = ctx.backend().call_tool("GetTags", {"softwarePath": software})
     rows = result.get("tags") or []
     human = [f"{t.get('name', ''):<24} {t.get('dataType', ''):<8} {t.get('address', ''):<8}"
              f"{'  [F]' if t.get('isSafety') else ''}" for t in rows]
@@ -347,7 +424,9 @@ def block() -> None:
 def block_read(ctx: Cli, block_path: str) -> None:
     """Lee la fuente de un bloque (nunca escribir sin haber leído)."""
     started = begin(ctx)
-    result = ctx.backend().call_tool("GetBlockSource", {"path": block_path})
+    software = ensure_software(ctx)
+    result = ctx.backend().call_tool("GetBlockSource",
+                                     {"softwarePath": software, "blockPath": block_path})
     emit(ctx, "block read", result, started=started,
          human=[f"// {block_path}  [{result.get('language', '?')}]", result.get("source", "")])
 
@@ -362,7 +441,8 @@ def block_read(ctx: Cli, block_path: str) -> None:
 def compile(ctx: Cli, plc: str) -> None:
     """Compila el software y registra el resultado para la compuerta de `save`."""
     started = begin(ctx)
-    result = ctx.backend().call_tool("CompileSoftware", {"plcName": plc})
+    software = ensure_software(ctx, plc=plc)
+    result = ctx.backend().call_tool("CompileSoftware", {"softwarePath": software})
     errors = int(result.get("errors") or 0)
     warnings = int(result.get("warnings") or 0)
     session.set_last_compile(errors, warnings, plc=plc)
@@ -459,7 +539,12 @@ def download(ctx: Cli, target: str, plc: str, apply: bool, confirm_hardware: boo
         emit(ctx, "download", {"applied": False, "target": target, "plc": plc, "simulated": simulated},
              started=started, human=[f"(preview) se descargaría {plc} a {target}; añade --apply"])
         raise SystemExit(EXIT_GATE)
-    result = ctx.backend().call_tool("DownloadToPlc", {"target": target, "plcName": plc})
+    software = ensure_software(ctx, plc=plc)
+    result = ctx.backend().call_tool(
+        "DownloadToPlc",
+        {"softwarePath": software, "targetIpAddress": None if "plcsim" in target.lower() else target,
+         "consistentBlocksOnly": True},
+    )
     session.record("download", status="ok", project=ctx.project, detail={"target": target})
     emit(ctx, "download", {**result, "applied": True, "simulated": simulated}, started=started,
          human=[f"descargado {plc} → {result.get('target', target)}"])
@@ -564,6 +649,417 @@ def skill(ctx: Cli, print_body: bool) -> None:
     body = path.read_text(encoding="utf-8") if path.is_file() else ""
     emit(ctx, "skill", {"path": str(path), "exists": path.is_file()}, started=started,
          human=[str(path), ""] + ([body] if print_body else []))
+
+
+# ---------------------------------------------------------------------------
+# Binding, capacidades y comandos por dominio
+# ---------------------------------------------------------------------------
+
+@cli.command()
+@click.option("--software", default=None, help="softwarePath explícito (p.ej. 'PC-System_1/Software PLC_1').")
+@click.option("--plc", default=None, help="Nombre del PLC para desambiguar.")
+@click.option("--kind", type=click.Choice(["plc", "hmi"]), default="plc", show_default=True,
+              help="Tipo de software a fijar.")
+@click.pass_obj
+def bind(ctx: Cli, software: str | None, plc: str | None, kind: str) -> None:
+    """Fija el software (PLC o HMI) sobre el que trabajará el resto de comandos."""
+    started = begin(ctx)
+    resolved = binding_mod.resolve(ctx.backend(), plc=plc, explicit=software, kind=kind)
+    session.set_binding(resolved, kind)
+    emit(ctx, "bind", resolved, started=started,
+         human=[f"{resolved['kind']}: {resolved['softwarePath']} ({resolved['source']})"])
+
+
+@cli.command()
+@click.option("--domain", default=None, help="Filtra por dominio (block, tag, hmi…).")
+@click.option("--check", is_flag=True, help="Compara el registro con el roster vivo; exit 1 si falta un verbo verificado.")
+@click.option("--offline", is_flag=True, help="No conecta: informa sólo de lo declarado.")
+@click.pass_obj
+def capabilities(ctx: Cli, domain: str | None, check: bool, offline: bool) -> None:
+    """Qué puede hacer el CLI aquí y ahora, y con qué herramienta."""
+    started = begin(ctx)
+    roster = None if offline else _roster(ctx)
+    report = registry.coverage(registry.load(), roster)
+    rows = [r for r in report["rows"] if not domain or r["domain"] == domain]
+    human = []
+    for row in rows:
+        mark = "?" if row["available"] is None else ("✓" if row["available"] else "✗")
+        tool = row["tool"] or ",".join(row["tools"])
+        flag = "" if row["verified"] else "  (sin verificar en vivo)"
+        human.append(f"{mark} {row['verb']:<24} {row['level']:<6} → {tool}{flag}")
+    human.append(f"→ {len(rows)} verbos; {report['available'] if report['available'] is not None else '?'} disponibles")
+    emit(ctx, "capabilities", {**report, "rows": rows, "checked": check and not offline}, started=started, human=human)
+    if check and not offline and report["verifiedMissing"]:
+        raise SystemExit(EXIT_ERROR)
+
+
+def _common_params() -> list:
+    """Opciones uniformes de todo verbo de dominio (objetos, no decoradores).
+
+    `click.Command(callback=...)` no lee los `@click.option` del callback, así que se
+    declaran explícitamente. La uniformidad es deliberada: un agente aprende estos flags
+    una vez y los usa en los ~60 verbos.
+    """
+    return [
+        click.Option(["--apply"], is_flag=True,
+                     help="Ejecuta el cambio; sin esto sólo se previsualiza."),
+        click.Option(["--confirm-online"], is_flag=True,
+                     help="Autoriza actuar sobre la CPU."),
+        click.Option(["--confirm-hardware"], is_flag=True,
+                     help="Autoriza hardware físico."),
+        click.Option(["--target"], default=None, help="Target de descarga (PLCSIM o IP)."),
+        click.Option(["--path", "path_value"], default=None, help="Ruta u objeto del verbo."),
+        click.Option(["--out", "out_value"], default=None, help="Carpeta de exportación."),
+        click.Option(["--plc"], default=None, help="PLC para resolver softwarePath."),
+        click.Option(["--ip"], default=None, help="IP de la CPU."),
+        click.Option(["--software"], default=None, help="softwarePath explícito."),
+        click.Option(["--args", "args_json"], default="{}", show_default=True,
+                     help="Argumentos JSON extra."),
+    ]
+
+
+def _verb_context(ctx: Cli, kwargs: dict, software: str | None) -> dict:
+    path = kwargs.get("path_value")
+    out = kwargs.get("out_value")
+    return {
+        "softwarePath": software,
+        "plc": kwargs.get("plc"),
+        "ip": kwargs.get("ip"),
+        "project": ctx.project,
+        "projectName": ctx.project,
+        "path": path,
+        "projectPath": path,
+        "importPath": path,
+        "blockPath": path,
+        "typePath": path,
+        "objectPath": path,
+        "devicePath": path,
+        "tagName": path,
+        "name": path,
+        "screenName": path,
+        "watchTableName": path,
+        "tagTableName": path,
+        "pattern": path,
+        "groupPath": path,
+        "folderPath": path,
+        "slot": path,
+        "out": out,
+        "exportPath": out,
+    }
+
+
+def _verb_command(verb: Verb) -> click.Command:
+    """Construye el comando Click de un verbo del registro (sin escribirlo a mano)."""
+
+    def callback(ctx: Cli, **kwargs):
+        started = begin(ctx)
+        state = session.load_state()
+        try:
+            extra = json.loads(kwargs.get("args_json") or "{}")
+        except json.JSONDecodeError as exc:
+            raise SystemExit(fail(ctx, verb.key, ToolError(f"--args no es JSON válido: {exc}"),
+                                  started=started))
+        if not isinstance(extra, dict):
+            raise SystemExit(fail(ctx, verb.key, ToolError("--args debe ser un objeto JSON."),
+                                  started=started))
+        needs_software = any(
+            isinstance(value, str) and "{softwarePath}" in value for value in verb.args.values()
+        )
+        software = ensure_software(ctx, plc=kwargs.get("plc"), explicit=kwargs.get("software"),
+                                   kind=verb.software_kind) if needs_software else None
+        arguments = registry.build_arguments(verb, _verb_context(ctx, kwargs, software), extra)
+        tool = registry.resolve_tool(verb, _roster(ctx))
+        if tool is None:
+            raise SystemExit(fail(ctx, verb.key, ToolError(
+                f"Ninguna de {list(verb.tools)} está en el roster conectado.",
+                hint="Ejecuta `tia capabilities --check --json` para ver la deriva."),
+                started=started))
+        if verb.level != "read" and not kwargs.get("apply"):
+            emit(ctx, verb.key, {"applied": False,
+                                 "preview": {"tool": tool, "arguments": arguments}},
+                 started=started,
+                 human=[f"(preview) {tool} {json.dumps(arguments, ensure_ascii=False)}",
+                        "añade --apply para ejecutarlo"])
+            raise SystemExit(EXIT_GATE)
+        online = probe_online(ctx, software) if verb.level == "write" else None
+        gates.enforce(verb, apply=bool(kwargs.get("apply")),
+                      confirm_online=bool(kwargs.get("confirm_online")),
+                      confirm_hardware=bool(kwargs.get("confirm_hardware")),
+                      target=kwargs.get("target"), backup=state.get("backup"), online=online)
+        result = ctx.backend().call_tool(tool, arguments)
+        session.record(verb.key, status="ok", project=ctx.project)
+        emit(ctx, verb.key,
+             {"verb": verb.key, "level": verb.level, "tool": tool,
+              "arguments": arguments, "result": result},
+             started=started, human=[json.dumps(result, ensure_ascii=False, indent=2)])
+
+    return click.Command(
+        verb.name,
+        callback=click.pass_obj(callback),
+        params=_common_params(),
+        help=f"[{verb.level}] {verb.domain} {verb.name} → {', '.join(verb.tools)}",
+    )
+
+
+def _register_domains(reg: dict) -> None:
+    for domain_key, spec in (reg.get("domains") or {}).items():
+        group_name = spec.get("cli", domain_key)
+        existing = cli.commands.get(group_name)
+        if isinstance(existing, click.Group):
+            group = existing
+        else:
+            group = click.Group(name=group_name, help=spec.get("title") or group_name)
+            cli.add_command(group)
+        for verb_name in (spec.get("verbs") or {}):
+            verb = registry.find_verb(reg, domain_key, verb_name)
+            if verb is None or verb_name in group.commands:
+                continue
+            group.add_command(_verb_command(verb))
+
+
+# ---------------------------------------------------------------------------
+# apply / verify / export
+# ---------------------------------------------------------------------------
+
+def _load_proposal(path: str) -> dict:
+    try:
+        payload = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ToolError(f"No se pudo leer la propuesta: {exc}") from exc
+    if payload.get("schemaVersion") != 1:
+        raise ToolError("La propuesta debe declarar schemaVersion: 1.")
+    operations = payload.get("operations")
+    if not isinstance(operations, list) or not operations:
+        raise ToolError("La propuesta no tiene 'operations'.")
+    for index, op in enumerate(operations):
+        if not isinstance(op, dict) or not op.get("tool"):
+            raise ToolError(f"La operación {index} no declara 'tool'.")
+        if op.get("level", "write") not in {"read", "write", "online", "danger"}:
+            raise ToolError(f"La operación {index} tiene un level inválido.")
+    return payload
+
+
+@cli.command("apply")
+@click.argument("proposal", type=click.Path(exists=True, dir_okay=False))
+@click.option("--apply", is_flag=True, help="Ejecuta la propuesta; sin esto sólo se previsualiza.")
+@click.option("--confirm-online", is_flag=True)
+@click.option("--confirm-hardware", is_flag=True)
+@click.option("--plc", default=None)
+@click.option("--software", default=None)
+@click.pass_obj
+def apply_proposal(ctx: Cli, proposal: str, apply: bool, confirm_online: bool,
+                   confirm_hardware: bool, plc: str | None, software: str | None) -> None:
+    """Ejecuta una propuesta versionada: fail-stop, compuertas y evidencia."""
+    started = begin(ctx)
+    state = session.load_state()
+    try:
+        payload = _load_proposal(proposal)
+    except TiaCliError as exc:
+        raise SystemExit(fail(ctx, "apply", exc, started=started))
+    operations = payload["operations"]
+    roster = _roster(ctx)
+    plan = [
+        {"id": op.get("id") or f"op{index + 1}", "tool": op["tool"],
+         "level": op.get("level", "write"), "available": op["tool"] in roster}
+        for index, op in enumerate(operations)
+    ]
+    if not apply:
+        emit(ctx, "apply", {"applied": False, "proposal": str(Path(proposal).resolve()),
+                             "operations": plan}, started=started,
+             human=[f"(preview) {len(plan)} operaciones; añade --apply para ejecutarlas"]
+                   + [f"  {p['id']}: {p['tool']} [{p['level']}]" for p in plan])
+        raise SystemExit(EXIT_GATE)
+
+    missing = [p for p in plan if not p["available"]]
+    if missing:
+        raise SystemExit(fail(ctx, "apply", ToolError(
+            "La propuesta usa herramientas que no están en el roster conectado.",
+            hint="Ejecuta `tia capabilities --check` y ajusta la propuesta.",
+            details={"missing": missing}), started=started))
+
+    has_write = any(op.get("level", "write") == "write" for op in operations)
+    if has_write and not state.get("backup"):
+        raise SystemExit(fail(ctx, "apply", GateBlocked(
+            "La propuesta escribe y no hay backup registrado en esta sesión.",
+            hint="Ejecuta `tia backup --project-path <proyecto>.ap20` primero."),
+            started=started))
+
+    results = []
+    hashes: dict[str, str] = {}
+    evidence_dir = session.state_dir() / "evidence"
+    evidence_dir.mkdir(parents=True, exist_ok=True)
+    evidence_path = evidence_dir / f"{time.strftime('%Y%m%d-%H%M%S')}-apply.json"
+    stopped_at = None
+    status = "ok"
+    try:
+        for op, planned in zip(operations, plan):
+            op_started = time.monotonic()
+            level = op.get("level", "write")
+            arguments = dict(op.get("args") or {})
+            if any(isinstance(v, str) and "{softwarePath}" in v for v in arguments.values()):
+                arguments = {k: (ensure_software(ctx, plc=plc, explicit=software)
+                                 if v == "{softwarePath}" else v) for k, v in arguments.items()}
+            synthetic = Verb(domain="apply", name=planned["id"], level=level,
+                             tools=(op["tool"],), backup_required=level == "write", verified=True)
+            gates.enforce(synthetic, apply=True, confirm_online=confirm_online,
+                          confirm_hardware=confirm_hardware, target=op.get("target"),
+                          backup=state.get("backup"),
+                          online=probe_online(ctx, arguments.get("softwarePath")) if level == "write" else None)
+            result = ctx.backend().call_tool(op["tool"], arguments)
+            entry = {"id": planned["id"], "tool": op["tool"], "level": level,
+                     "status": "ok", "durationMs": int((time.monotonic() - op_started) * 1000),
+                     "result": result}
+            expect = op.get("expect") or {}
+            if expect.get("path"):
+                readback = ctx.backend().call_tool("GetBlockSource", {
+                    "softwarePath": arguments.get("softwarePath") or ensure_software(ctx, plc=plc, explicit=software),
+                    "blockPath": expect["path"]})
+                text = readback.get("source", "")
+                digest = _sha256_bytes(text.encode("utf-8"))
+                hashes[expect["path"]] = digest
+                if expect.get("contains") and expect["contains"] not in text:
+                    entry.update({"status": "verification_failed", "sha256": digest})
+                    results.append(entry)
+                    status, stopped_at = "verification_failed", planned["id"]
+                    break
+                entry.update({"verification": "ok", "sha256": digest})
+            results.append(entry)
+    except TiaCliError as exc:
+        status, stopped_at = "failed", planned["id"]
+        results.append({"id": planned["id"], "tool": op["tool"], "status": "failed",
+                        "error": exc.to_dict()})
+
+    evidence = {
+        "schemaVersion": 1,
+        "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+        "proposal": str(Path(proposal).resolve()),
+        "proposalSha256": _sha256_bytes(Path(proposal).read_bytes()),
+        "project": ctx.project,
+        "status": status,
+        "stoppedAt": stopped_at,
+        "operations": results,
+        "backup": state.get("backup"),
+    }
+    evidence_path.write_text(json.dumps(evidence, ensure_ascii=False, indent=2), encoding="utf-8")
+    session.set_last_apply({"at": evidence["at"], "evidence": str(evidence_path),
+                            "status": status, "hashes": hashes})
+    session.record("apply", status=status, project=ctx.project, detail={"evidence": str(evidence_path)})
+    human = [f"{r['status']:<20} {r['id']}: {r['tool']}" for r in results]
+    human.append(f"evidencia: {evidence_path}")
+    emit(ctx, "apply", {"applied": status == "ok", "status": status, "proposal": evidence["proposal"],
+                         "operations": results, "evidence": str(evidence_path),
+                         "backup": state.get("backup")}, started=started, human=human)
+    if status != "ok":
+        raise SystemExit(EXIT_ERROR)
+
+
+@cli.command()
+@click.option("--path", "block_path", required=True, help="Ruta del bloque a verificar.")
+@click.option("--expect-hash", default=None, help="sha256 esperado del texto leído.")
+@click.option("--contains", default=None, help="Subcadena que debe aparecer en la fuente.")
+@click.option("--plc", default=None)
+@click.option("--software", default=None)
+@click.pass_obj
+def verify(ctx: Cli, block_path: str, expect_hash: str | None, contains: str | None,
+           plc: str | None, software: str | None) -> None:
+    """Relee el objeto y comprueba que el cambio está (readback, no fe)."""
+    started = begin(ctx)
+    software_path = ensure_software(ctx, plc=plc, explicit=software)
+    result = ctx.backend().call_tool("GetBlockSource",
+                                     {"softwarePath": software_path, "blockPath": block_path})
+    text = result.get("source", "")
+    digest = _sha256_bytes(text.encode("utf-8"))
+    recorded = ((session.load_state().get("lastApply") or {}).get("hashes") or {}).get(block_path)
+    checks = {
+        "contains": (contains in text) if contains else None,
+        "expectHash": (digest == expect_hash) if expect_hash else None,
+        "matchesLastApply": (digest == recorded) if recorded else None,
+    }
+    ok = all(value for value in checks.values() if value is not None)
+    emit(ctx, "verify", {"path": block_path, "sha256": digest, "recorded": recorded,
+                         "checks": checks, "ok": ok}, started=started,
+         human=[f"{'✓' if ok else '✗'} {block_path}", f"sha256: {digest}"])
+    if not ok:
+        raise SystemExit(EXIT_ERROR)
+
+
+def _manifest(root: Path) -> dict:
+    files = {}
+    for path in sorted(root.rglob("*")):
+        if not path.is_file() or path.name == "export-manifest.json":
+            continue
+        data = path.read_bytes()
+        files[path.relative_to(root).as_posix()] = {"sha256": _sha256_bytes(data), "bytes": len(data)}
+    return {"schemaVersion": 1, "files": files,
+            "at": time.strftime("%Y-%m-%dT%H:%M:%S")}
+
+
+def _export_tree(ctx: Cli, software: str, target: Path) -> dict:
+    backend = ctx.backend()
+    target.mkdir(parents=True, exist_ok=True)
+    backend.call_tool("ExportBlocks", {"softwarePath": software,
+                                       "exportPath": str(target / "blocks")})
+    backend.call_tool("ExportTypes", {"softwarePath": software,
+                                      "exportPath": str(target / "types")})
+    tables = backend.call_tool("GetPlcTagTables", {"softwarePath": software}).get("tagTables") or []
+    for table in tables:
+        backend.call_tool("ExportPlcTagTable", {
+            "softwarePath": software, "tagTableName": table.get("name"),
+            "exportPath": str(target / "tags")})
+    return _manifest(target)
+
+
+@cli.command("export")
+@click.option("--out", required=True, help="Carpeta destino del export textual (p.ej. src).")
+@click.option("--check", is_flag=True, help="No escribe: compara el proyecto con el export y detecta deriva.")
+@click.option("--plc", default=None)
+@click.option("--software", default=None)
+@click.pass_obj
+def export_cmd(ctx: Cli, out: str, check: bool, plc: str | None, software: str | None) -> None:
+    """Exporta bloques, tipos y tablas de tags a texto versionable + manifiesto sha256."""
+    started = begin(ctx)
+    software_path = ensure_software(ctx, plc=plc, explicit=software)
+    target = Path(out).expanduser()
+    if not check:
+        manifest = _export_tree(ctx, software_path, target)
+        (target / "export-manifest.json").write_text(
+            json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+        emit(ctx, "export", {"written": True, "out": str(target),
+                             "files": len(manifest["files"]),
+                             "manifest": str(target / "export-manifest.json")}, started=started,
+             human=[f"export: {len(manifest['files'])} ficheros → {target}"])
+        return
+
+    manifest_path = target / "export-manifest.json"
+    if not manifest_path.is_file():
+        raise SystemExit(fail(ctx, "export", NotFoundError(
+            f"No hay manifiesto en {target}.",
+            hint="Ejecuta `tia export --out <carpeta>` primero."), started=started))
+    previous = json.loads(manifest_path.read_text(encoding="utf-8"))
+    with tempfile.TemporaryDirectory(prefix="tia-export-") as tmp:
+        fresh = _export_tree(ctx, software_path, Path(tmp))
+    old_files = previous.get("files") or {}
+    new_files = fresh.get("files") or {}
+    project_drift = sorted(k for k in new_files if k in old_files and new_files[k]["sha256"] != old_files[k]["sha256"])
+    added = sorted(k for k in new_files if k not in old_files)
+    removed = sorted(k for k in old_files if k not in new_files)
+    local_edits = []
+    for rel, meta in old_files.items():
+        local = target / rel
+        if not local.is_file():
+            local_edits.append({"file": rel, "state": "missing"})
+        elif _sha256_bytes(local.read_bytes()) != meta["sha256"]:
+            local_edits.append({"file": rel, "state": "modified"})
+    ok = not (project_drift or added or removed or local_edits)
+    emit(ctx, "export", {"checked": True, "ok": ok, "out": str(target),
+                         "projectDrift": project_drift, "addedInProject": added,
+                         "removedInProject": removed, "localEdits": local_edits},
+         started=started,
+         human=[f"{'✓ sin deriva' if ok else '✗ deriva detectada'}",
+                f"proyecto: {len(project_drift) + len(added) + len(removed)} ficheros",
+                f"local: {len(local_edits)} ficheros"])
+    if not ok:
+        raise SystemExit(EXIT_ERROR)
 
 
 # ---------------------------------------------------------------------------
@@ -672,6 +1168,14 @@ def repl(ctx: Cli) -> None:
             exc.show()
         except TiaCliError as exc:
             click.echo(f"✗ {exc.message}", err=True)
+
+
+# Los grupos de dominio se generan del registro, no se escriben a mano.
+# Si el registro no se puede leer, el CLI sigue ofreciendo sus comandos núcleo.
+try:
+    _register_domains(registry.load())
+except Exception as _exc:  # noqa: BLE001 - nunca impedir el arranque por el registro
+    click.echo(f"aviso: registro de capacidades no cargado ({_exc})", err=True)
 
 
 # ---------------------------------------------------------------------------

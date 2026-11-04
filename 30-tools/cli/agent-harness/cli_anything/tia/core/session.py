@@ -49,7 +49,12 @@ def _default_state() -> dict:
         "schemaVersion": SCHEMA_VERSION,
         "project": None,
         "attached": None,
+        "binding": None,
+        "bindings": {},
+        "online": None,
+        "backup": None,
         "lastCompile": None,
+        "lastApply": None,
         "history": [],
     }
 
@@ -135,6 +140,35 @@ def set_last_compile(errors: int, warnings: int, plc: str | None = None) -> None
     save_state(state)
 
 
+def set_binding(binding: dict, kind: str = "plc") -> None:
+    state = load_state()
+    bindings = dict(state.get("bindings") or {})
+    bindings[kind] = binding
+    state["bindings"] = bindings
+    if kind == "plc":
+        state["binding"] = binding  # compatibilidad con sesiones ya creadas
+    save_state(state)
+
+
+def get_binding(kind: str = "plc") -> dict | None:
+    state = load_state()
+    bindings = state.get("bindings") or {}
+    return bindings.get(kind) or (state.get("binding") if kind == "plc" else None)
+
+
+def set_online(online: bool, address: str | None = None) -> None:
+    state = load_state()
+    state["online"] = {"online": bool(online), "address": address,
+                       "at": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    save_state(state)
+
+
+def set_last_apply(payload: dict) -> None:
+    state = load_state()
+    state["lastApply"] = payload
+    save_state(state)
+
+
 def make_backup(project_path: str, out_dir: str | None = None) -> dict:
     """Copia el ``.ap20`` antes de la primera escritura de la sesión.
 
@@ -155,9 +189,14 @@ def make_backup(project_path: str, out_dir: str | None = None) -> dict:
     with target.open("rb") as handle:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(chunk)
-    return {
+    result = {
         "source": str(source),
         "backup": str(target),
         "bytes": target.stat().st_size,
         "sha256": digest.hexdigest(),
+        "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
     }
+    state = load_state()
+    state["backup"] = result
+    save_state(state)
+    return result

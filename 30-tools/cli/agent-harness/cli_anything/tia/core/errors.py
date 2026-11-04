@@ -54,6 +54,24 @@ class ToolError(TiaCliError):
     exit_code = 1
 
 
+class MissingArgument(TiaCliError):
+    """Falta un dato que el verbo declara obligatorio (no es un fallo de Openness)."""
+
+    code = "TIA_USAGE"
+    exit_code = 2
+
+
+class BindingAmbiguous(TiaCliError):
+    """El proyecto tiene más de un software PLC y no se eligió ninguno.
+
+    Nunca se hace "el primero que aparezca": adjuntar al PLC equivocado y escribir en él
+    es el peor fallo posible de este CLI.
+    """
+
+    code = "TIA_BINDING_AMBIGUOUS"
+    exit_code = 1
+
+
 class NotFoundError(TiaCliError):
     """El objeto pedido no existe en el proyecto (ruta, bloque, TAG)."""
 
