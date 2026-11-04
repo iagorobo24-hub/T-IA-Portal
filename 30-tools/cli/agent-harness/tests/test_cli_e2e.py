@@ -157,6 +157,14 @@ def test_daemon_keeps_one_session_across_commands():
         assert payload(second)["data"]["count"] == 3
         assert payload(first)["meta"]["transport"] == "daemon"
 
+        # Instancia única: un segundo daemon no debe arrancar.
+        second = subprocess.run(
+            [sys.executable, "-m", "cli_anything.tia.tia_cli", "daemon", "serve", "--transport", "mock"],
+            cwd=str(HARNESS), env=env, capture_output=True, text=True, timeout=30,
+        )
+        assert second.returncode == 0
+        assert "ya hay un daemon" in second.stdout
+
         assert daemon_mod.stop() is True
         proc.wait(timeout=15)
     finally:

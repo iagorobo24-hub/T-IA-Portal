@@ -1,0 +1,166 @@
+{
+  "schemaVersion": 1,
+  "provenance": {
+    "rosters": [
+      "70-runs/acceptance/tia-create-full-roster-20260928.json (223 tools)",
+      "70-runs/acceptance/plcsim-inspect-write-tools-20260925.json (84 tools)"
+    ],
+    "schemas": "70-runs/simulation/mcp-tool-schemas-all.json (222 input schemas)",
+    "note": "Los nombres de herramienta y sus argumentos salen de estos volcados reales, no de suposiciones. Si el roster en vivo no contiene la herramienta, el verbo queda NO DISPONIBLE y `tia capabilities --check` lo dice."
+  },
+  "levels": {
+    "read": "solo lectura",
+    "write": "muta el proyecto; exige --apply y backup registrado",
+    "online": "toca la CPU por red; exige --apply y --confirm-online",
+    "danger": "descarga a CPU; hardware exige --confirm-hardware"
+  },
+  "domains": {
+    "project": {
+      "title": "Proyecto y sesión",
+      "verbs": {
+        "info": { "level": "read", "tools": ["GetProject"], "args": {}, "verified": true },
+        "tree": { "level": "read", "tools": ["GetProjectTree"], "args": {}, "verified": true },
+        "attach": { "level": "write", "backupRequired": false, "tools": ["AttachToOpenProject"], "args": { "projectName": "{project}" }, "requires": ["project"], "verified": true },
+        "open": { "level": "write", "backupRequired": false, "tools": ["OpenProject"], "args": { "path": "{projectPath}", "closeForeignProject": false }, "requires": ["projectPath"], "verified": false },
+        "save": { "level": "write", "tools": ["SaveProject"], "args": {}, "verified": true },
+        "close": { "level": "write", "tools": ["CloseProject"], "args": {}, "verified": false },
+        "portals": { "level": "read", "tools": ["ListPortalProcessProjects"], "args": {}, "verified": true }
+      }
+    },
+    "device": {
+      "title": "Hardware, dispositivos y red",
+      "verbs": {
+        "list": { "level": "read", "tools": ["GetDevices"], "args": {}, "verified": true },
+        "info": { "level": "read", "tools": ["GetDeviceInfo"], "args": { "devicePath": "{devicePath}" }, "requires": ["devicePath"], "verified": true },
+        "tree": { "level": "read", "tools": ["GetDeviceItemTree"], "args": { "devicePath": "{devicePath}" }, "requires": ["devicePath"], "verified": false },
+        "topology": { "level": "read", "tools": ["GetProjectTopology"], "args": {}, "verified": false },
+        "io": { "level": "read", "tools": ["GetDeviceItemIoAddresses"], "args": { "devicePath": "{devicePath}" }, "requires": ["devicePath"], "verified": false },
+        "network": { "level": "read", "tools": ["GetDeviceItemNetworkInfo"], "args": { "devicePath": "{devicePath}" }, "requires": ["devicePath"], "verified": false },
+        "attributes": { "level": "read", "tools": ["DumpDeviceAttributes"], "args": { "devicePath": "{devicePath}" }, "requires": ["devicePath"], "verified": false },
+        "add": { "level": "write", "backupRequired": true, "tools": ["AddDeviceWithFallback"], "args": { "catalogPath": "{path}" }, "requires": ["path"], "verified": false },
+        "plug": { "level": "write", "backupRequired": true, "tools": ["PlugDeviceItem"], "args": { "devicePath": "{devicePath}", "slot": "{slot}" }, "requires": ["devicePath"], "verified": false },
+        "subnet": { "level": "write", "backupRequired": true, "tools": ["EnsureSubnet"], "args": { "name": "{path}" }, "requires": ["path"], "verified": false }
+      }
+    },
+    "software": {
+      "title": "Software PLC",
+      "verbs": {
+        "info": { "level": "read", "tools": ["GetSoftwareInfo"], "args": { "softwarePath": "{softwarePath}" }, "verified": true },
+        "tree": { "level": "read", "tools": ["GetSoftwareTree"], "args": { "softwarePath": "{softwarePath}" }, "verified": true },
+        "summary": { "level": "read", "tools": ["GetPlcSummary"], "args": { "softwarePath": "{softwarePath}" }, "verified": false },
+        "state": { "level": "read", "tools": ["GetState"], "args": {}, "verified": false },
+        "sources": { "level": "read", "tools": ["GetPlcExternalSources"], "args": { "softwarePath": "{softwarePath}" }, "verified": false },
+        "export-source-tree": { "level": "read", "tools": ["ExportPlcAsSourceTree"], "args": { "softwarePath": "{softwarePath}", "exportPath": "{out}" }, "requires": ["out"], "verified": false },
+        "build-import": { "level": "write", "backupRequired": true, "tools": ["PlcBuildAndImport"], "args": { "softwarePath": "{softwarePath}", "importPath": "{path}" }, "requires": ["path"], "verified": false }
+      }
+    },
+    "block": {
+      "title": "Bloques (OB/FB/FC/DB)",
+      "cli": "block",
+      "verbs": {
+        "list": { "level": "read", "tools": ["GetBlocks"], "args": { "softwarePath": "{softwarePath}" }, "verified": true },
+        "hierarchy": { "level": "read", "tools": ["GetBlocksWithHierarchy"], "args": { "softwarePath": "{softwarePath}" }, "verified": false },
+        "info": { "level": "read", "tools": ["GetBlockInfo"], "args": { "softwarePath": "{softwarePath}", "blockPath": "{blockPath}" }, "requires": ["blockPath"], "verified": true },
+        "source": { "level": "read", "tools": ["GetBlockSource"], "args": { "softwarePath": "{softwarePath}", "blockPath": "{blockPath}" }, "requires": ["blockPath"], "verified": true },
+        "interface": { "level": "read", "tools": ["GetBlockInterface"], "args": { "softwarePath": "{softwarePath}", "blockPath": "{blockPath}" }, "requires": ["blockPath"], "verified": false },
+        "export": { "level": "read", "tools": ["ExportBlock"], "args": { "softwarePath": "{softwarePath}", "blockPath": "{blockPath}", "exportPath": "{out}" }, "requires": ["blockPath", "out"], "verified": true },
+        "export-all": { "level": "read", "tools": ["ExportBlocks"], "args": { "softwarePath": "{softwarePath}", "exportPath": "{out}" }, "requires": ["out"], "verified": true },
+        "import": { "level": "write", "backupRequired": true, "tools": ["ImportBlock"], "args": { "softwarePath": "{softwarePath}", "importPath": "{path}" }, "requires": ["path"], "note": "groupPath se pasa en --args si el bloque no va a la raíz del software", "verified": false },
+        "delete": { "level": "write", "backupRequired": true, "tools": ["DeletePlcBlock"], "args": { "softwarePath": "{softwarePath}", "blockPath": "{blockPath}", "dryRun": false }, "requires": ["blockPath"], "verified": false },
+        "rename": { "level": "write", "backupRequired": true, "tools": ["RenameBlock"], "args": { "softwarePath": "{softwarePath}", "blockPath": "{blockPath}" }, "requires": ["blockPath"], "note": "newName se pasa en --args", "verified": false },
+        "find": { "level": "read", "tools": ["FindInCode"], "args": { "softwarePath": "{softwarePath}", "pattern": "{path}" }, "requires": ["path"], "verified": false }
+      }
+    },
+    "tag": {
+      "title": "Tags y tablas de tags",
+      "verbs": {
+        "tables": { "level": "read", "tools": ["GetPlcTagTables"], "args": { "softwarePath": "{softwarePath}" }, "verified": true },
+        "list": { "level": "read", "tools": ["GetTags"], "args": { "softwarePath": "{softwarePath}" }, "verified": true },
+        "info": { "level": "read", "tools": ["GetTagInfo"], "args": { "softwarePath": "{softwarePath}", "tagName": "{path}" }, "requires": ["path"], "verified": false },
+        "export": { "level": "read", "tools": ["ExportPlcTagTable"], "args": { "softwarePath": "{softwarePath}", "tagTableName": "{path}", "exportPath": "{out}" }, "requires": ["path", "out"], "verified": true },
+        "import": { "level": "write", "backupRequired": true, "tools": ["ImportPlcTagTable"], "args": { "softwarePath": "{softwarePath}", "importPath": "{path}" }, "requires": ["path"], "note": "folderPath se pasa en --args", "verified": false },
+        "create": { "level": "write", "backupRequired": true, "tools": ["CreateTag"], "args": { "softwarePath": "{softwarePath}", "tagTableName": "{path}" }, "requires": ["path"], "verified": false },
+        "update": { "level": "write", "backupRequired": true, "tools": ["UpdateTag"], "args": { "softwarePath": "{softwarePath}", "tagName": "{path}" }, "requires": ["path"], "verified": false },
+        "delete": { "level": "write", "backupRequired": true, "tools": ["DeleteTag"], "args": { "softwarePath": "{softwarePath}", "tagName": "{path}" }, "requires": ["path"], "verified": false }
+      }
+    },
+    "type": {
+      "title": "Tipos PLC (UDT / value types)",
+      "verbs": {
+        "list": { "level": "read", "tools": ["GetTypes"], "args": { "softwarePath": "{softwarePath}" }, "verified": true },
+        "info": { "level": "read", "tools": ["GetTypeInfo"], "args": { "softwarePath": "{softwarePath}", "typePath": "{path}" }, "requires": ["path"], "verified": true },
+        "read": { "level": "read", "tools": ["GetTypeSource"], "args": { "softwarePath": "{softwarePath}", "typePath": "{path}" }, "requires": ["path"], "verified": false },
+        "export": { "level": "read", "tools": ["ExportType"], "args": { "softwarePath": "{softwarePath}", "typePath": "{path}", "exportPath": "{out}" }, "requires": ["path", "out"], "verified": true },
+        "import": { "level": "write", "backupRequired": true, "tools": ["ImportType"], "args": { "softwarePath": "{softwarePath}", "importPath": "{path}" }, "requires": ["path"], "note": "groupPath se pasa en --args", "verified": false }
+      }
+    },
+    "watch": {
+      "title": "Watch tables y force tables",
+      "verbs": {
+        "list": { "level": "read", "tools": ["GetWatchTables"], "args": { "softwarePath": "{softwarePath}" }, "verified": false },
+        "info": { "level": "read", "tools": ["GetWatchTableInfo"], "args": { "softwarePath": "{softwarePath}", "watchTableName": "{path}" }, "requires": ["path"], "verified": false },
+        "export": { "level": "read", "tools": ["ExportWatchTable"], "args": { "softwarePath": "{softwarePath}", "watchTableName": "{path}", "exportPath": "{out}" }, "requires": ["path", "out"], "verified": false },
+        "forces": { "level": "read", "tools": ["GetForceTables"], "args": { "softwarePath": "{softwarePath}" }, "verified": false },
+        "read-values": { "level": "online", "tools": ["ReadPlcWatchTableCurrentValuesReadOnly"], "args": { "softwarePath": "{softwarePath}", "watchTableName": "{path}" }, "requires": ["path"], "verified": false },
+        "modify": { "level": "danger", "tools": ["SetWatchTableModifyValue"], "args": { "softwarePath": "{softwarePath}", "watchTableName": "{path}" }, "requires": ["path"], "verified": false }
+      }
+    },
+    "xref": {
+      "title": "Referencias cruzadas y uso",
+      "verbs": {
+        "object": { "level": "read", "tools": ["GetCrossReferences"], "args": { "softwarePath": "{softwarePath}", "objectPath": "{blockPath}" }, "requires": ["blockPath"], "verified": false },
+        "where-used": { "level": "read", "tools": ["WhereUsed"], "args": { "softwarePath": "{softwarePath}", "objectPath": "{blockPath}" }, "requires": ["blockPath"], "verified": false },
+        "trace-tag": { "level": "read", "tools": ["TraceTagCause"], "args": { "softwarePath": "{softwarePath}", "tagName": "{path}" }, "requires": ["path"], "verified": false }
+      }
+    },
+    "hmi": {
+      "title": "HMI (WinCC Unified y clásico)",
+      "software": "hmi",
+      "verbs": {
+        "screens": { "level": "read", "tools": ["GetHmiScreens"], "args": { "softwarePath": "{softwarePath}" }, "verified": false },
+        "screen": { "level": "read", "tools": ["DescribeHmiScreen"], "args": { "softwarePath": "{softwarePath}", "screenName": "{path}" }, "requires": ["path"], "verified": false },
+        "tags": { "level": "read", "tools": ["GetHmiTags"], "args": { "softwarePath": "{softwarePath}" }, "verified": false },
+        "tag-tables": { "level": "read", "tools": ["GetHmiTagTables"], "args": { "softwarePath": "{softwarePath}" }, "verified": false },
+        "connections": { "level": "read", "tools": ["GetHmiConnections"], "args": { "softwarePath": "{softwarePath}" }, "verified": false },
+        "program": { "level": "read", "tools": ["GetHmiProgramInfo"], "args": { "softwarePath": "{softwarePath}" }, "verified": false },
+        "export-screen": { "level": "read", "tools": ["ExportHmiScreen"], "args": { "softwarePath": "{softwarePath}", "screenName": "{path}", "exportPath": "{out}" }, "requires": ["path", "out"], "verified": false },
+        "import-screen": { "level": "write", "backupRequired": true, "tools": ["ImportHmiScreen"], "args": { "softwarePath": "{softwarePath}", "importPath": "{path}" }, "requires": ["path"], "verified": false },
+        "compile": { "level": "write", "backupRequired": false, "tools": ["CompileAndDiagnoseHmi"], "args": { "softwarePath": "{softwarePath}" }, "verified": false }
+      }
+    },
+    "online": {
+      "title": "Conexión con la CPU",
+      "verbs": {
+        "state": { "level": "read", "tools": ["GetOnlineState"], "args": { "softwarePath": "{softwarePath}" }, "verified": false },
+        "go-online": { "level": "online", "checks": ["online"], "tools": ["GoOnline"], "args": { "softwarePath": "{softwarePath}", "ipAddress": "{ip?}" }, "note": "ipAddress opcional: sin --ip se usa la configurada en el proyecto", "verified": false },
+        "go-offline": { "level": "online", "tools": ["GoOffline"], "args": { "softwarePath": "{softwarePath}" }, "verified": false },
+        "go-offline-all": { "level": "online", "tools": ["GoOfflineAll"], "args": {}, "verified": false },
+        "run-state": { "level": "online", "tools": ["GetPlcRunStateS7"], "args": { "ip": "{ip}" }, "requires": ["ip"], "verified": false },
+        "read-values": { "level": "online", "tools": ["ReadPlcLiveValuesS7"], "args": { "ip": "{ip}", "itemsJson": "{path}" }, "requires": ["ip", "path"], "verified": false },
+        "compare": { "level": "online", "tools": ["CompareSoftwareToOnline"], "args": { "softwarePath": "{softwarePath}" }, "verified": false }
+      }
+    },
+    "download": {
+      "title": "Descarga a CPU",
+      "cli": "cpu",
+      "verbs": {
+        "readiness": { "level": "read", "tools": ["CheckDownloadReadiness"], "args": { "softwarePath": "{softwarePath}" }, "verified": false },
+        "download": { "level": "danger", "tools": ["DownloadToPlc"], "args": { "softwarePath": "{softwarePath}", "consistentBlocksOnly": true }, "verified": false }
+      }
+    },
+    "library": {
+      "title": "Librerías y master copies",
+      "verbs": {
+        "probe-global": { "level": "read", "tools": ["ProbeGlobalLibrary"], "args": {}, "verified": false },
+        "import-mastercopy": { "level": "write", "backupRequired": true, "tools": ["ImportMasterCopyFromGlobalLibrary"], "args": { "softwarePath": "{softwarePath}", "name": "{path}" }, "requires": ["path"], "verified": false }
+      }
+    },
+    "tech": {
+      "title": "Objetos tecnológicos",
+      "verbs": {
+        "list": { "level": "read", "tools": ["GetTechnologyObjects"], "args": { "softwarePath": "{softwarePath}" }, "verified": false },
+        "export": { "level": "read", "tools": ["ExportTechnologyObject"], "args": { "softwarePath": "{softwarePath}", "name": "{path}", "exportPath": "{out}" }, "requires": ["path", "out"], "verified": false }
+      }
+    }
+  }
+}
