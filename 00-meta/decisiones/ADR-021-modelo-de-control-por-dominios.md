@@ -54,5 +54,6 @@ Además, un CLI con 223 comandos escritos a mano deriva en la primera actualizac
 
 - Diseño y mapa: [`docs/tia/09-plano-de-control-por-dominios.md`](../../docs/tia/09-plano-de-control-por-dominios.md).
 - Registro y pruebas: `30-tools/cli/agent-harness/` (79 verbos, 44 tests).
-- Firmas reales: `70-runs/simulation/mcp-tool-schemas-all.json`,
-  `70-runs/acceptance/tia-create-full-roster-20260928.json`.
+- Firmas reales: `70-runs/simulation/mcp-tool-schemas-all.json` (222 esquemas) y
+  `70-runs/e2e/20260928-objective-resume-hardware-compile/tia-create-full-roster-20260928.json`
+  (223 herramientas). Auditoría de contraste: `tests/audit_roster.py`.
