@@ -53,10 +53,11 @@ herramientas**: escribirlas como 223 comandos a mano es insostenible y deriva a 
 | tech | `tia tech` | 2 | 2 read | 0 |
 | **Total** | | **79** | | **20** |
 
-`verified: true` significa que la herramienta **y su firma** aparecen en los volcados reales de
-`70-runs/` (roster + esquemas). `verified: false` significa "declarado y con forma plausible, pero sin
-evidencia": el CLI lo ejecuta igual, y `tia capabilities` lo marca como *sin verificar en vivo*. No se
-maquilla la cobertura.
+`verified: true` significa hoy que **el nombre de la herramienta aparece en los rosters reales** de
+`70-runs/`. No significa que sus argumentos coincidan: la auditoría de fase 0
+([10-auditoria-fase-0.md](10-auditoria-fase-0.md)) encontró 16 verbos con argumentos que no casan con
+el esquema del servidor. `verified: false` significa "declarado, sin evidencia de nombre". El CLI los
+ejecuta igual y `tia capabilities` los marca; la cobertura no se maquilla.
 
 ## 4. Superficie para el agente
 
