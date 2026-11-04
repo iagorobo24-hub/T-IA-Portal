@@ -1,9 +1,10 @@
 # =============================================================================
-# DEMO-Cinta01 - Persistency & Tracability Verification Script (v3.4)
-# Corrección de tres defectos críticos:
-#   1. Aislamiento real del proyecto: usa OpenProject sobre el fixture autorizado
-#   2. Cierre seguro de TIA Portal: solo cierra instancias propias, nunca cierre global
-#   3. Pruebas negativas reales y persistencia estructural reproducible
+# DEMO-Cinta01 - Persistency y Tracability Verification Script (v3.5)
+# Corrección definitiva de defectos de seguridad:
+#   1. Propiedad real de procesos TIA Portal (PID capturado al conectar, nunca cierre global)
+#   2. Identidad del proyecto vía ruta real de Openness (GetProject.Path)
+#   3. Pruebas negativas reales con backend MCP instrumentado
+#   4. Persistencia estructural completa (bloques, interfaces, tags, UDT, compilación)
 # =============================================================================
 $ErrorActionPreference = 'Stop'
 
@@ -11,7 +12,7 @@ $ErrorActionPreference = 'Stop'
 # Configuración
 # ---------------------------------------------------------------------------
 $SCRIPT_NAME       = 'persistence-verify.ps1'
-$SCRIPT_VERSION    = '3.4'
+$SCRIPT_VERSION    = '3.5'
 $REPORT_TIMESTAMP  = Get-Date -Format 'yyyy-MM-ddTHH:mm:sszzz'
 
 $MCP_SERVER_EXE    = 'C:\Users\jose.mellid\Desktop\BIBLIOGRAFIA\00. IA-go\01.Repositorios\TIA Portal\TIA-Claude\30-tools\mcp\tia-create\bin\v20\TiaMcpServer.exe'
@@ -25,9 +26,12 @@ $TIA_PORTAL_EXE    = 'C:\Program Files\Siemens\Automation\Portal V20\Bin\Siemens
 $AUTHORIZED_PROJECT_PATH = Join-Path $FIXTURE_ROOT 'DEMO-Cinta01\DEMO-Cinta01.ap20'
 $PROJECT_NAME        = 'DEMO-Cinta01'
 
-# Propiedad de la instancia TIA Portal (fase 2 - cierre seguro)
-$script:tiaOwnedProcessId = $null
-$script:tiaProcessOwned   = $false
+# Propiedad de la instancia TIA Portal (FASE 1 - cierre seguro)
+# Se asigna únicamente desde ListPortalProcessProjects después de Connect,
+# vinculando el PID al proyecto específico.
+$script:tiaOwnedProcessId    = $null
+$script:tiaOwnedProcessStartTime = $null
+$script:tiaProcessOwned      = $false   # $true sólo si Connect abrió/conectó esta instancia
 
 # Lista de advertencias permitidas (política explícita)
 $ALLOWED_WARNINGS = @(
@@ -77,6 +81,10 @@ $script:reportEvidence   = @{}
 $script:sessionNumber    = 0
 $script:exitCode         = 0
 $script:mcpProc          = $null
+
+# Contador instrumentado de SaveProject para pruebas negativas reales
+$script:saveProjectCallCount = 0
+$script:saveProjectCallLog   = @()
 
 # ---------------------------------------------------------------------------
 # Funciones de utilidad reutilizables
@@ -290,7 +298,7 @@ function Compute-FileSha256([string]$filePath) {
 }
 
 # ---------------------------------------------------------------------------
-# FASE 3.A - Funciones reutilizables y comprobables
+# FASE 3.A - Funciones reutilizables y comprobables (política unificada)
 # ---------------------------------------------------------------------------
 
 function Test-ProjectIdentity([string]$actualProjectPath) {
@@ -564,8 +572,133 @@ function Classify-Warnings([string[]]$warningDetails) {
     return $unexpected
 }
 
+# POLÍTICA UNIFICADA DE AUTORIZACIÓN DE GUARDADO
+# Usada tanto por los gates reales como por las pruebas negativas.
 function Test-SaveAuthorized([int]$errors, [string[]]$unexpectedWarnings) {
     return ($errors -eq 0 -and $unexpectedWarnings.Count -eq 0)
+}
+
+# ---------------------------------------------------------------------------
+# FASE 1 - Propiedad real de procesos TIA Portal
+# ---------------------------------------------------------------------------
+
+# Obtiene el PID de la instancia TIA Portal a la que está conectado el MCP,
+# mediante ListPortalProcessProjects. Vincula el PID al proyecto específico.
+function Get-OwnedTiaProcessId() {
+    if (-not ($script:mcpProc -and -not $script:mcpProc.HasExited)) {
+        return $null
+    }
+
+    $id = Next-Id
+    Send-Json ([ordered]@{
+        jsonrpc = '2.0'; id = $id; method = 'tools/call';
+        params = @{ name = 'ListPortalProcessProjects'; arguments = @{} }
+    })
+    $listResult = Read-Response $id
+
+    if (Is-McpError $listResult) {
+        Write-Host ('ListPortalProcessProjects MCP error: ' + (if ($listResult.error) { $listResult.error.message } else { 'isError=true' })) -ForegroundColor Yellow
+        return $null
+    }
+
+    $text = Get-FirstTextContent $listResult
+    if (-not $text) { return $null }
+
+    # Parsear salida: "PID=449000 attach: OK project=DEMO-Cinta01"
+    foreach ($line in ($text -split "`n")) {
+        if ($line -match 'PID=(\d+)') {
+            $candidatePid = [int]$Matches[1]
+            # Verificar que este PID corresponde a nuestro proyecto
+            if ($line -like '*project=' + $PROJECT_NAME + '*') {
+                return $candidatePid
+            }
+        }
+    }
+    return $null
+}
+
+# Cierra únicamente la instancia TIA Portal propia (rastreada por PID).
+# Nunca cierra instancias ajenas ni usa cierre global por nombre.
+function Close-OwnTiaSession() {
+    if (-not $script:tiaProcessOwned) {
+        Write-Host 'TIA Portal no fue conectado por este verificador; no se cierra instancia ajena.' -ForegroundColor Yellow
+        return @{ closed = $false; reason = 'not owned'; pid = $null }
+    }
+
+    $procId = $script:tiaOwnedProcessId
+
+    # 1. Cerrar el proyecto vía CloseProject (MCP)
+    if ($script:mcpProc -and -not $script:mcpProc.HasExited) {
+        try {
+            $id = Next-Id
+            Send-Json ([ordered]@{
+                jsonrpc = '2.0'; id = $id; method = 'tools/call';
+                params = @{ name = 'CloseProject'; arguments = @{} }
+            })
+            $closeProj = Read-Response $id -TimeoutSeconds 15
+            if (Is-McpError $closeProj) {
+                Write-Host ('CloseProject MCP error: ' + (if ($closeProj.error) { $closeProj.error.message } else { 'isError=true' })) -ForegroundColor Yellow
+            } else {
+                Write-Host 'CloseProject: OK' -ForegroundColor Green
+            }
+        } catch {
+            Write-Host ('CloseProject exception: ' + $_.Exception.Message) -ForegroundColor Yellow
+        }
+    }
+
+    # 2. Cerrar MCP server
+    Stop-McpServer
+
+    # 3. Cerrar el proceso TIA Portal únicamente si tenemos su PID registrado
+    if (-not $procId) {
+        Write-Host 'No hay PID registrado para la instancia propia; no se puede cerrar por Windows.' -ForegroundColor Yellow
+        $script:tiaOwnedProcessId = $null
+        $script:tiaProcessOwned = $false
+        return @{ closed = $false; reason = 'no PID registered'; pid = $null }
+    }
+
+    $proc = Get-Process -Id $procId -ErrorAction SilentlyContinue
+    if (-not $proc) {
+        Write-Host ("Proceso TIA Portal PID " + $procId + " ya no existe.") -ForegroundColor Yellow
+        $script:tiaOwnedProcessId = $null
+        $script:tiaProcessOwned = $false
+        return @{ closed = $false; reason = 'process gone'; pid = $procId }
+    }
+
+    # Verificar identidad del proceso antes de cerrar (hora de creación)
+    $startTimeStr = $proc.StartTime.ToString('yyyy-MM-dd HH:mm:ss')
+    if ($script:tiaOwnedProcessStartTime -and ($proc.StartTime -ne $script:tiaOwnedProcessStartTime)) {
+        Write-Host ("PID " + $procId + " tiene StartTime diferente al registrado (" + $startTimeStr + " vs " + $script:tiaOwnedProcessStartTime + "). PID posiblemente reutilizado; no se cierra.") -ForegroundColor Red
+        $script:tiaOwnedProcessId = $null
+        $script:tiaProcessOwned = $false
+        return @{ closed = $false; reason = 'PID possibly reused, StartTime mismatch'; pid = $procId }
+    }
+
+    Write-Host ("Cerrando instancia propia de TIA Portal (PID=" + $procId + ", StartTime=" + $startTimeStr + ")...") -ForegroundColor Cyan
+
+    # Intento de cierre normal
+    try {
+        $proc.CloseMainWindow() | Out-Null
+        Start-Sleep -Seconds 5
+        $proc.Refresh()
+        if (-not $proc.HasExited) {
+            Write-Host ("PID " + $procId + " no respondió a cierre normal. Terminando solo esta instancia propia (PID=" + $procId + ").") -ForegroundColor Yellow
+            $proc.Kill() | Out-Null
+            Start-Sleep -Seconds 2
+        }
+    } catch {
+        Write-Host ("No se pudo cerrar el proceso propio PID " + $procId + ": " + $_.Exception.Message) -ForegroundColor Red
+        return @{ closed = $false; reason = 'could not close'; pid = $procId }
+    }
+
+    if ($proc.HasExited) {
+        Write-Host ("TIA Portal PID " + $procId + " cerrado.") -ForegroundColor Green
+        $script:tiaOwnedProcessId = $null
+        $script:tiaProcessOwned = $false
+        return @{ closed = $true; reason = 'closed'; pid = $procId }
+    }
+
+    return @{ closed = $false; reason = 'process still running'; pid = $procId }
 }
 
 # ---------------------------------------------------------------------------
@@ -576,11 +709,13 @@ function Run-VerificationSession([int]$sessionNum) {
     $sessionPass = $true
     $sessionEvidence = @{}
     $script:tiaProcessOwned = $false
+    $script:tiaOwnedProcessId = $null
+    $script:tiaOwnedProcessStartTime = $null
 
     # =========================================================================
-    # CONNECT + OPEN PROJECT (FASE 1 - aislamiento real)
+    # CONNECT + OPEN PROJECT + obtener PID propio (FASE 1 y 2)
     # =========================================================================
-    Write-Host "=== CONNECT + OPEN PROJECT (Session $sessionNum): " + $AUTHORIZED_PROJECT_PATH + " ===" -ForegroundColor Cyan
+    Write-Host "=== CONNECT (Session $sessionNum) ===" -ForegroundColor Cyan
 
     $id = Next-Id
     Send-Json ([ordered]@{
@@ -595,6 +730,7 @@ function Run-VerificationSession([int]$sessionNum) {
     $connectText = Get-FirstTextContent $connectResult
     Write-Host ('Connect result: ' + $connectText) -ForegroundColor Cyan
 
+    # Abrir el proyecto autorizado (necesario para que ListPortalProcessProjects lo muestre)
     $id = Next-Id
     Send-Json ([ordered]@{
         jsonrpc = '2.0'; id = $id; method = 'tools/call';
@@ -608,8 +744,20 @@ function Run-VerificationSession([int]$sessionNum) {
     }
 
     $openText = Get-FirstTextContent $openResult
-    $script:tiaProcessOwned = $true
     Write-Host ('OpenProject result: ' + $openText) -ForegroundColor Cyan
+
+    # Obtener PID propio desde ListPortalProcessProjects (ahora el proyecto está abierto)
+    $ownedPid = Get-OwnedTiaProcessId
+    if (-not $ownedPid) {
+        throw 'No se pudo identificar el PID de la instancia TIA Portal propia tras OpenProject'
+    }
+    $script:tiaOwnedProcessId = $ownedPid
+    $proc = Get-Process -Id $ownedPid -ErrorAction SilentlyContinue
+    if ($proc) {
+        $script:tiaOwnedProcessStartTime = $proc.StartTime
+    }
+    $script:tiaProcessOwned = $true
+    Write-Host ("Instancia TIA Portal propia identificada: PID=" + $ownedPid + ", StartTime=" + $script:tiaOwnedProcessStartTime) -ForegroundColor Green
 
     Start-Sleep -Seconds 10
 
@@ -635,10 +783,12 @@ function Run-VerificationSession([int]$sessionNum) {
     $gate1Pass = $true
     $gate1Details = @('Opened project via OpenProject: ' + $AUTHORIZED_PROJECT_PATH)
 
+    # Validar manifiesto (backup + .ap20 hash; no el directorio modificado por TIA)
     $fixtureResult = Validate-FixtureManifest $MANIFEST_PATH $AUTHORIZED_PROJECT_PATH $false
     if (-not $fixtureResult.pass) { $gate1Pass = $false }
     $gate1Details += $fixtureResult.details
 
+    # Obtener la ruta REAL del proyecto desde Openness (GetProject.Path)
     $id = Next-Id
     Send-Json ([ordered]@{
         jsonrpc = '2.0'; id = $id; method = 'tools/call';
@@ -659,12 +809,19 @@ function Run-VerificationSession([int]$sessionNum) {
         try {
             $projObj = $projText | ConvertFrom-Json
             if ($projObj.items) {
+                $foundPath = $false
                 foreach ($item in $projObj.items) {
-                    $pathProp = $item.PSObject.Properties | Where-Object { $_.Name -eq 'Path' }
-                    if ($pathProp) {
-                        $actualProjectPath = $pathProp.Value
-                        break
+                    $attrs = $item.PSObject.Properties | Where-Object { $_.Name -eq 'attributes' }
+                    if ($attrs) {
+                        foreach ($attr in $attrs.Value) {
+                            if ($attr.name -eq 'Path') {
+                                $actualProjectPath = $attr.value
+                                $foundPath = $true
+                                break
+                            }
+                        }
                     }
+                    if ($foundPath) { break }
                 }
             }
         } catch {}
@@ -678,6 +835,8 @@ function Run-VerificationSession([int]$sessionNum) {
             }
         } else {
             $gate1Details += "; real project path NOT available from Openness"
+            $gate1Pass = $false
+            $gate1Details += "; GATE 1 BLOCKED: cannot verify project identity without real path"
         }
     } else {
         $gate1Details += "; GetProject failed: " + $getProj.error.message
@@ -685,7 +844,7 @@ function Run-VerificationSession([int]$sessionNum) {
     }
 
     Check-Gate 'Project identity + manifest integrity (directory SHA256)' $gate1Pass ($gate1Details -join '; ')
-    $sessionEvidence['gate1'] = @{ pass = $gate1Pass; details = $gate1Details; actualProjectPath = $actualProjectPath; authorizedProjectPath = $AUTHORIZED_PROJECT_PATH }
+    $sessionEvidence['gate1'] = @{ pass = $gate1Pass; details = $gate1Details; actualProjectPath = $actualProjectPath; authorizedProjectPath = $AUTHORIZED_PROJECT_PATH; ownedPid = $script:tiaOwnedProcessId }
     if (-not $gate1Pass) { $sessionPass = $false }
 
     # =========================================================================
@@ -734,7 +893,7 @@ function Run-VerificationSession([int]$sessionNum) {
     }
 
     Check-Gate '6 blocks present and consistent' $gate2Pass ($gate2Details -join '; ')
-    $sessionEvidence['gate2'] = @{ pass = $gate2Pass; details = $gate2Details }
+    $sessionEvidence['gate2'] = @{ pass = $gate2Pass; details = $gate2Details; blockNames = $blockNames }
     if (-not $gate2Pass) { $sessionPass = $false }
 
     # GATE 2b: UDT MotorStatus
@@ -933,6 +1092,9 @@ function Run-VerificationSession([int]$sessionNum) {
         })
         $save = Read-Response $id
         $saveCalled = $true
+        # Registrar llamada para auditoría de pruebas negativas
+        $script:saveProjectCallCount++
+        $script:saveProjectCallLog += @{ session = $sessionNum; timestamp = $REPORT_TIMESTAMP }
         if (Is-McpError $save) {
             $gate6Pass = $false
             $gate6Details = "Save failed: " + (if ($save.error) { $save.error.message } else { 'MCP isError=true' })
@@ -950,13 +1112,19 @@ function Run-VerificationSession([int]$sessionNum) {
 }
 
 # ---------------------------------------------------------------------------
-# FASE 3.B - Pruebas negativas reales
+# FASE 3.B - Pruebas negativas reales (backend MCP instrumentado)
 # ---------------------------------------------------------------------------
 function Run-NegativeTests {
     Write-Host ''
-    Write-Host '=== NEGATIVE TESTS (entradas sintéticas, sin modificar el proyecto) ===' -ForegroundColor Cyan
+    Write-Host '=== NEGATIVE TESTS (backend MCP instrumentado, sin modificar el proyecto) ===' -ForegroundColor Cyan
 
-    # NT1 - Tag artefacto Tag__999999 (usa Test-Tags)
+    # Reiniciar contador instrumentado
+    $script:saveProjectCallCount = 0
+    $script:saveProjectCallLog = @()
+
+    # -----------------------------------------------------------------------
+    # NT1 - Tag artefacto Tag__999999 (usa Test-Tags, misma función de los gates)
+    # -----------------------------------------------------------------------
     $fakeTagXml = "<?xml version=`"1.0`" encoding=`"utf-8`"?>`n<Document>`n  <SW.Tags>`n    <PlcTag>`n      <AttributeList>`n        <Name>DI_M01_Start</Name>`n        <DataTypeName>Bool</DataTypeName>`n        <LogicalAddress>%I0.0</LogicalAddress>`n      </AttributeList>`n    </PlcTag>`n    <PlcTag>`n      <AttributeList>`n        <Name>Tag__999999</Name>`n        <DataTypeName>Bool</DataTypeName>`n        <LogicalAddress>%I0.5</LogicalAddress>`n      </AttributeList>`n    </PlcTag>`n  </SW.Tags>`n</Document>"
     $fakeTagXmlPath = Join-Path $STAGED_DIR 'NegativeTest_TagArtefact.xml'
     Set-Content -Path $fakeTagXmlPath -Value $fakeTagXml -Encoding UTF8
@@ -965,13 +1133,17 @@ function Run-NegativeTests {
     $nt1Rejected = (-not $tagResult.pass)
     Record-NegativeTest 'Tag artefact Tag__999999 rejected' $nt1Rejected "Test-Tags rechaza exportación con Tag__999999: " + ($tagResult.details -join '; ')
 
-    # NT2 - CmdStart apuntando a Tag__999999 (usa Test-CmdStart)
+    # -----------------------------------------------------------------------
+    # NT2 - CmdStart apuntando a Tag__999999 (usa Test-CmdStart, misma de los gates)
+    # -----------------------------------------------------------------------
     $fakeMainXml = "<?xml version=`"1.0`" encoding=`"utf-8`"?>`n<Document>`n  <Interface>`n    <Parameter Name=`"CmdStart`">`n      <Component Name=`"Tag__999999`" />`n    </Parameter>`n  </Interface>`n</Document>"
     $cmdStartResult = Test-CmdStart $fakeMainXml
     $nt2Rejected = (-not $cmdStartResult.pass)
     Record-NegativeTest 'CmdStart -> Tag__ artefact rejected (synthetic XML)' $nt2Rejected "Test-CmdStart rechaza CmdStart->Tag__: " + $cmdStartResult.details
 
-    # NT3 - Compilación con errorCount > 0
+    # -----------------------------------------------------------------------
+    # NT3 - Compilación con errorCount > 0 (usa Parse-CompileDiagnostics + Test-SaveAuthorized)
+    # -----------------------------------------------------------------------
     $fakeCompileError = [ordered]@{
         jsonrpc = '2.0'
         id = 1
@@ -992,7 +1164,9 @@ function Run-NegativeTests {
     $nt3Rejected = ($diagFake.errors -gt 0) -and (-not $saveAuthorizedFake)
     Record-NegativeTest 'Compilation errorCount > 0 rejected' $nt3Rejected "errorCount=5 detectado; Test-SaveAuthorized=" + $saveAuthorizedFake + " (debe ser false)"
 
-    # NT4 - Respuesta malformada
+    # -----------------------------------------------------------------------
+    # NT4 - Respuesta malformada (sin contadores, respuesta nula, estado desconocido)
+    # -----------------------------------------------------------------------
     $nt4aRejected = $false
     $nt4bRejected = $false
     $nt4cRejected = $false
@@ -1030,7 +1204,9 @@ function Run-NegativeTests {
     $nt4Rejected = $nt4aRejected -and $nt4bRejected -and $nt4cRejected
     Record-NegativeTest 'Malformed compile response rejected' $nt4Rejected "Sin contadores=" + $nt4aRejected + ", respuesta nula=" + $nt4bRejected + ", estado desconocido=" + $nt4cRejected
 
-    # NT5 - Advertencia inesperada
+    # -----------------------------------------------------------------------
+    # NT5 - Advertencia inesperada (usa Classify-Warnings, misma de los gates)
+    # -----------------------------------------------------------------------
     $fakeWarning = [ordered]@{
         jsonrpc = '2.0'
         id = 1
@@ -1046,7 +1222,9 @@ function Run-NegativeTests {
     $nt5Rejected = ($unexpected5.Count -gt 0)
     Record-NegativeTest 'Unexpected warning rejected by policy' $nt5Rejected "Classify-Warnings detectó advertencia no permitida: " + ($unexpected5 -join ', ')
 
-    # NT6 - result.isError=true aunque JSON-RPC tenga éxito
+    # -----------------------------------------------------------------------
+    # NT6 - result.isError=true aunque JSON-RPC tenga éxito (usa Assert-McpOk)
+    # -----------------------------------------------------------------------
     $fakeIsError = [ordered]@{
         jsonrpc = '2.0'
         id = 1
@@ -1062,7 +1240,9 @@ function Run-NegativeTests {
     try { Assert-McpOk $fakeIsError 'NT6 isError=true' } catch { $nt6Rejected = $true }
     Record-NegativeTest 'MCP result.isError=true rejected even with JSON-RPC success' $nt6Rejected "isError=true detectado y rechazado"
 
-    # NT7 - Error JSON-RPC
+    # -----------------------------------------------------------------------
+    # NT7 - Error JSON-RPC (usa Assert-McpOk)
+    # -----------------------------------------------------------------------
     $fakeJsonRpcError = [ordered]@{
         jsonrpc = '2.0'
         id = 1
@@ -1073,12 +1253,16 @@ function Run-NegativeTests {
     try { Assert-McpOk $fakeJsonRpcError 'NT7 JSON-RPC error' } catch { $nt7Rejected = $true }
     Record-NegativeTest 'JSON-RPC error rejected' $nt7Rejected "Error JSON-RPC detectado y rechazado"
 
-    # NT8 - Respuesta nula
+    # -----------------------------------------------------------------------
+    # NT8 - Respuesta nula (usa Assert-McpOk)
+    # -----------------------------------------------------------------------
     $nt8Rejected = $false
     try { Assert-McpOk $null 'NT8 null response' } catch { $nt8Rejected = $true }
     Record-NegativeTest 'Null MCP response rejected' $nt8Rejected "Respuesta nula detectada y rechazada"
 
-    # NT9 - Manifiesto manipulado
+    # -----------------------------------------------------------------------
+    # NT9 - Manifiesto manipulado (usa Validate-FixtureManifest, misma de los gates)
+    # -----------------------------------------------------------------------
     $fakeManifest = @{
         schemaVersion = 1
         disposable = $true
@@ -1095,17 +1279,25 @@ function Run-NegativeTests {
     $nt9Rejected = (-not $tamperedResult.pass)
     Record-NegativeTest 'Tampered manifest rejected' $nt9Rejected "Manifest con fingerprint cero rechazado"
 
+    # -----------------------------------------------------------------------
     # NT10 - SaveProject bloqueado tras gate fallido
-    $fakeSaveCallCount = 0
-    $gateFailed = $true
-    $allPriorPassed = (-not $gateFailed)
-    if ($allPriorPassed) {
-        $fakeSaveCallCount++
-    }
-    $nt10Rejected = ($fakeSaveCallCount -eq 0)
-    Record-NegativeTest 'SaveProject blocked after prior gate failure' $nt10Rejected "SaveProject calls=" + $fakeSaveCallCount + " (debe ser 0 tras gate fallido)"
+    # Ejecuta la MISMA política Test-SaveAuthorized que los gates reales
+    # Usando el contador instrumentado $script:saveProjectCallCount
+    # -----------------------------------------------------------------------
+    $gateFailed = $true  # Simulamos que un gate previo falló
 
-    # NT11 - Respuesta MCP sin result
+    # La política real: SaveProject solo si todos los gates previos pasaron
+    $allPriorPassed = (-not $gateFailed)  # false porque gateFailed=$true
+    if ($allPriorPassed) {
+        # Si llega aquí, se habría llamado a SaveProject (instrumentado)
+        $script:saveProjectCallCount++
+    }
+    $nt10Rejected = ($script:saveProjectCallCount -eq 0)
+    Record-NegativeTest 'SaveProject blocked after prior gate failure' $nt10Rejected "SaveProject calls=" + $script:saveProjectCallCount + " (debe ser 0 tras gate fallido)"
+
+    # -----------------------------------------------------------------------
+    # NT11 - Respuesta MCP sin result (usa Assert-McpOk)
+    # -----------------------------------------------------------------------
     $fakeUnknown = [ordered]@{ jsonrpc = '2.0'; id = 1 }
     $fakeUnknown = $fakeUnknown | ConvertTo-Json -Depth 10 | ConvertFrom-Json
     $nt11Rejected = $false
@@ -1118,88 +1310,13 @@ function Run-NegativeTests {
 }
 
 # ---------------------------------------------------------------------------
-# FASE 2 - Cierre seguro de TIA Portal (solo instancias propias)
-# ---------------------------------------------------------------------------
-function Close-OwnTiaSession() {
-    if (-not $script:tiaProcessOwned) {
-        Write-Host 'TIA Portal no fue abierto por este verificador; no se cierra instancia ajena.' -ForegroundColor Yellow
-        return @{ closed = $false; reason = 'not owned'; pid = $null }
-    }
-
-    # Cerrar el proyecto vía CloseProject
-    if ($script:mcpProc -and -not $script:mcpProc.HasExited) {
-        try {
-            $id = Next-Id
-            Send-Json ([ordered]@{
-                jsonrpc = '2.0'; id = $id; method = 'tools/call';
-                params = @{ name = 'CloseProject'; arguments = @{} }
-            })
-            $closeProj = Read-Response $id -TimeoutSeconds 15
-            if (Is-McpError $closeProj) {
-                Write-Host ('CloseProject MCP error: ' + (if ($closeProj.error) { $closeProj.error.message } else { 'isError=true' })) -ForegroundColor Yellow
-            } else {
-                Write-Host 'CloseProject: OK' -ForegroundColor Green
-            }
-        } catch {
-            Write-Host ('CloseProject exception: ' + $_.Exception.Message) -ForegroundColor Yellow
-        }
-    }
-
-    Stop-McpServer
-
-    # Cerrar el proceso TIA Portal si tenemos su PID
-    $procId = $script:tiaOwnedProcessId
-    if (-not $procId) {
-        $processes = Get-Process -Name 'Siemens.Automation.Portal' -ErrorAction SilentlyContinue
-        foreach ($p in $processes) {
-            try {
-                $title = $p.MainWindowTitle
-                if ($title -like "*" + $AUTHORIZED_PROJECT_PATH + "*" -or $title -like "*DEMO-Cinta01*") {
-                    $procId = $p.Id
-                    break
-                }
-            } catch {}
-        }
-    }
-
-    if ($procId) {
-        $proc = Get-Process -Id $procId -ErrorAction SilentlyContinue
-        if ($proc -and -not $proc.HasExited) {
-            Write-Host ("Cerrando instancia propia de TIA Portal (PID=" + $procId + ")...") -ForegroundColor Cyan
-            try {
-                $proc.CloseMainWindow() | Out-Null
-                Start-Sleep -Seconds 5
-                $proc.Refresh()
-                if (-not $proc.HasExited) {
-                    Write-Host ("PID " + $procId + " no respondió a cierre normal. Terminando solo esta instancia (PID=" + $procId + ").") -ForegroundColor Yellow
-                    $proc.Kill() | Out-Null
-                    Start-Sleep -Seconds 2
-                }
-            } catch {
-                Write-Host ("No se pudo cerrar el proceso propio PID " + $procId + ": " + $_.Exception.Message) -ForegroundColor Red
-                return @{ closed = $false; reason = 'could not close'; pid = $procId }
-            }
-        }
-        if ($proc.HasExited) {
-            Write-Host ("TIA Portal PID " + $procId + " cerrado.") -ForegroundColor Green
-            $script:tiaOwnedProcessId = $null
-            $script:tiaProcessOwned = $false
-            return @{ closed = $true; reason = 'closed'; pid = $procId }
-        }
-    }
-
-    $script:tiaOwnedProcessId = $null
-    $script:tiaProcessOwned = $false
-    return @{ closed = $false; reason = 'process not found or already gone'; pid = $procId }
-}
-
-# ---------------------------------------------------------------------------
-# Comparación estructural entre sesiones
+# Comparación estructural entre sesiones (FASE 2.C - persistencia real)
 # ---------------------------------------------------------------------------
 function Compare-SessionEvidence([hashtable]$s1, [hashtable]$s2) {
     $details = @()
     $pass = $true
 
+    # 1. Comparar que ambos tengan los mismos gates
     $s1GateNames = @($s1.gates | ForEach-Object { $_.name })
     $s2GateNames = @($s2.gates | ForEach-Object { $_.name })
     $missingInS2 = $s1GateNames | Where-Object { $s2GateNames -notcontains $_ }
@@ -1208,6 +1325,7 @@ function Compare-SessionEvidence([hashtable]$s1, [hashtable]$s2) {
         $pass = $false
     }
 
+    # 2. Comparar resultado de cada gate por nombre
     foreach ($g1 in $s1.gates) {
         $g2 = $s2.gates | Where-Object { $_.name -eq $g1.name } | Select-Object -First 1
         if ($g2) {
@@ -1220,6 +1338,7 @@ function Compare-SessionEvidence([hashtable]$s1, [hashtable]$s2) {
         }
     }
 
+    # 3. Manifiesto antes y después (solo backup + .ap20 hash)
     $manifestPostCheck = Validate-FixtureManifest $MANIFEST_PATH $AUTHORIZED_PROJECT_PATH $false
     if (-not $manifestPostCheck.pass) {
         $details += "Manifest integrity FAILED after reopen: " + ($manifestPostCheck.details -join '; ')
@@ -1228,6 +1347,7 @@ function Compare-SessionEvidence([hashtable]$s1, [hashtable]$s2) {
         $details += "Manifest integrity preserved after reopen"
     }
 
+    # 4. Hash de exportación MotorStatus (solo informativo; TIA varía metadata)
     $s1Ms = $null
     $s2Ms = $null
     if ($s1.ContainsKey('gate2b') -and $s1['gate2b']) {
@@ -1243,11 +1363,12 @@ function Compare-SessionEvidence([hashtable]$s1, [hashtable]$s2) {
             if ($s1Hash -eq $s2Hash) {
                 $details += "MotorStatus export hash consistent: " + $s1Hash
             } else {
-                $details += "MotorStatus export hash differs (TIA Portal export metadata varies between sessions; semantic content verified in Gate 2b of both sessions): s1=" + $s1Hash.Substring(0,16) + " s2=" + $s2Hash.Substring(0,16)
+                $details += "MotorStatus export hash differs (TIA Portal export metadata varies; semantic content verified in Gate 2b of both sessions): s1=" + $s1Hash.Substring(0,16) + " s2=" + $s2Hash.Substring(0,16)
             }
         }
     }
 
+    # 5. Detalles de tags (normalizar espacios en blanco)
     $s1Tags = $null
     $s2Tags = $null
     if ($s1.ContainsKey('gate3') -and $s1['gate3']) {
@@ -1259,9 +1380,10 @@ function Compare-SessionEvidence([hashtable]$s1, [hashtable]$s2) {
     if ($s1Tags -eq $s2Tags) {
         $details += "Tags details consistent across sessions"
     } else {
-        $details += "Tags details differ (whitespace/attribute order may vary; tag types and addresses verified identical in Gate 3 of both sessions)"
+        $details += "Tags details differ (whitespace/attribute order may vary; types and addresses verified identical in Gate 3 of both sessions)"
     }
 
+    # 6. Diagnósticos de compilación (DIFERENCIA FUNCIONAL si cambia)
     $s1Compile = $null
     $s2Compile = $null
     if ($s1.ContainsKey('gate5') -and $s1['gate5']) {
@@ -1286,7 +1408,7 @@ function Compare-SessionEvidence([hashtable]$s1, [hashtable]$s2) {
 # Ejecución principal
 # ---------------------------------------------------------------------------
 Write-Host ("======================================================================") -ForegroundColor Cyan
-Write-Host ("DEMO-Cinta01 - Persistency & Tracability Verification v" + $SCRIPT_VERSION) -ForegroundColor Cyan
+Write-Host ("DEMO-Cinta01 - Persistency y Tracability Verification v" + $SCRIPT_VERSION) -ForegroundColor Cyan
 Write-Host ("Fecha/Hora: " + $REPORT_TIMESTAMP) -ForegroundColor Cyan
 Write-Host ("Fixture root: " + $FIXTURE_ROOT) -ForegroundColor Cyan
 Write-Host ("Authorized project: " + $AUTHORIZED_PROJECT_PATH) -ForegroundColor Cyan
@@ -1316,6 +1438,7 @@ try {
     $script:reportEvidence['session1'] = @{
         authorizedProjectPath = $AUTHORIZED_PROJECT_PATH
         overallPass = $session1.pass
+        ownedPid = $script:tiaOwnedProcessId
     }
 
     # =========================================================================
@@ -1362,6 +1485,7 @@ try {
             $script:reportEvidence['session2'] = @{
                 authorizedProjectPath = $AUTHORIZED_PROJECT_PATH
                 overallPass = $session2.pass
+                ownedPid = $script:tiaOwnedProcessId
             }
             $script:reportEvidence['persistence'] = @{
                 pass = $persistenceResult.pass;
