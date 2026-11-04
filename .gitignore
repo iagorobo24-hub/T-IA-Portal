@@ -43,6 +43,13 @@ bin/
 obj/
 *.user
 
+# Python (30-tools/cli/agent-harness)
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+
 # Windows
 Thumbs.db
 desktop.ini
