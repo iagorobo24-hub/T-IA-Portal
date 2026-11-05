@@ -27,6 +27,7 @@ import pytest
 
 from cli_anything.tia.core.engine import (
     OperationEngine, EngineContext, BlockIdentity, sha256_text,
+    BlockSource, SourceType,
 )
 from cli_anything.tia.core.errors import GateBlocked, TiaCliError
 from cli_anything.tia.core.proposal import EngineeringProposal, ProposedChange
@@ -87,6 +88,13 @@ def _make_engine(tmp_path, source_before="StartTimeout := T#5S;\n"):
         source_before_hash=sha256_text(source_before),
         backup={"source": str(project_file), "source_directory": str(tmp_path)},
     )
+    # Sobrescribir read_block_source para devolver BlockSource con SCL_EDITABLE
+    engine.read_block_source = lambda block_path=None: BlockSource(
+        content=source_before,
+        source_type=SourceType.SCL_EDITABLE,
+        block_path=block,
+        tool_used="GetBlockSource",
+    )
     return engine, block, source_before, backend
 
 
@@ -130,11 +138,17 @@ def test_e2e_change_apply_full_flow_success(tmp_path):
         source_before=source_before,
     )
 
-    # read_block_source devuelve source_before en la primera llamada (hash)
-    # y source_after en la segunda (readback tras reapertura)
-    readback_values = [source_before, source_after]
+    # read_block_source debe devolver BlockSource con SCL_EDITABLE
+    # Primera llamada: source_before (verificación de hash)
+    # Segunda: source_after (readback tras reapertura)
+    readback_values = [
+        BlockSource(content=source_before, source_type=SourceType.SCL_EDITABLE, block_path=block, tool_used="GetBlockSource"),
+        BlockSource(content=source_after, source_type=SourceType.SCL_EDITABLE, block_path=block, tool_used="GetBlockSource"),
+    ]
     original_read = engine.read_block_source
-    engine.read_block_source = lambda block_path=None: readback_values.pop(0)
+    def fake_read_ok(block_path=None):
+        return readback_values.pop(0)
+    engine.read_block_source = fake_read_ok
 
     try:
         evidence = engine.apply_proposal(proposal)
@@ -187,7 +201,12 @@ def test_e2e_change_apply_rejects_concurrent_change(tmp_path):
     # read_block_source devuelve el valor cambiado (cambio concurrente),
     # lo que hace que el hash no coincida con expected_before_hash
     original_read = engine.read_block_source
-    engine.read_block_source = lambda block_path=None: 'StartTimeout := T#99S;\n'
+    engine.read_block_source = lambda block_path=None: BlockSource(
+        content='StartTimeout := T#99S;\n',
+        source_type=SourceType.SCL_EDITABLE,
+        block_path=block,
+        tool_used="GetBlockSource",
+    )
 
     try:
         engine.apply_proposal(proposal)
@@ -210,9 +229,15 @@ def test_e2e_change_apply_rejects_warnings(tmp_path):
         source_before=source_before,
     )
 
-    # Sobrescribir read_block_source para devolver source_before (verificación de hash)
+    # Sobrescribir read_block_source para devolver BlockSource con SCL_EDITABLE
+    # y source_before (verificación de hash)
     original_read = engine.read_block_source
-    engine.read_block_source = lambda block_path=None: source_before
+    engine.read_block_source = lambda block_path=None: BlockSource(
+        content=source_before,
+        source_type=SourceType.SCL_EDITABLE,
+        block_path=block,
+        tool_used="GetBlockSource",
+    )
 
     # Forzar compilación con advertencias
     def _compile_with_warnings(args):
@@ -275,9 +300,14 @@ def test_e2e_change_apply_parametrized_time_values(tmp_path, initial_value, targ
         source_before=source_before,
     )
 
-    readback_values = [source_before, source_after]
+    readback_values = [
+        BlockSource(content=source_before, source_type=SourceType.SCL_EDITABLE, block_path=block, tool_used="GetBlockSource"),
+        BlockSource(content=source_after, source_type=SourceType.SCL_EDITABLE, block_path=block, tool_used="GetBlockSource"),
+    ]
     original_read = engine.read_block_source
-    engine.read_block_source = lambda block_path=None: readback_values.pop(0)
+    def fake_read_ok(block_path=None):
+        return readback_values.pop(0)
+    engine.read_block_source = fake_read_ok
 
     try:
         evidence = engine.apply_proposal(proposal)

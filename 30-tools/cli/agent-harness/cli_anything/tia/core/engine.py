@@ -24,8 +24,9 @@ import tempfile
 import time
 import uuid
 from dataclasses import dataclass, field
+from enum import Enum
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Optional, Tuple
 
 from .errors import GateBlocked, NotFoundError, TiaCliError, ToolError, TransportError
 from .proposal import EngineeringProposal, ProposedChange
@@ -58,6 +59,34 @@ def _directory_fingerprint_engine(directory: Path) -> str:
             files[rel] = digest.hexdigest()
     combined = "".join(f"{k}:{v}" for k, v in sorted(files.items()))
     return hashlib.sha256(combined.encode("utf-8")).hexdigest()
+
+
+class SourceType(Enum):
+    """Tipo de fuente obtenida de un bloque TIA.
+
+    SCL_EDITABLE: Fuente SCL fuente editable legible (GetBlockSource o ExportAsDocuments .s7dcl).
+    XML_SIMATICML: XML SimaticML exportado (ExportBlock). NO es SCL fuente editable.
+    NOT_AVAILABLE: No se pudo obtener fuente del bloque.
+    UNKNOWN_FORMAT: Formato de fuente desconocido o no clasificable.
+    """
+    SCL_EDITABLE = "scl_editable"
+    XML_SIMATICML = "xml_simaticml"
+    NOT_AVAILABLE = "not_available"
+    UNKNOWN_FORMAT = "unknown_format"
+
+
+@dataclass(frozen=True)
+class BlockSource:
+    """Resultado de lectura de fuente de bloque con su tipo clasificado."""
+    content: str
+    source_type: SourceType
+    block_path: str
+    tool_used: str
+
+    @property
+    def is_scl_editable(self) -> bool:
+        """True solo si la fuente es SCL editable (no XML SimaticML)."""
+        return self.source_type == SourceType.SCL_EDITABLE
 
 
 def validate_compile_result(result: dict | None, software_path: str) -> tuple[int, int]:
@@ -371,12 +400,16 @@ class OperationEngine:
         self._ctx.block_identity = identity
         return identity
 
-    def read_block_source(self, block_path: str | None = None) -> str:
-        """Lee la fuente SCL de un bloque.
+    def read_block_source(self, block_path: str | None = None) -> BlockSource:
+        """Lee la fuente de un bloque y clasifica su tipo.
 
-        Intenta GetBlockSource primero; si no está disponible en el servidor,
-        usa ExportAsDocuments a un archivo temporal y lo lee (formato .s7dcl,
-        SCL legible).
+        Diferencia explícitamente:
+        - SCL fuente editable (GetBlockSource o ExportAsDocuments .s7dcl)
+        - XML SimaticML exportado (ExportBlock) — NO es SCL fuente editable
+        - Fuente no disponible
+        - Formato desconocido
+
+        Nunca trata XML SimaticML como SCL fuente editable.
         """
         if self._ctx is None:
             raise TiaCliError("No hay sesión de ingeniería activa.")
@@ -384,7 +417,7 @@ class OperationEngine:
         if not path:
             raise TiaCliError("No se especificó un bloque objetivo.")
 
-        # Intento 1: GetBlockSource (disponible en algunos perfiles)
+        # Intento 1: GetBlockSource (disponible en algunos perfiles) → SCL editable
         try:
             result = self.backend.call_tool("GetBlockSource", {
                 "softwarePath": self._ctx.software_path,
@@ -392,11 +425,16 @@ class OperationEngine:
             })
             source = result.get("source", "")
             if source:
-                return source
+                return BlockSource(
+                    content=source,
+                    source_type=SourceType.SCL_EDITABLE,
+                    block_path=path,
+                    tool_used="GetBlockSource",
+                )
         except ToolError:
             pass  # GetBlockSource no disponible, probar ExportAsDocuments
 
-        # Intento 2: ExportAsDocuments a archivo temporal y leer el .s7dcl
+        # Intento 2: ExportAsDocuments a archivo temporal y leer .s7dcl → SCL editable
         import tempfile
         import shutil
         tmp_dir = Path(tempfile.mkdtemp(prefix="tia-read-"))
@@ -412,11 +450,16 @@ class OperationEngine:
                 if s7dcl_files:
                     source = s7dcl_files[0].read_text(encoding="utf-8")
                     if source:
-                        return source
+                        return BlockSource(
+                            content=source,
+                            source_type=SourceType.SCL_EDITABLE,
+                            block_path=path,
+                            tool_used="ExportAsDocuments",
+                        )
             except ToolError:
                 pass  # ExportAsDocuments no disponible o falló (p.ej. OB con mixed languages)
 
-            # Intento 2b: ExportBlock como último recurso (devuelve XML SimaticML)
+            # Intento 2b: ExportBlock como último recurso → XML SimaticML (NO SCL editable)
             try:
                 export_result2 = self.backend.call_tool("ExportBlock", {
                     "softwarePath": self._ctx.software_path,
@@ -427,12 +470,18 @@ class OperationEngine:
                 if xml_files:
                     source = xml_files[0].read_text(encoding="utf-8")
                     if source:
-                        return source
+                        return BlockSource(
+                            content=source,
+                            source_type=SourceType.XML_SIMATICML,
+                            block_path=path,
+                            tool_used="ExportBlock",
+                        )
             except ToolError:
                 pass
 
             raise TiaCliError(
-                f"El bloque '{path}' no tiene fuente legible (GetBlockSource, ExportAsDocuments y ExportBlock fallaron).",
+                f"El bloque '{path}' no tiene fuente legible (GetBlockSource, "
+                f"ExportAsDocuments y ExportBlock fallaron).",
                 details={"block_path": path},
             )
         finally:
@@ -461,10 +510,22 @@ class OperationEngine:
             self.select_target_block(block_path)
 
         # Siempre lee la fuente actual del bloque para contrastar el estado
-        # original. Nunca se acepta replace_text como contenido completo sin
-        # leer primero el bloque real: eso saltaría la verificación de identidad
-        # y permitiría aplicar cambios sobre un bloque cuyo estado se desconoce.
-        source = self.read_block_source(block_path)
+        # original. Solo SCL fuente editable autoriza modificación; XML SimaticML
+        # o fuente no disponible bloquean la escritura.
+        block_source = self.read_block_source(block_path)
+        if not block_source.is_scl_editable:
+            raise TiaCliError(
+                f"El bloque '{block_path}' no tiene fuente SCL editable "
+                f"(tipo: {block_source.source_type.value}, herramienta: {block_source.tool_used}). "
+                "No se puede modificar un bloque cuya fuente no sea SCL fuente editable. "
+                "Nunca se importa XML SimaticML como archivo .scl.",
+                details={
+                    "block_path": block_path,
+                    "source_type": block_source.source_type.value,
+                    "tool_used": block_source.tool_used,
+                },
+            )
+        source = block_source.content
 
         # Verificar que find_text aparezca exactamente una vez
         occurrences = source.count(find_text)
@@ -552,9 +613,19 @@ class OperationEngine:
             )
 
         # Siempre lee la fuente actual del bloque para verificar que coincide
-        # con el expected_before_hash. Nunca se salta esta lectura: es la
-        # evidencia de que conocemos el estado original antes de modificar.
-        current_source = self.read_block_block_source(proposal.target_block)
+        # con el expected_before_hash. Solo SCL fuente editable autoriza modificación.
+        block_source = self.read_block_block_source(proposal.target_block)
+        if not block_source.is_scl_editable:
+            raise TiaCliError(
+                f"El bloque '{proposal.target_block}' no tiene fuente SCL editable "
+                f"(tipo: {block_source.source_type.value}). Escritura bloqueada.",
+                details={
+                    "block_path": proposal.target_block,
+                    "source_type": block_source.source_type.value,
+                    "tool_used": block_source.tool_used,
+                },
+            )
+        current_source = block_source.content
         current_hash = sha256_text(current_source)
         for change in proposal.changes:
             if change.expected_before_hash and change.expected_before_hash != current_hash:
@@ -657,7 +728,18 @@ class OperationEngine:
         self._call_gated("OpenProject", {"path": self._ctx.project_path}, level="write")
 
         # 9. Readback estructural: verificar persistencia del parámetro autorizado
-        reopened_source = self.read_block_source(proposal.target_block)
+        block_source = self.read_block_source(proposal.target_block)
+        if not block_source.is_scl_editable:
+            raise TiaCliError(
+                f"El bloque '{proposal.target_block}' no tiene fuente SCL editable "
+                f"tras reapertura (tipo: {block_source.source_type.value}). "
+                "No se puede verificar persistencia.",
+                details={
+                    "block_path": proposal.target_block,
+                    "source_type": block_source.source_type.value,
+                },
+            )
+        reopened_source = block_source.content
         reopened_hash = sha256_text(reopened_source)
 
         for change in proposal.changes:
@@ -765,7 +847,7 @@ class OperationEngine:
         pattern = rf'{re.escape(param_name)}\s*:=\s*{re.escape(value)}'
         return bool(re.search(pattern, source))
 
-    def read_block_block_source(self, block_path: str) -> str:
+    def read_block_block_source(self, block_path: str) -> BlockSource:
         """Alias para read_block_source (uso interno en apply)."""
         return self.read_block_source(block_path)
 
@@ -884,6 +966,70 @@ class OperationEngine:
             if actual_hash != expected_hash:
                 return False
         return True
+
+    def restore_backup(self, backup: dict, restore_dir: str | None = None) -> dict:
+        """Restaura un backup sobre una ubicación aislada y verifica integridad.
+
+        Copia todos los archivos del backup al directorio de restauración y
+        verifica que el .ap20 exista y tenga el hash esperado. No modifica
+        el proyecto original ni altera sesiones ajenas.
+
+        Retorna un dict con:
+        - restore_dir: ruta donde se restauró el backup
+        - ap20_path: ruta del .ap20 restaurado
+        - ap20_sha256: hash del .ap20 restaurado
+        - file_count: número de archivos restaurados
+        - integrity_verified: True si el hash del .ap20 coincide con el backup
+        """
+        backup_dir = Path(backup.get("backup", ""))
+        ap20_name = Path(backup.get("source", "")).name
+        if not backup_dir.exists() or not ap20_name:
+            raise TiaCliError(
+                "Backup inválido: no se pudo localizar el directorio de backup ni el .ap20.",
+                details={"backup": backup},
+            )
+
+        # Directorio de restauración aislado
+        if restore_dir is None:
+            restore_dir = tempfile.mkdtemp(prefix="tia-restore-")
+        restore_path = Path(restore_dir)
+        restore_path.mkdir(parents=True, exist_ok=True)
+
+        # Copiar todos los archivos del backup
+        copied_files: list[str] = []
+        for src_file in sorted(backup_dir.rglob("*")):
+            if not src_file.is_file():
+                continue
+            rel = src_file.relative_to(backup_dir).as_posix()
+            dst_file = restore_path / rel
+            dst_file.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src_file, dst_file)
+            copied_files.append(rel)
+
+        # Verificar que el .ap20 se restauró
+        ap20_restored = restore_path / ap20_name
+        if not ap20_restored.exists():
+            raise TiaCliError(
+                f"El .ap20 '{ap20_name}' no se restauró en {restore_dir}.",
+                details={"restore_dir": str(restore_path), "ap20_name": ap20_name},
+            )
+
+        # Verificar hash del .ap20 restaurado
+        expected_hash = backup.get("ap20_sha256") or backup.get("sha256")
+        actual_hash = sha256_file(ap20_restored)
+        integrity_verified = True
+        if expected_hash and actual_hash != expected_hash:
+            integrity_verified = False
+
+        return {
+            "restore_dir": str(restore_path),
+            "ap20_path": str(ap20_restored),
+            "ap20_sha256": actual_hash,
+            "expected_hash": expected_hash,
+            "file_count": len(copied_files),
+            "integrity_verified": integrity_verified,
+            "backup_source": str(backup_dir),
+        }
 
     def _snapshot_project_directory(self, project_path: str) -> str:
         """Calcula fingerprint del directorio del proyecto."""

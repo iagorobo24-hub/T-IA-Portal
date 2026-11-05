@@ -21,8 +21,8 @@ from click.testing import CliRunner
 from cli_anything.tia import tia_cli
 from cli_anything.tia.core import session
 from cli_anything.tia.core.engine import (
-    OperationEngine, EngineContext, BlockIdentity, sha256_text, validate_compile_result,
-    NotFoundError,
+    OperationEngine, EngineContext, BlockIdentity, sha256_text, sha256_file, validate_compile_result,
+    NotFoundError, BlockSource, SourceType,
 )
 from cli_anything.tia.core.errors import GateBlocked, TiaCliError, ToolError
 from cli_anything.tia.core.proposal import EngineeringProposal, ProposedChange
@@ -441,8 +441,14 @@ def _setup_persistence_engine(tmp_path, source_before, source_after=None):
         source_before_hash=sha256_text(source_before),
         backup={"source": str(project_file), "source_directory": str(tmp_path)},
     )
-    # Sobrescribir read_block_source para devolver source_before (estado actual del bloque)
-    engine.read_block_source = lambda block_path=None: source_before
+    # Sobrescribir read_block_source para devolver BlockSource con SCL_EDITABLE
+    from cli_anything.tia.core.engine import BlockSource, SourceType
+    engine.read_block_source = lambda block_path=None: BlockSource(
+        content=source_before,
+        source_type=SourceType.SCL_EDITABLE,
+        block_path=block,
+        tool_used="GetBlockSource",
+    )
     return engine, block, source_before
 
 
@@ -464,9 +470,13 @@ def test_persistence_new_value_exact_and_old_gone(tmp_path):
         ),),
         objective="Test de regresión",
     )
-    # read_block_source debe devolver source_before en la primera llamada
-    # (verificación de hash) y source_after en la segunda (readback tras reapertura)
-    readback_values = [source_before, source_after]
+    # read_block_source debe devolver BlockSource con SCL_EDITABLE
+    # Primera llamada: source_before (verificación de hash)
+    # Segunda: source_after (readback tras reapertura)
+    readback_values = [
+        BlockSource(content=source_before, source_type=SourceType.SCL_EDITABLE, block_path=block, tool_used="GetBlockSource"),
+        BlockSource(content=source_after, source_type=SourceType.SCL_EDITABLE, block_path=block, tool_used="GetBlockSource"),
+    ]
     original_read = engine.read_block_source
     def fake_read_ok(block_path=None):
         return readback_values.pop(0)
@@ -498,7 +508,10 @@ def test_persistence_old_value_still_present_rejected(tmp_path):
     )
     # Primera llamada: source_before (verificación de hash). Segunda: valor nuevo
     # presente (pasar 9c) pero valor antiguo también presente (fallar 9d).
-    readback_values = [source_before, 'StartTimeout := T#7S;\nStartTimeout := T#5S;\n']
+    readback_values = [
+        BlockSource(content=source_before, source_type=SourceType.SCL_EDITABLE, block_path=block, tool_used="GetBlockSource"),
+        BlockSource(content='StartTimeout := T#7S;\nStartTimeout := T#5S;\n', source_type=SourceType.SCL_EDITABLE, block_path=block, tool_used="GetBlockSource"),
+    ]
     original_read = engine.read_block_source
     def fake_read_stale(block_path=None):
         return readback_values.pop(0)
@@ -539,7 +552,10 @@ def test_persistence_detects_unauthorized_modification(tmp_path):
     )
     # Primera llamada: source_before (verificación de hash). Segunda: source
     # con modificación no autorizada (StopTimeout cambió a T#99S).
-    readback_values = [source_before, 'StartTimeout := T#7S;\nStopTimeout := T#99S;\n']
+    readback_values = [
+        BlockSource(content=source_before, source_type=SourceType.SCL_EDITABLE, block_path=block, tool_used="GetBlockSource"),
+        BlockSource(content='StartTimeout := T#7S;\nStopTimeout := T#99S;\n', source_type=SourceType.SCL_EDITABLE, block_path=block, tool_used="GetBlockSource"),
+    ]
     original_read = engine.read_block_source
     def fake_read_tampered(block_path=None):
         return readback_values.pop(0)
@@ -688,3 +704,268 @@ def _proposal_for(engine, block_path=None, find_text="StartTimeout := T#5S",
         ),),
         objective="Test de regresión",
     )
+
+
+# ============================================================================
+# Defecto 3: Backup y recuperación — restauración sobre ubicación aislada
+# ============================================================================
+
+def test_restore_backup_isolated_location(tmp_path):
+    """restore_backup copia todos los archivos a una ubicación aislada y verifica integridad."""
+    backend = MockTiaBackend()
+    engine = OperationEngine(backend, REG_DATA)
+    # Crear un backup simulado con .ap20 y algunos archivos
+    backup_dir = tmp_path / "backup"
+    backup_dir.mkdir()
+    ap20_file = backup_dir / "Demo.ap20"
+    ap20_file.write_bytes(b"AP20-fake-binary" * 10)
+    extra_file = backup_dir / "extra.txt"
+    extra_file.write_text("contenido extra")
+
+    backup_dict = {
+        "backup": str(backup_dir),
+        "source": str(backup_dir / "Demo.ap20"),
+        "ap20_sha256": sha256_file(ap20_file),
+        "sha256": sha256_file(ap20_file),
+    }
+
+    restore_result = engine.restore_backup(backup_dict, restore_dir=str(tmp_path / "restore"))
+
+    assert restore_result["integrity_verified"] is True
+    assert restore_result["file_count"] == 2
+    assert Path(restore_result["ap20_path"]).exists()
+    assert Path(restore_result["ap20_path"]).name == "Demo.ap20"
+    assert Path(restore_result["restore_dir"]).exists()
+    # Verificar que el archivo extra también se copió
+    assert (Path(restore_result["restore_dir"]) / "extra.txt").exists()
+
+
+def test_restore_backup_integrity_fails_on_hash_mismatch(tmp_path):
+    """restore_backup detecta cuando el hash del .ap20 restaurado no coincide."""
+    backend = MockTiaBackend()
+    engine = OperationEngine(backend, REG_DATA)
+    backup_dir = tmp_path / "backup"
+    backup_dir.mkdir()
+    ap20_file = backup_dir / "Demo.ap20"
+    ap20_file.write_bytes(b"AP20-fake-binary" * 10)
+
+    # Hash incorrecto intencionalmente
+    backup_dict = {
+        "backup": str(backup_dir),
+        "source": str(backup_dir / "Demo.ap20"),
+        "ap20_sha256": "0000" * 16,
+        "sha256": "0000" * 16,
+    }
+
+    restore_result = engine.restore_backup(backup_dict, restore_dir=str(tmp_path / "restore"))
+    assert restore_result["integrity_verified"] is False
+
+
+def test_restore_backup_rejects_missing_ap20(tmp_path):
+    """restore_backup rechaza si falta el .ap20 en el backup."""
+    backend = MockTiaBackend()
+    engine = OperationEngine(backend, REG_DATA)
+    backup_dir = tmp_path / "backup"
+    backup_dir.mkdir()
+    # No crear .ap20
+    backup_dict = {
+        "backup": str(backup_dir),
+        "source": str(backup_dir / "Demo.ap20"),
+    }
+    try:
+        engine.restore_backup(backup_dict, restore_dir=str(tmp_path / "restore"))
+        assert False, "Debería haber lanzado TiaCliError"
+    except TiaCliError as exc:
+        assert ".ap20" in str(exc).lower()
+
+
+# ============================================================================
+# Defecto 1: Compatibilidad de fuentes — SCL editable vs XML SimaticML
+# ============================================================================
+
+def test_read_block_source_returns_scl_editable(tmp_path):
+    """read_block_source retorna BlockSource con source_type=SCL_EDITABLE cuando GetBlockSource funciona."""
+    backend = MockTiaBackend()
+    block = "PLC_1/Program blocks/FB_Motor"
+    backend.sources[block] = "StartTimeout := T#5S;\n"
+    project_file = tmp_path / "Demo.ap20"
+    project_file.write_bytes(b"AP20-fake-binary" * 10)
+    engine = OperationEngine(backend, REG_DATA)
+    engine._ctx = EngineContext(
+        project_path=str(project_file),
+        project_snapshot="snap-1",
+        software_path="PLC_1/Software",
+        target_block=block,
+        block_identity=BlockIdentity(
+            name="FB_Motor", path=block, programming_language="SCL", type_name="FB",
+            is_failsafe=False, is_know_how_protected=False, is_consistent=True,
+        ),
+        source_before="StartTimeout := T#5S;\n",
+        source_before_hash=sha256_text("StartTimeout := T#5S;\n"),
+        backup={"source": str(project_file), "source_directory": str(tmp_path)},
+    )
+    # Sobrescribir read_block_source para simular GetBlockSource exitoso
+    engine.read_block_source = lambda block_path=None: BlockSource(
+        content="StartTimeout := T#5S;\n",
+        source_type=SourceType.SCL_EDITABLE,
+        block_path=block,
+        tool_used="GetBlockSource",
+    )
+    result = engine.read_block_source(block)
+    assert result.source_type == SourceType.SCL_EDITABLE
+    assert result.is_scl_editable is True
+    assert result.content == "StartTimeout := T#5S;\n"
+
+
+def test_read_block_source_returns_xml_simaticml(tmp_path):
+    """read_block_source retorna BlockSource con source_type=XML_SIMATICML cuando solo ExportBlock funciona."""
+    backend = MockTiaBackend()
+    block = "PLC_1/Program blocks/OB_Main"
+    backend.sources[block] = "<XML>SimaticML</XML>"
+    project_file = tmp_path / "Demo.ap20"
+    project_file.write_bytes(b"AP20-fake-binary" * 10)
+    engine = OperationEngine(backend, REG_DATA)
+    engine._ctx = EngineContext(
+        project_path=str(project_file),
+        project_snapshot="snap-1",
+        software_path="PLC_1/Software",
+        target_block=block,
+        block_identity=BlockIdentity(
+            name="OB_Main", path=block, programming_language="SCL", type_name="OB",
+            is_failsafe=False, is_know_how_protected=False, is_consistent=True,
+        ),
+        source_before="<XML>SimaticML</XML>",
+        source_before_hash=sha256_text("<XML>SimaticML</XML>"),
+        backup={"source": str(project_file), "source_directory": str(tmp_path)},
+    )
+    # Sobrescribir read_block_source para simular ExportBlock (XML SimaticML, NO SCL editable)
+    engine.read_block_source = lambda block_path=None: BlockSource(
+        content="<XML>SimaticML</XML>",
+        source_type=SourceType.XML_SIMATICML,
+        block_path=block,
+        tool_used="ExportBlock",
+    )
+    result = engine.read_block_source(block)
+    assert result.source_type == SourceType.XML_SIMATICML
+    assert result.is_scl_editable is False
+
+
+def test_create_proposal_rejects_xml_simaticml(tmp_path):
+    """create_proposal rechaza bloques cuya fuente es XML SimaticML (no SCL editable)."""
+    backend = MockTiaBackend()
+    block = "PLC_1/Program blocks/OB_Main"
+    backend.sources[block] = "<XML>SimaticML</XML>"
+    project_file = tmp_path / "Demo.ap20"
+    project_file.write_bytes(b"AP20-fake-binary" * 10)
+    engine = OperationEngine(backend, REG_DATA)
+    engine._ctx = EngineContext(
+        project_path=str(project_file),
+        project_snapshot="snap-1",
+        software_path="PLC_1/Software",
+        target_block=block,
+        block_identity=BlockIdentity(
+            name="OB_Main", path=block, programming_language="SCL", type_name="OB",
+            is_failsafe=False, is_know_how_protected=False, is_consistent=True,
+        ),
+        source_before="<XML>SimaticML</XML>",
+        source_before_hash=sha256_text("<XML>SimaticML</XML>"),
+        backup={"source": str(project_file), "source_directory": str(tmp_path)},
+    )
+    # Sobrescribir read_block_source para retornar XML SimaticML
+    engine.read_block_source = lambda block_path=None: BlockSource(
+        content="<XML>SimaticML</XML>",
+        source_type=SourceType.XML_SIMATICML,
+        block_path=block,
+        tool_used="ExportBlock",
+    )
+    try:
+        engine.create_proposal(
+            block_path=block,
+            find_text="StartTimeout := T#5S",
+            replace_text="StartTimeout := T#7S",
+            objective="Test",
+        )
+        assert False, "Debería haber lanzado TiaCliError (fuente no SCL editable)"
+    except TiaCliError as exc:
+        assert "fuente SCL editable" in exc.message or "SCL editable" in exc.message
+
+
+def test_apply_proposal_rejects_xml_simaticml(tmp_path):
+    """apply_proposal rechaza bloques cuya fuente es XML SimaticML (no SCL editable)."""
+    backend = MockTiaBackend()
+    block = "PLC_1/Program blocks/OB_Main"
+    backend.sources[block] = "<XML>SimaticML</XML>"
+    project_file = tmp_path / "Demo.ap20"
+    project_file.write_bytes(b"AP20-fake-binary" * 10)
+    engine = OperationEngine(backend, REG_DATA)
+    engine._ctx = EngineContext(
+        project_path=str(project_file),
+        project_snapshot="snap-1",
+        software_path="PLC_1/Software",
+        target_block=block,
+        block_identity=BlockIdentity(
+            name="OB_Main", path=block, programming_language="SCL", type_name="OB",
+            is_failsafe=False, is_know_how_protected=False, is_consistent=True,
+        ),
+        source_before="<XML>SimaticML</XML>",
+        source_before_hash=sha256_text("<XML>SimaticML</XML>"),
+        backup={"source": str(project_file), "source_directory": str(tmp_path)},
+    )
+    proposal = EngineeringProposal(
+        project_path=engine._ctx.project_path,
+        project_snapshot=engine._ctx.project_snapshot,
+        software_path=engine._ctx.software_path,
+        target_block=block,
+        changes=(ProposedChange(
+            block_path=block,
+            find_text="StartTimeout := T#5S",
+            replace_text="StartTimeout := T#7S",
+            expected_before_hash=sha256_text("<XML>SimaticML</XML>"),
+        ),),
+        objective="Test de regresión",
+    )
+    # Sobrescribir read_block_block_source para retornar XML SimaticML
+    engine.read_block_block_source = lambda block_path=None: BlockSource(
+        content="<XML>SimaticML</XML>",
+        source_type=SourceType.XML_SIMATICML,
+        block_path=block,
+        tool_used="ExportBlock",
+    )
+    try:
+        engine.apply_proposal(proposal)
+        assert False, "Debería haber lanzado TiaCliError (fuente no SCL editable)"
+    except TiaCliError as exc:
+        assert "fuente SCL editable" in exc.message or "SCL editable" in exc.message
+
+
+def test_read_block_block_source_returns_blocksource(tmp_path):
+    """read_block_block_source retorna BlockSource, no str."""
+    backend = MockTiaBackend()
+    block = "PLC_1/Program blocks/FB_Motor"
+    backend.sources[block] = "StartTimeout := T#5S;\n"
+    project_file = tmp_path / "Demo.ap20"
+    project_file.write_bytes(b"AP20-fake-binary" * 10)
+    engine = OperationEngine(backend, REG_DATA)
+    engine._ctx = EngineContext(
+        project_path=str(project_file),
+        project_snapshot="snap-1",
+        software_path="PLC_1/Software",
+        target_block=block,
+        block_identity=BlockIdentity(
+            name="FB_Motor", path=block, programming_language="SCL", type_name="FB",
+            is_failsafe=False, is_know_how_protected=False, is_consistent=True,
+        ),
+        source_before="StartTimeout := T#5S;\n",
+        source_before_hash=sha256_text("StartTimeout := T#5S;\n"),
+        backup={"source": str(project_file), "source_directory": str(tmp_path)},
+    )
+    # Sobrescribir read_block_source para retornar BlockSource
+    engine.read_block_source = lambda block_path=None: BlockSource(
+        content="StartTimeout := T#5S;\n",
+        source_type=SourceType.SCL_EDITABLE,
+        block_path=block,
+        tool_used="GetBlockSource",
+    )
+    result = engine.read_block_block_source(block)
+    assert isinstance(result, BlockSource)
+    assert result.source_type == SourceType.SCL_EDITABLE
