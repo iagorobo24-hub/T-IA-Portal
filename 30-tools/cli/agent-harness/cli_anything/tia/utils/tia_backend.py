@@ -28,11 +28,13 @@ from pathlib import Path
 from ..core.errors import ToolError, TransportError
 
 PROTOCOL_VERSION = "2025-06-18"
-CLIENT_INFO = {"name": "cli-anything-tia", "version": "0.1.0"}
+CLIENT_INFO = {"name": "cli-anything-tia", "version": "0.2.0"}
 
 
 class _Backend:
     """Protocolo mínimo compartido."""
+
+    # El módulo-no carga ``Siemens.Engineering.dll``: Openness es .NET Framework 4.8 con
 
     transport = "unknown"
 
@@ -54,6 +56,9 @@ class _Backend:
 
 class McpStdioBackend(_Backend):
     """Cliente MCP stdio: un proceso, una sesión, peticiones serializadas."""
+
+    # El módulo no carga ``Siemens.Engineering.dll``: Openness es .NET Framework 4.8 con
+    # Remoting, así que solo el servidor MCP (``net48``) puede hablar con TIA Portal.
 
     transport = "stdio"
 
@@ -420,19 +425,60 @@ class MockTiaBackend(_Backend):
         return {"devices": devices}
 
     def _tool_GetDeviceInfo(self, args: dict) -> dict:
+        target = args.get("devicePath") or args.get("deviceItemPath") or ""
         for device in MOCK_DEVICES["devices"]:
-            if device["path"] == args.get("devicePath"):
+            if device["path"] == target or target.startswith(device["path"] + "/"):
                 return device
-        raise ToolError(f"Device inexistente: {args.get('devicePath')}")
+        raise ToolError(f"Device inexistente: {target}")
 
     def _tool_GetDeviceItemTree(self, args: dict) -> dict:
-        return self._tool_GetDeviceInfo(args)
+        item = args.get("deviceItemPath") or args.get("devicePath") or "PLC_1"
+        return {"deviceItemPath": item, "maxDepth": args.get("maxDepth", 4),
+                "items": [{"name": "CPU 1516-3 PN/DP", "path": f"{item}/CPU 1516-3 PN/DP"},
+                          {"name": "DI 16x24VDC", "path": f"{item}/DI 16x24VDC"}]}
+
+    def _tool_GetDeviceItemNetworkInfo(self, args: dict) -> dict:
+        return {"deviceItemPath": args["deviceItemPath"], "interfaces": [
+            {"name": "PROFINET interface_1", "ip": "192.168.0.1", "subnet": "PN/IE_1"}]}
+
+    def _tool_AddDeviceWithFallback(self, args: dict) -> dict:
+        # El motor sintético no amplía GetDevices: informa del alta sin fingir el árbol.
+        return {"deviceName": args["deviceName"], "mlfb": args["preferredMlfb"],
+                "version": args["preferredVersion"], "family": args.get("family", "S7-1500"),
+                "added": True}
+
+    def _tool_PlugDeviceItem(self, args: dict) -> dict:
+        return {"deviceItemPath": args["deviceItemPath"], "orderNumber": args["orderNumber"],
+                "dryRun": args.get("dryRun", True), "plugged": not args.get("dryRun", True)}
+
+    def _tool_EnsureSubnet(self, args: dict) -> dict:
+        return {"anchorDeviceItemPath": args["anchorDeviceItemPath"],
+                "subnetName": args["subnetName"], "subnetType": args["subnetType"]}
+
+    def _tool_PlcBuildAndImport(self, args: dict) -> dict:
+        return {"softwarePath": args["softwarePath"], "kind": args["kind"],
+                "json": args["json"], "dryRun": args.get("dryRun", True)}
+
+    def _tool_ImportMasterCopyFromGlobalLibrary(self, args: dict) -> dict:
+        return {"libraryPath": args["libraryPath"], "masterCopyName": args["masterCopyName"],
+                "hmiSoftwarePath": args["hmiSoftwarePath"], "screenName": args["screenName"],
+                "imported": True}
+
+    def _tool_TraceTagCause(self, args: dict) -> dict:
+        return {"tag": args["tag"], "causes": [{"block": "OB_Main", "network": 1}]}
+
+    def _tool_ExportTechnologyObject(self, args: dict) -> dict:
+        target = Path(args["exportPath"])
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(f"<!-- {args['toName']} -->", encoding="utf-8")
+        return {"toName": args["toName"], "exportPath": str(target)}
 
     def _tool_GetProjectTopology(self, _args: dict) -> dict:
         return {"subnets": [{"name": "PN/IE_1", "nodes": ["PLC_1", "HMI_1"]}]}
 
-    def _tool_GetDeviceItemIoAddresses(self, _args: dict) -> dict:
-        return {"items": [{"name": "DI_16", "addresses": ["%I0.0-%I1.7"]}]}
+    def _tool_GetDeviceItemIoAddresses(self, args: dict) -> dict:
+        return {"deviceItemPath": args["deviceItemPath"],
+                "items": [{"name": "DI_16", "addresses": ["%I0.0-%I1.7"]}]}
 
     def _tool_OpenProject(self, args: dict) -> dict:
         self.project = str(args.get("path", self.project)).rsplit("/", 1)[-1].replace(".ap20", "")
@@ -714,10 +760,6 @@ def make_backend(transport: str, *, command: str | None = None, args: list[str] 
 
         return connect_daemon(timeout=timeout)
     raise TransportError(f"Transporte desconocido: {transport}", hint="Usa mock, stdio o daemon.")
-
-
-def default_transport() -> str:
-    return os.environ.get("TIA_CLI_TRANSPORT", "stdio")
 
 
 def eprint(*parts: object) -> None:

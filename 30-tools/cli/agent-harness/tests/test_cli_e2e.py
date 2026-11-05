@@ -95,8 +95,9 @@ def test_call_refuses_mutating_tool_without_apply():
 def test_download_requires_second_key_for_hardware():
     blocked = run("--json", "--transport", "mock", "download", "--target", "PLC_1516", "--apply")
     assert blocked.exit_code == 3
+    # B3: todas las descargas están bloqueadas en esta versión, incluso PLCSIM.
     simulated = run("--json", "--transport", "mock", "download", "--target", "PLCSIM", "--apply")
-    assert simulated.exit_code == 0
+    assert simulated.exit_code == 3
 
 
 def test_skill_points_to_readable_file():

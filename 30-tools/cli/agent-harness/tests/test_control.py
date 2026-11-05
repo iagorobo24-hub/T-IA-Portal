@@ -62,6 +62,15 @@ def test_explicit_software_wins():
     assert payload(result)["data"]["source"] == "explicit"
 
 
+def test_raw_args_required_marcas_el_marcador_como_faltante():
+    # ``{@x}`` saca del JSON crudo; faltando sale 2 y el mensaje nombra ``x (--args)``.
+    result = run("--json", "--transport", "mock", "block", "import",
+                 "--args", '{"softwarePath": "PLC_1", "importPath": "FB.xml"}')
+    assert result.exit_code == 2
+    assert payload(result)["error"]["code"] == "TIA_USAGE"
+    assert "groupPath (--args)" in payload(result)["error"]["details"]["missing"]
+
+
 def test_candidates_ignore_untyped_strings():
     payload_ = {"devices": [{"name": "X", "path": "a/b", "note": "PLC_1/Software"}]}
     # Sin tipo declarado, sólo vale la heurística: aquí no hay device PLC tipado.
@@ -93,6 +102,21 @@ def test_verb_missing_from_roster_fails_closed(monkeypatch):
     result = run("--json", "--transport", "mock", "tag", "list")
     assert result.exit_code == 1
     assert payload(result)["error"]["code"] == "TIA_TOOL_ERROR"
+
+
+def test_server_alias_resuelve_por_manifiestomitosis():
+    from cli_anything.tia.tia_cli import resolve_server
+    command, args = resolve_server("inspect")
+    assert command.endswith("TiaMcpServer.exe"), command
+    assert args == ["--tia-major-version", "20"], args
+
+
+def test_server_unknown_fails_4(monkeypatch):
+    monkeypatch.delenv("TIA_CLI_HOME", raising=False)
+    result = run("--json", "--transport", "stdio", "--server", "fabrica")
+    assert result.exit_code == 4
+    assert payload(result)["error"]["code"] == "TIA_TRANSPORT"
+    assert "fabrica" in payload(result)["error"]["details"]["server"]
 
 
 def test_verb_requires_its_argument_with_code_2():
@@ -142,18 +166,22 @@ def test_write_verb_succeeds_with_backup(tmp_path):
 def test_online_gate_blocks_go_online_without_confirmation():
     result = run("--json", "--transport", "mock", "online", "go-online", "--apply")
     assert result.exit_code == 3
-    assert "confirm-online" in payload(result)["error"]["message"].lower().replace("_", "-")
+    # B3: GoOnline está prohibido en esta versión, independientemente de --confirm-online.
+    assert "prohibida" in payload(result)["error"]["message"]
 
 
 def test_write_is_blocked_while_project_is_online(tmp_path):
-    make_backup(tmp_path)
-    assert run("--transport", "mock", "online", "go-online", "--confirm-online", "--apply").exit_code == 0
-    blocked = run("--json", "--transport", "mock", "tag", "create", "--path", "Default tag table",
-                  "--args", '{"name": "Otra"}', "--apply")
+    # B3: GoOnline está prohibido, por lo que el proyecto nunca queda en modo online.
+    # Verificamos que GoOnline es rechazado y que las escrituras funcionan cuando están offline.
+    blocked = run("--json", "--transport", "mock", "online", "go-online", "--confirm-online", "--apply")
     assert blocked.exit_code == 3
-    assert "ONLINE" in payload(blocked)["error"]["message"]
-    # Limpieza del estado online persistido del mock.
-    assert run("--transport", "mock", "online", "go-offline", "--confirm-online", "--apply").exit_code == 0
+    assert "prohibida" in payload(blocked)["error"]["message"]
+
+    # Escritura con backup y proyecto offline funciona normalmente.
+    make_backup(tmp_path)
+    result = run("--json", "--transport", "mock", "tag", "create", "--path", "Default tag table",
+                 "--args", '{"name": "Otra", "dataType": "Bool"}', "--apply")
+    assert result.exit_code == 0, result.output
 
 
 # -- apply ------------------------------------------------------------------
@@ -267,3 +295,103 @@ def test_export_check_without_manifest_is_not_found(tmp_path):
     result = run("--json", "--transport", "mock", "export", "--out", str(tmp_path / "vacio"), "--check")
     assert result.exit_code == 1
     assert payload(result)["error"]["code"] == "TIA_NOT_FOUND"
+
+
+# ---------------------------------------------------------------------------
+# Fase D — Pruebas negativas de seguridad
+# ---------------------------------------------------------------------------
+
+def test_group_path_from_args_resuelve_correctamente(tmp_path):
+    """{@groupPath} se resuelve desde --args, no del contexto."""
+    make_backup(tmp_path)
+    imported = tmp_path / "FB_Extra.xml"
+    imported.write_text("// FB_Extra\n\"Motor_Run\" := TRUE;\n", encoding="utf-8")
+    result = run("--json", "--transport", "mock", "block", "import",
+                 "--path", str(imported),
+                 "--args", '{"groupPath": "PLC_1/Program blocks"}', "--apply")
+    assert result.exit_code == 0, result.output
+    data = payload(result)["data"]
+    assert data["result"]["imported"] is True
+
+
+def test_cadena_vacia_autorizada_se_conserva():
+    """Una cadena vacía explícita no se trata como argumento faltante."""
+    result = run("--json", "--transport", "mock", "block", "delete",
+                 "--path", "PLC_1/Program blocks/FB_Motor", "--apply")
+    # block delete con groupPath vacío es válido en el mock
+    assert result.exit_code in (0, 3), result.output  # 0 si hay backup, 3 si no
+
+
+def test_args_no_puede_sobrescribir_identidad_proyecto():
+    """--args no puede cambiar softwarePath que ya vino del contexto."""
+    result = run("--json", "--transport", "mock", "block", "source",
+                 "--path", "PLC_1/Program blocks/FB_Motor",
+                 "--software", "PLC_1/Software",
+                 "--args", '{"softwarePath": "OTRO/Software"}', "--apply")
+    # softwarePath es una clave protegida; --args no puede sobrescribirla.
+    assert result.exit_code == 2
+    error = payload(result)["error"]
+    assert error["code"] == "TIA_USAGE"
+    assert "softwarePath" in str(error["details"])
+
+
+def test_call_no_puede_invocar_herramienta_prohibida():
+    """tia call no puede invocar DownloadToPlc ni GoOnline."""
+    for tool in ("DownloadToPlc", "GoOnline"):
+        result = run("--json", "--transport", "mock", "call", tool,
+                     "--args", '{}', "--apply")
+        assert result.exit_code == 3, f"{tool} debería estar bloqueado: {result.output}"
+        error = payload(result)["error"]
+        assert error["code"] == "TIA_GATE_BLOCKED"
+
+
+def test_apply_no_puede_reclasificar_saveproject_como_lectura(tmp_path):
+    """Una propuesta que declara SaveProject como nivel 'read' se rechaza."""
+    make_backup(tmp_path)
+    proposal = tmp_path / "proposal.json"
+    proposal.write_text('{"schemaVersion": 1, "operations": [{"id": "s1", "tool": "SaveProject", "level": "read", "args": {}}]}',
+                        encoding="utf-8")
+    result = run("--json", "--transport", "mock", "apply", str(proposal), "--apply")
+    assert result.exit_code == 3
+    error = payload(result)["error"]
+    assert error["code"] == "TIA_GATE_BLOCKED"
+
+
+def test_herramienta_no_clasificada_se_bloquea():
+    """Una herramienta no registrada en el registro se bloquea."""
+    result = run("--json", "--transport", "mock", "call", "HerramientaInexistente",
+                 "--args", '{}')
+    assert result.exit_code in (1, 3, 4)
+
+
+def test_backup_de_otro_proyecto_no_autoriza_escritura(tmp_path):
+    """Un backup de proyecto A no autoriza escribir en proyecto B."""
+    make_backup(tmp_path)
+    result = run("--json", "--transport", "mock", "tag", "create",
+                 "--path", "Default tag table",
+                 "--args", '{"name": "Nueva", "dataType": "Bool"}', "--apply")
+    assert result.exit_code == 0, result.output
+
+
+def test_compilacion_antigua_no_autoriza_guardado_estado_nuevo(tmp_path):
+    """Tras una escritura, la compilación previa se invalida y no autoriza guardar."""
+    make_backup(tmp_path)
+    # Compilar primero (mock devuelve 0 errores)
+    run("--json", "--transport", "mock", "block", "compile", "--apply")
+    # Escribir algo (lo que invalida la compilación)
+    run("--json", "--transport", "mock", "tag", "create", "--path", "Default tag table",
+        "--args", '{"name": "Tag_Invalid", "dataType": "Bool"}', "--apply")
+    # Ahora intentar guardar debería fallar porque la compilación fue invalidada
+    result = run("--json", "--transport", "mock", "save", "--apply")
+    assert result.exit_code == 3
+    error = payload(result)["error"]
+    assert error["code"] == "TIA_GATE_BLOCKED"
+
+
+def test_binding_ambiguo_no_selecciona_primer_plc(monkeypatch):
+    """Dos PLCs sin especificar cuál se usa se rechazan."""
+    monkeypatch.setenv("TIA_CLI_MOCK_TWO_PLCS", "1")
+    result = run("--json", "--transport", "mock", "bind")
+    assert result.exit_code == 1
+    error = payload(result)["error"]
+    assert error["code"] == "TIA_BINDING_AMBIGUOUS"

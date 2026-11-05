@@ -92,16 +92,34 @@ def server_manifest() -> dict:
         return {}
 
 
+SERVER_ALIASES = {"inspect": "tia-inspect", "create": "tia-create"}
+
+
 def resolve_server(name: str) -> tuple[str, list[str]]:
-    """Resuelve ejecutable y argumentos desde ``servers.json`` (fuente de verdad del repo)."""
+    """Resuelve ejecutable y argumentos desde ``servers.json`` (fuente de verdad del repo).
+
+    Acepta el nombre del manifiesto (``tia-inspect``) y el alias corto (``inspect``).
+    Falla con código 4 y una ruta concreta si el binario no está compilado aquí.
+    """
+    canonical = SERVER_ALIASES.get(name, name)
     manifest = server_manifest().get("servers", {})
-    entry = manifest.get(name)
+    entry = manifest.get(canonical)
     if not entry:
+        known = ", ".join(sorted(manifest)) or "(servers.json vacío o ilegible)"
         raise TransportError(
             f"El servidor '{name}' no está en 30-tools/mcp/servers.json.",
-            hint="Usa --server inspect|create o pasa --server-cmd.",
+            hint=f"Servidores declarados: {known}. Usa --server <nombre> o --server-cmd.",
+            details={"server": name, "known": sorted(manifest)},
         )
     command = repo_root() / entry["commandRelative"]
+    if not command.is_file():
+        raise TransportError(
+            f"El binario de '{canonical}' no existe en esta copia del repo: {command}",
+            hint=("Compílalo con 30-tools/mcp/<servidor>/build.ps1 o pasa --server-cmd. "
+                  "Los binarios están gitignored: cada worktree necesita los suyos."),
+            details={"server": canonical, "expected": str(command),
+                     "manifest": str(repo_root() / "30-tools" / "mcp" / "servers.json")},
+        )
     return str(command), list(entry.get("baseArgs") or [])
 
 
@@ -289,8 +307,8 @@ class TiaGroup(click.Group):
               help="Salida JSON con sobre {ok, data|error, meta}. Obligatoria para agentes.")
 @click.option("--transport", type=click.Choice(["auto", "stdio", "daemon", "mock"]), default="auto",
               show_default=True, help="auto: daemon si está vivo, si no stdio.")
-@click.option("--server", type=click.Choice(["inspect", "create"]), default="inspect", show_default=True,
-              help="Servidor MCP del workspace a usar (sólo con --transport stdio).")
+@click.option("--server", default="inspect", show_default=True,
+              help="Servidor MCP del workspace: inspect|create o tia-inspect|tia-create.")
 @click.option("--server-cmd", default=None, help="Ejecutable del servidor MCP (override de servers.json).")
 @click.option("--server-arg", "server_args", multiple=True, help="Argumento extra para el servidor (repetible).")
 @click.option("--timeout", type=float, default=300.0, show_default=True,
@@ -527,18 +545,15 @@ def attach(ctx: Cli, name: str) -> None:
               help="Segunda llave: obligatoria si el destino no es PLCSIM.")
 @click.pass_obj
 def download(ctx: Cli, target: str, plc: str, apply: bool, confirm_hardware: bool) -> None:
-    """Descarga a CPU. Doble llave para hardware físico; PLCSIM es libre."""
+    """Descarga a CPU. Bloqueada en esta versión; se conserva para diagnóstico."""
     started = begin(ctx)
-    simulated = "plcsim" in target.lower() or target.upper().startswith("SIM")
-    if not simulated and not confirm_hardware:
-        raise SystemExit(fail(ctx, "download", GateBlocked(
-            f"'{target}' parece hardware físico y falta --confirm-hardware.",
-            hint="Confirma PLC, bloques y riesgo en marcha antes de repetir el comando.",
-            details={"target": target, "plc": plc}), started=started))
-    if not apply:
-        emit(ctx, "download", {"applied": False, "target": target, "plc": plc, "simulated": simulated},
-             started=started, human=[f"(preview) se descargaría {plc} a {target}; añade --apply"])
-        raise SystemExit(EXIT_GATE)
+    state = session.load_state()
+    # B3: descargas bloqueadas por defecto. Ningún flag las autoriza.
+    gates.enforce(tool="DownloadToPlc", level="danger", apply=apply,
+                  confirm_online=False, confirm_hardware=confirm_hardware,
+                  target=target, backup=state.get("backup"), online=None,
+                  project=ctx.project)
+    # Si llegamos aquí, la compuerta no bloqueó (no debería ocurrir en esta versión).
     software = ensure_software(ctx, plc=plc)
     result = ctx.backend().call_tool(
         "DownloadToPlc",
@@ -546,7 +561,7 @@ def download(ctx: Cli, target: str, plc: str, apply: bool, confirm_hardware: boo
          "consistentBlocksOnly": True},
     )
     session.record("download", status="ok", project=ctx.project, detail={"target": target})
-    emit(ctx, "download", {**result, "applied": True, "simulated": simulated}, started=started,
+    emit(ctx, "download", {**result, "applied": True}, started=started,
          human=[f"descargado {plc} → {result.get('target', target)}"])
 
 
@@ -600,11 +615,18 @@ def call_tool(ctx: Cli, tool: str, args_json: str, apply: bool) -> None:
         raise SystemExit(fail(ctx, "call", ToolError(f"--args no es JSON válido: {exc}"), started=started))
     if not isinstance(arguments, dict):
         raise SystemExit(fail(ctx, "call", ToolError("--args debe ser un objeto JSON."), started=started))
-    mutating = any(marker in tool.lower() for marker in MUTATING_TOOL_MARKERS)
-    if mutating and not apply:
-        raise SystemExit(fail(ctx, "call", GateBlocked(
-            f"'{tool}' parece mutar el proyecto y falta --apply.",
-            hint="Previsualiza con `tia tools schema <tool>` y repite con --apply."), started=started))
+    # B1: punto único de autorización. La clasificación procede del registro,
+    # no del nombre de la herramienta ni de los argumentos del agente.
+    reg = registry.load()
+    declared = registry.tool_level(reg, tool)
+    level = gates.classify_tool(tool, declared, reg)
+    state = session.load_state()
+    online = probe_online(ctx, arguments.get("softwarePath")) if level == "write" else None
+    gates.enforce(tool=tool, level=level, apply=apply,
+                  confirm_online=False, confirm_hardware=False,
+                  target=arguments.get("target"),
+                  backup=state.get("backup"), online=online,
+                  project=ctx.project)
     result = ctx.backend().call_tool(tool, arguments)
     session.record(f"call {tool}", status="ok", project=ctx.project)
     emit(ctx, "call", {"tool": tool, "arguments": arguments, "mutating": mutating, "result": result},
@@ -734,7 +756,13 @@ def _verb_context(ctx: Cli, kwargs: dict, software: str | None) -> dict:
         "typePath": path,
         "objectPath": path,
         "devicePath": path,
+        "deviceItemPath": path,
+        "anchorDeviceItemPath": path,
         "tagName": path,
+        "tag": path,
+        "tableName": path,
+        "toName": path,
+        "libraryPath": path,
         "name": path,
         "screenName": path,
         "watchTableName": path,
@@ -782,12 +810,15 @@ def _verb_command(verb: Verb) -> click.Command:
                         "añade --apply para ejecutarlo"])
             raise SystemExit(EXIT_GATE)
         online = probe_online(ctx, software) if verb.level == "write" else None
-        gates.enforce(verb, apply=bool(kwargs.get("apply")),
+        gates.enforce(tool=tool, level=verb.level, apply=bool(kwargs.get("apply")),
                       confirm_online=bool(kwargs.get("confirm_online")),
                       confirm_hardware=bool(kwargs.get("confirm_hardware")),
-                      target=kwargs.get("target"), backup=state.get("backup"), online=online)
+                      target=kwargs.get("target"), backup=state.get("backup"),
+                      online=online, project=ctx.project)
         result = ctx.backend().call_tool(tool, arguments)
         session.record(verb.key, status="ok", project=ctx.project)
+        if verb.level == "write":
+            session.clear_last_compile()
         emit(ctx, verb.key,
              {"verb": verb.key, "level": verb.level, "tool": tool,
               "arguments": arguments, "result": result},
@@ -877,13 +908,6 @@ def apply_proposal(ctx: Cli, proposal: str, apply: bool, confirm_online: bool,
             hint="Ejecuta `tia capabilities --check` y ajusta la propuesta.",
             details={"missing": missing}), started=started))
 
-    has_write = any(op.get("level", "write") == "write" for op in operations)
-    if has_write and not state.get("backup"):
-        raise SystemExit(fail(ctx, "apply", GateBlocked(
-            "La propuesta escribe y no hay backup registrado en esta sesión.",
-            hint="Ejecuta `tia backup --project-path <proyecto>.ap20` primero."),
-            started=started))
-
     results = []
     hashes: dict[str, str] = {}
     evidence_dir = session.state_dir() / "evidence"
@@ -894,18 +918,33 @@ def apply_proposal(ctx: Cli, proposal: str, apply: bool, confirm_online: bool,
     try:
         for op, planned in zip(operations, plan):
             op_started = time.monotonic()
-            level = op.get("level", "write")
+            declared_level = op.get("level", "write")
+            # B2: la clasificación real procede de la política, no del JSON.
+            # Si el JSON contradice, se rechaza.
+            _reg_path = Path(__file__).resolve().parent / "capabilities.json"
+            reg = json.loads(_reg_path.read_text(encoding="utf-8"))
+            real_level = gates.classify_tool(op["tool"], declared_level, reg)
+            if real_level != declared_level:
+                raise SystemExit(fail(ctx, "apply", GateBlocked(
+                    f"La operación {planned['id']} declara nivel '{declared_level}' pero "
+                    f"la política asigna '{real_level}'.",
+                    hint="No se puede autodeclarar un nivel de seguridad menor al real.",
+                    details={"tool": op["tool"], "declared": declared_level, "real": real_level}),
+                    started=started))
+            level = real_level
             arguments = dict(op.get("args") or {})
             if any(isinstance(v, str) and "{softwarePath}" in v for v in arguments.values()):
                 arguments = {k: (ensure_software(ctx, plc=plc, explicit=software)
                                  if v == "{softwarePath}" else v) for k, v in arguments.items()}
-            synthetic = Verb(domain="apply", name=planned["id"], level=level,
-                             tools=(op["tool"],), backup_required=level == "write", verified=True)
-            gates.enforce(synthetic, apply=True, confirm_online=confirm_online,
+            gates.enforce(tool=op["tool"], level=level, apply=True,
+                          confirm_online=confirm_online,
                           confirm_hardware=confirm_hardware, target=op.get("target"),
                           backup=state.get("backup"),
-                          online=probe_online(ctx, arguments.get("softwarePath")) if level == "write" else None)
+                          online=probe_online(ctx, arguments.get("softwarePath")) if level == "write" else None,
+                          project=ctx.project)
             result = ctx.backend().call_tool(op["tool"], arguments)
+            if level == "write":
+                session.clear_last_compile()
             entry = {"id": planned["id"], "tool": op["tool"], "level": level,
                      "status": "ok", "durationMs": int((time.monotonic() - op_started) * 1000),
                      "result": result}
@@ -924,6 +963,8 @@ def apply_proposal(ctx: Cli, proposal: str, apply: bool, confirm_online: bool,
                     break
                 entry.update({"verification": "ok", "sha256": digest})
             results.append(entry)
+    except GateBlocked as exc:
+        raise SystemExit(fail(ctx, "apply", exc, started=started))
     except TiaCliError as exc:
         status, stopped_at = "failed", planned["id"]
         results.append({"id": planned["id"], "tool": op["tool"], "status": "failed",
