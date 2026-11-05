@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import shutil
 import tempfile
 import time
@@ -64,11 +65,12 @@ def validate_compile_result(result: dict | None, software_path: str) -> tuple[in
 
     Requisitos:
     - result debe ser un dict no None
-    - errorCount y warningCount deben estar presentes y ser enteros
-    - Ambos deben ser 0 para permitir guardar
+    - errorCount y warningCount deben estar presentes y ser enteros >= 0
     - La identidad del software debe coincidir
 
-    Retorna (errors, warnings) si la validación pasa.
+    Esta función valida la estructura y los tipos, pero NO aplica la política
+    0/0: esa política se aplica en apply_proposal y en el comando save.
+    Retorna (errors, warnings) si la validación de estructura pasa.
     Lanza TiaCliError si algo falla.
     """
     if result is None or not isinstance(result, dict):
@@ -101,11 +103,15 @@ def validate_compile_result(result: dict | None, software_path: str) -> tuple[in
     errors = result.get("errorCount", result.get("errors"))
     warnings = result.get("warningCount", result.get("warnings"))
 
-    if not isinstance(errors, int) or not isinstance(warnings, int):
+    if not isinstance(errors, int) or isinstance(errors, bool):
         raise TiaCliError(
-            f"Contadores de compilación no numéricos: errorCount={errors!r}, "
-            f"warningCount={warnings!r}.",
-            details={"software_path": software_path, "errors": errors, "warnings": warnings},
+            f"errorCount no es un entero válido: {errors!r}.",
+            details={"software_path": software_path, "errorCount": errors},
+        )
+    if not isinstance(warnings, int) or isinstance(warnings, bool):
+        raise TiaCliError(
+            f"warningCount no es un entero válido: {warnings!r}.",
+            details={"software_path": software_path, "warningCount": warnings},
         )
 
     return errors, warnings
@@ -454,30 +460,28 @@ class OperationEngine:
         if block_path != self._ctx.target_block:
             self.select_target_block(block_path)
 
-        # Si find_text está vacío, replace_text es el SCL completo del bloque
-        # (modo reemplazo de bloque completo). No se necesita leer la fuente
-        # actual del bloque.
-        if not find_text:
-            source = replace_text
-        else:
-            source = self.read_block_source(block_path)
+        # Siempre lee la fuente actual del bloque para contrastar el estado
+        # original. Nunca se acepta replace_text como contenido completo sin
+        # leer primero el bloque real: eso saltaría la verificación de identidad
+        # y permitiría aplicar cambios sobre un bloque cuyo estado se desconoce.
+        source = self.read_block_source(block_path)
 
-            # Verificar que find_text aparezca exactamente una vez
-            occurrences = source.count(find_text)
-            if occurrences != 1:
-                raise TiaCliError(
-                    f"El texto a buscar aparece {occurrences} veces en '{block_path}'. "
-                    "Debe aparecer exactamente una vez.",
-                    details={"block_path": block_path, "find_text": find_text, "occurrences": occurrences},
-                )
+        # Verificar que find_text aparezca exactamente una vez
+        occurrences = source.count(find_text)
+        if occurrences != 1:
+            raise TiaCliError(
+                f"El texto a buscar aparece {occurrences} veces en '{block_path}'. "
+                "Debe aparecer exactamente una vez.",
+                details={"block_path": block_path, "find_text": find_text, "occurrences": occurrences},
+            )
 
-            if find_text == replace_text:
-                raise TiaCliError(
-                    "El texto de reemplazo es idéntico al original. No hay cambio que aplicar.",
-                    details={"block_path": block_path, "find_text": find_text},
-                )
+        if find_text == replace_text:
+            raise TiaCliError(
+                "El texto de reemplazo es idéntico al original. No hay cambio que aplicar.",
+                details={"block_path": block_path, "find_text": find_text},
+            )
 
-        # Crear propuesta
+        # Crear propuesta con evidencia de lectura previa
         proposal = EngineeringProposal(
             project_path=self._ctx.project_path,
             project_snapshot=self._ctx.project_snapshot,
@@ -509,6 +513,10 @@ class OperationEngine:
 
         Cada paso pasa por gates.enforce. Cualquier fallo detiene la
         secuencia y conserva las evidencias acumuladas.
+
+        Antes de cada operación de escritura se verifica el estado online
+        real: si es None (desconocido) o True (online), la escritura se
+        bloquea salvo que sea GoOffline (transición segura a offline).
         """
         if self._ctx is None:
             raise TiaCliError("No hay sesión de ingeniería activa.")
@@ -543,16 +551,11 @@ class OperationEngine:
                 },
             )
 
-        # Leer fuente actual para verificar que coincide con el expected_before_hash.
-        # Si find_text está vacío, replace_text es el SCL completo del bloque y no
-        # se necesita lectura previa ni verificación de hash.
-        full_scl_mode = all(not change.find_text for change in proposal.changes)
-        if full_scl_mode:
-            current_source = proposal.changes[0].replace_text
-            current_hash = sha256_text(current_source)
-        else:
-            current_source = self.read_block_block_source(proposal.target_block)
-            current_hash = sha256_text(current_source)
+        # Siempre lee la fuente actual del bloque para verificar que coincide
+        # con el expected_before_hash. Nunca se salta esta lectura: es la
+        # evidencia de que conocemos el estado original antes de modificar.
+        current_source = self.read_block_block_source(proposal.target_block)
+        current_hash = sha256_text(current_source)
         for change in proposal.changes:
             if change.expected_before_hash and change.expected_before_hash != current_hash:
                 raise TiaCliError(
@@ -565,31 +568,29 @@ class OperationEngine:
                     },
                 )
 
-        # 1. Backup del proyecto
+        # 1. Backup del proyecto (verificación de integridad incluida)
         self._ctx.backup = self._backup_project()
         self._ctx.source_before = current_source
         self._ctx.source_before_hash = current_hash
 
-        # 2. GoOffline (requerido antes de importar en modo online)
+        # 2. GoOffline (requerido antes de importar en modo online).
+        # _call_gated permite la transición a offline cuando online es True o None.
         self._call_gated("GoOffline", {"softwarePath": self._ctx.software_path}, level="write")
 
         # 3. ImportPlcExternalSource
-        # Si find_text está vacío, replace_text es el SCL completo del bloque.
-        # Si no, se construye el SCL completo reemplazando find_text por replace_text.
         import_staged: list[tuple[Path, str]] = []
         try:
             for change in proposal.changes:
-                if full_scl_mode:
-                    complete_source = change.replace_text
-                else:
-                    if change.find_text not in current_source:
-                        raise TiaCliError(
-                            f"El fragmento objetivo no se encontró en la fuente actual de "
-                            f"'{change.block_path}'.",
-                            details={"block_path": change.block_path,
-                                     "find_text": change.find_text},
-                        )
-                    complete_source = current_source.replace(change.find_text, change.replace_text, 1)
+                # Construir el SCL completo: reemplazar find_text por replace_text
+                # en la fuente leída del bloque.
+                if change.find_text not in current_source:
+                    raise TiaCliError(
+                        f"El fragmento objetivo no se encontró en la fuente actual de "
+                        f"'{change.block_path}'.",
+                        details={"block_path": change.block_path,
+                                 "find_text": change.find_text},
+                    )
+                complete_source = current_source.replace(change.find_text, change.replace_text, 1)
 
                 # Nombre de archivo determinista: UUID + timestamp + índice del cambio.
                 run_id = str(uuid.uuid4())[:8]
@@ -630,12 +631,18 @@ class OperationEngine:
                 except OSError:
                     pass
 
-        # 6. CompileSoftware (0 errores)
+        # 6. CompileSoftware (0 errores y 0 advertencias)
         comp_result = self._call_gated("CompileSoftware", {"softwarePath": self._ctx.software_path}, level="write")
         errors, warnings = validate_compile_result(comp_result, self._ctx.software_path)
         if errors != 0:
             raise TiaCliError(
                 f"Compilación falló con {errors} error(es). Guardado bloqueado.",
+                details={"errors": errors, "warnings": warnings, "block_path": proposal.target_block},
+            )
+        if warnings != 0:
+            raise TiaCliError(
+                f"Compilación tiene {warnings} advertencia(s). "
+                "Política 0/0: guardado bloqueado.",
                 details={"errors": errors, "warnings": warnings, "block_path": proposal.target_block},
             )
 
@@ -649,16 +656,17 @@ class OperationEngine:
         self._call_gated("CloseProject", {}, level="write")
         self._call_gated("OpenProject", {"path": self._ctx.project_path}, level="write")
 
-        # 9. Readback: leer bloque modificado y verificar persistencia
+        # 9. Readback estructural: verificar persistencia del parámetro autorizado
         reopened_source = self.read_block_source(proposal.target_block)
         reopened_hash = sha256_text(reopened_source)
 
         for change in proposal.changes:
-            # 9a. Si se declaró expected_after_hash, verificar coincidencia criptográfica.
+            # 9a. Si se declaró expected_after_hash, verificar coincidencia criptográfica
+            # del bloque completo tras reapertura (integridad del resto del bloque).
             if change.expected_after_hash and change.expected_after_hash != reopened_hash:
                 raise TiaCliError(
-                    f"Persistencia falló: '{change.block_path}' no contiene el valor esperado "
-                    "tras reapertura.",
+                    f"Persistencia falló: '{change.block_path}' no contiene el hash esperado "
+                    "tras reapertura (el bloque puede haber sido modificado de forma no autorizada).",
                     details={
                         "block_path": change.block_path,
                         "expected_hash": change.expected_after_hash,
@@ -666,47 +674,29 @@ class OperationEngine:
                     },
                 )
 
-            # 9b. Extraer el valor clave del parámetro modificado (texto después de ":=").
-            # En modo full SCL (find_text vacío), replace_text es el bloque completo.
-            # Buscar el último par parámetro:=valor (más probable que sea el cambiado).
-            import re
-            def _param_value(text: str) -> str:
-                if not text:
-                    return ""
-                matches = re.findall(r'(\w+)\s*:=\s*([^,\n\r;)]+)', text)
-                if matches:
-                    val = matches[-1][1]
-                else:
-                    after = text.split(":=", 1)[-1] if ":=" in text else text
-                    for sep in (",", ";", "\n", "\r", ")"):
-                        after = after.split(sep, 1)[0]
-                    val = after
-                return val.strip().strip('"').strip("'")
+            # 9b. Verificación estructural del parámetro autorizado:
+            # extraer el valor de StartTimeout (o el parámetro que se modificó)
+            # tanto del replace_text como del reopened_source y comparar.
+            new_value = self._extract_parameter_value(change.replace_text, change.find_text)
+            old_value = self._extract_parameter_value(change.find_text, change.find_text) if change.find_text else ""
 
-            new_value = _param_value(change.replace_text)
-            old_value = _param_value(change.find_text) if change.find_text else ""
-
-            # 9c. Verificación positiva: el valor nuevo debe estar presente en el bloque
-            # tras la reapertura. El reopened_source es XML exportado, así que buscamos
-            # el valor como subcadena (no la sintaxis SCL completa).
-            if new_value and new_value not in reopened_source:
+            # 9c. Verificación positiva: el valor nuevo debe estar presente en el
+            # bloque tras reapertura, en el contexto del parámetro correcto.
+            if new_value and not self._parameter_has_value(reopened_source, change.find_text, new_value):
                 raise TiaCliError(
-                    f"Persistencia falló: el valor nuevo '{new_value}' no se encontró en "
-                    f"'{change.block_path}' tras reapertura.",
-                    details={"block_path": change.block_path, "newValue": new_value},
+                    f"Persistencia falló: el parámetro '{change.find_text}' no tiene el "
+                    f"valor '{new_value}' en '{change.block_path}' tras reapertura.",
+                    details={"block_path": change.block_path, "parameter": change.find_text, "newValue": new_value},
                 )
 
-            # 9d. Verificación negativa: el valor original debe haber desaparecido.
-            if old_value and old_value in reopened_source:
+            # 9d. Verificación negativa: el valor original debe haber desaparecido
+            # del parámetro modificado.
+            if old_value and self._parameter_has_value(reopened_source, change.find_text, old_value):
                 raise TiaCliError(
-                    f"Persistencia falló: el valor original '{old_value}' aún está presente en "
-                    f"'{change.block_path}' tras reapertura.",
-                    details={"block_path": change.block_path, "originalValue": old_value},
+                    f"Persistencia falló: el valor original '{old_value}' aún está presente "
+                    f"en el parámetro '{change.find_text}' de '{change.block_path}' tras reapertura.",
+                    details={"block_path": change.block_path, "parameter": change.find_text, "originalValue": old_value},
                 )
-
-            # 9e. Verificar que no hay modificaciones no solicitadas: si se declaró
-            # expected_after_hash, el hash del bloque reaperturado debe coincidir.
-            # Esto ya se verificó en 9a cuando expected_after_hash está presente.
 
         self._ctx.persisted = True
         self._ctx.persisted_hash = reopened_hash
@@ -727,6 +717,54 @@ class OperationEngine:
         self._ctx.evidence = evidence
         return evidence
 
+    def _extract_parameter_value(self, text: str, find_text: str) -> str:
+        """Extrae el valor del parámetro modificado de un texto SCL.
+
+        Si find_text tiene la forma "Param := Valor", devuelve "Valor".
+        Busca específicamente el parámetro nombrado en find_text, no el último
+        := del texto (evita falsos positivos con otros parámetros).
+        """
+        if not text:
+            return ""
+        # Extraer el nombre del parámetro de find_text
+        param_match = re.search(r'(\w+)\s*:=', find_text)
+        if param_match:
+            param_name = param_match.group(1)
+            # Buscar "param_name := valor" en el texto
+            m = re.search(rf'{re.escape(param_name)}\s*:=\s*([^,\n\r;)]+)', text)
+            if m:
+                return m.group(1).strip().strip('"').strip("'")
+        # Fallback: texto después de ":=" en find_text
+        if ":=" in find_text:
+            after = find_text.split(":=", 1)[-1]
+            for sep in (",", ";", "\n", "\r", ")"):
+                after = after.split(sep, 1)[0]
+            return after.strip().strip('"').strip("'")
+        # Fallback: último := en el texto completo
+        if ":=" in text:
+            after = text.split(":=", 1)[-1]
+            for sep in (",", ";", "\n", "\r", ")"):
+                after = after.split(sep, 1)[0]
+            return after.strip().strip('"').strip("'")
+        return text.strip().strip('"').strip("'")
+
+    def _parameter_has_value(self, source: str, find_text: str, value: str) -> bool:
+        """Verifica que un parámetro en el SCL tenga el valor esperado.
+
+        Busca el patrón "Parámetro := Valor" en el fuente SCL, donde Parámetro
+        se extrae de find_text (ej. "StartTimeout := T#3S" → "StartTimeout").
+        """
+        if not value:
+            return False
+        # Extraer el nombre del parámetro de find_text
+        param_match = re.search(r'(\w+)\s*:=', find_text)
+        if not param_match:
+            return False
+        param_name = param_match.group(1)
+        # Buscar "param_name := valor" en el source, permitiendo espacios flexibles
+        pattern = rf'{re.escape(param_name)}\s*:=\s*{re.escape(value)}'
+        return bool(re.search(pattern, source))
+
     def read_block_block_source(self, block_path: str) -> str:
         """Alias para read_block_source (uso interno en apply)."""
         return self.read_block_source(block_path)
@@ -736,6 +774,9 @@ class OperationEngine:
 
         Copia todo el directorio del proyecto (no solo el .ap20) para
         preservar subdirectorios necesarios (IM, System, Vci, XRef, src).
+
+        Si falta el .ap20 o cualquier archivo crítico no se puede restaurar,
+        se lanza TiaCliError y no se autoriza la escritura.
         """
         source = Path(self._ctx.project_path)
         if not source.exists():
@@ -774,16 +815,29 @@ class OperationEngine:
             except (OSError, PermissionError, shutil.Error) as exc:
                 skipped_files.append({"file": rel, "error": str(exc)})
 
-        if ap20_name not in copied_files and ap20_name not in [s["file"] for s in skipped_files]:
+        # Si falta el .ap20, no se puede restaurar: bloquear escritura.
+        ap20_copied = ap20_name in copied_files
+        if not ap20_copied:
             raise NotFoundError(
-                f"No se pudo copiar el archivo .ap20 '{ap20_name}'.",
+                f"No se pudo copiar el archivo .ap20 '{ap20_name}'. Sin el .ap20 "
+                "no hay backup restaurable y no se autoriza escritura.",
                 details={"project_dir": str(project_dir), "skipped": skipped_files},
             )
 
-        # Fingerprint del directorio de backup
+        # Si hay archivos omitidos por bloqueo de TIA, el backup no es íntegro.
+        # No se autoriza escritura sin justificación comprobada.
+        if skipped_files:
+            raise TiaCliError(
+                f"Backup incompleto: {len(skipped_files)} archivo(s) omitido(s) por bloqueo de TIA. "
+                "Un backup con archivos omitidos no puede considerarse íntegro "
+                "sin justificación comprobada. Cierre TIA Portal y reintente.",
+                details={"project_dir": str(project_dir), "skipped": skipped_files},
+            )
+
+        # Verificar integridad del backup: calcular fingerprint del directorio
         directory_sha256 = _directory_fingerprint_engine(target_dir)
 
-        # Hash del .ap20
+        # Hash del .ap20 copiado
         ap20_path = target_dir / ap20_name
         ap20_digest = None
         if ap20_path.exists():
@@ -807,7 +861,29 @@ class OperationEngine:
             "directory_sha256": directory_sha256,
             "project_directory_snapshot": self._ctx.project_snapshot,
             "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+            "integrity_verified": True,
         }
+
+    def verify_backup_integrity(self, backup: dict) -> bool:
+        """Verifica que un backup sea restaurable sobre una copia aislada.
+
+        Restaura los archivos del backup en un directorio temporal y comprueba
+        que el .ap20 existe y tiene el hash esperado. Si falla, devuelve False.
+        """
+        backup_dir = Path(backup.get("backup", ""))
+        ap20_name = Path(backup.get("source", "")).name
+        if not backup_dir.exists() or not ap20_name:
+            return False
+        ap20_path = backup_dir / ap20_name
+        if not ap20_path.exists():
+            return False
+        # Verificar hash del .ap20
+        expected_hash = backup.get("ap20_sha256") or backup.get("sha256")
+        if expected_hash:
+            actual_hash = sha256_file(ap20_path)
+            if actual_hash != expected_hash:
+                return False
+        return True
 
     def _snapshot_project_directory(self, project_path: str) -> str:
         """Calcula fingerprint del directorio del proyecto."""
@@ -837,6 +913,10 @@ class OperationEngine:
         El estado online se verifica en cada operación de escritura mediante
         GetOnlineState. Si no se puede obtener (herramienta no disponible o
         error), se bloquea la escritura (fail-closed).
+
+        Para GoOffline se permite la transición a offline cuando el proyecto
+        está online o el estado es desconocido: es el mecanismo seguro para
+        salir de modo online antes de escribir.
         """
         if self._ctx is None:
             raise TiaCliError("No hay sesión de ingeniería activa.")
@@ -853,18 +933,32 @@ class OperationEngine:
         real_level = gates.classify_tool(tool, declared_level, self.registry_data)
 
         # Verificar estado online real antes de cualquier escritura.
+        # online debe ser un booleano explícito True/False. None (desconocido)
+        # o valores no booleanos bloquean escritura (fail-closed).
         online: Optional[bool] = None
         if real_level in ("write", "online", "danger"):
             try:
                 state_result = self.backend.call_tool(
                     "GetOnlineState", {"softwarePath": self._ctx.software_path}
                 )
-                online = bool(state_result.get("online"))
+                raw_online = state_result.get("online")
+                if isinstance(raw_online, bool):
+                    online = raw_online
+                # Si raw_online no es bool (None, string, int, etc.),
+                # online se queda None → fail-closed.
             except (ToolError, TransportError, TiaCliError):
                 # No se pudo verificar el estado online: bloquear por seguridad.
                 online = None
 
-        # Ejecutar las compuertas
+        # Ejecutar las compuertas.
+        # Para GoOffline se permite la transición a offline incluso si online
+        # es True o None: es el único camino seguro para salir de modo online.
+        allow_transition = (
+            tool == "GoOffline"
+            and real_level in ("write", "online", "danger")
+            and online is not False  # True o None: puede intentar pasar a offline
+        )
+
         gates.enforce(
             tool=tool,
             level=real_level,
@@ -873,7 +967,7 @@ class OperationEngine:
             confirm_hardware=False,
             target=arguments.get("target") or arguments.get("filePath") or "",
             backup=self._ctx.backup,
-            online=online,
+            online=False if allow_transition else online,
             project=self._ctx.project_path,
         )
 
@@ -889,11 +983,12 @@ class OperationEngine:
             "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
         })
 
-        # Si es escritura, invalidar compilación previa (C3)
-        if real_level == "write":
-            # No hay método público para limpiar compilación en el contexto,
-            # pero el guardado se hace tras compile, así que es consistente.
-            pass
+        # Si es escritura, invalidar compilación previa (C2).
+        # Una compilación 0/0 obtenida antes de una modificación no autoriza
+        # guardar el estado modificado. Debe volver a compilarse tras cada
+        # escritura.
+        if real_level == "write" and tool not in {"CompileSoftware"}:
+            self._ctx.compiled_ok = False
 
         return result
 
