@@ -67,7 +67,22 @@
         "import": { "level": "write", "backupRequired": true, "tools": ["ImportBlock"], "args": { "softwarePath": "{softwarePath}", "importPath": "{path}", "groupPath": "{@groupPath}" }, "requires": ["path"], "note": "groupPath es obligatorio en el servidor: --args '{\"groupPath\":\"PLC_1/Program blocks\"}'", "verified": false },
         "delete": { "level": "write", "backupRequired": true, "tools": ["DeletePlcBlock"], "args": { "softwarePath": "{softwarePath}", "blockPath": "{blockPath}", "dryRun": false }, "requires": ["blockPath"], "verified": false },
         "rename": { "level": "write", "backupRequired": true, "tools": ["RenameBlock"], "args": { "softwarePath": "{softwarePath}", "blockPath": "{blockPath}" }, "requires": ["blockPath"], "note": "newName se pasa en --args", "verified": false },
-        "find": { "level": "read", "tools": ["FindInCode"], "args": { "softwarePath": "{softwarePath}", "pattern": "{path}" }, "requires": ["path"], "verified": false }
+        "find": { "level": "read", "tools": ["FindInCode"], "args": { "softwarePath": "{softwarePath}", "pattern": "{path}" }, "requires": ["path"], "verified": false },
+        "compile": { "level": "write", "backupRequired": true, "tools": ["CompileSoftware"], "args": { "softwarePath": "{softwarePath}" }, "requires": ["softwarePath"], "verified": true }
+      }
+    },
+    "scl": {
+      "title": "Modificación SCL de bloques",
+      "cli": "change",
+      "software": "plc",
+      "verbs": {
+        "import-external-source": { "level": "write", "backupRequired": true, "tools": ["ImportPlcExternalSource"], "args": { "softwarePath": "{softwarePath}", "groupPath": "{@groupPath}", "filePath": "{@filePath}" }, "requires": ["filePath"], "note": "groupPath vacío para bloque raíz (R28)", "verified": false },
+        "generate-blocks": { "level": "write", "backupRequired": true, "tools": ["GenerateBlocksFromExternalSource"], "args": { "softwarePath": "{softwarePath}", "externalSourceName": "{externalSourceName}" }, "requires": ["externalSourceName"], "verified": false },
+        "delete-external-source": { "level": "write", "backupRequired": true, "tools": ["DeletePlcExternalSource"], "args": { "softwarePath": "{softwarePath}", "externalSourceName": "{externalSourceName}" }, "requires": ["externalSourceName"], "verified": false },
+        "offline": { "level": "write", "backupRequired": false, "tools": ["GoOffline"], "args": { "softwarePath": "{softwarePath}" }, "requires": ["softwarePath"], "verified": false },
+        "open-project": { "level": "write", "backupRequired": false, "tools": ["OpenProject"], "args": { "path": "{projectPath}" }, "requires": ["projectPath"], "verified": false },
+        "close-project": { "level": "write", "backupRequired": false, "tools": ["CloseProject"], "args": {}, "verified": false },
+        "save-project": { "level": "write", "backupRequired": false, "tools": ["SaveProject"], "args": {}, "verified": true }
       }
     },
     "tag": {

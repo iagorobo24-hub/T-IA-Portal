@@ -31,7 +31,9 @@ from pathlib import Path
 import click
 
 from .core import gates, registry, session
+from .core.engine import OperationEngine, EngineContext
 from .core.errors import GateBlocked, NotFoundError, TiaCliError, ToolError, TransportError
+from .core.proposal import EngineeringProposal, ProposedChange
 from .core.registry import Verb
 from .utils import binding as binding_mod
 from .utils import daemon as daemon_mod
@@ -1209,6 +1211,259 @@ def repl(ctx: Cli) -> None:
             exc.show()
         except TiaCliError as exc:
             click.echo(f"✗ {exc.message}", err=True)
+
+
+# ---------------------------------------------------------------------------
+# change: operaciones de ingeniería SCL (plan, apply, verify, status)
+# ---------------------------------------------------------------------------
+
+@cli.group()
+def change() -> None:
+    """Operaciones de ingeniería SCL sobre bloques TIA Portal.
+
+    Implementa el ciclo verificado contra TIA V20:
+
+        ImportPlcExternalSource -> GenerateBlocksFromExternalSource ->
+        DeletePlcExternalSource -> CompileSoftware -> SaveProject ->
+        (close/reopen) -> verify persistence
+
+    Cada operación pasa por las compuertas de seguridad del workspace.
+    """
+
+
+@change.command("plan")
+@click.option("--project-path", required=True, help="Ruta al .ap20 del proyecto.")
+@click.option("--software", default=None, help="softwarePath del PLC (opcional).")
+@click.option("--plc", default=None, help="Nombre del PLC para resolver softwarePath.")
+@click.option("--block", "block_path", required=True, help="Ruta del bloque objetivo (ej. PLC_1/Program blocks/Main).")
+@click.option("--find", "find_text", required=True, help="Texto exacto a buscar (debe aparecer una vez).")
+@click.option("--replace", "replace_text", required=True, help="Texto de reemplazo.")
+@click.option("--output", "output_path", default=None, help="Ruta para guardar proposal.json (default: staged).")
+@click.option("--objective", default="", help="Justificación del cambio.")
+@click.pass_obj
+def change_plan(ctx: Cli, project_path: str, software: str | None, plc: str | None,
+                block_path: str, find_text: str, replace_text: str,
+                output_path: str | None, objective: str) -> None:
+    """Genera una propuesta de modificación SCL (solo lectura, no toca TIA)."""
+    started = begin(ctx)
+
+    # Resolver softwarePath
+    backend = ctx.backend()
+    sw = software or ensure_software(ctx, plc=plc, explicit=None, kind="plc")
+
+    # Crear motor y inspeccionar
+    reg_path = Path(__file__).resolve().parent / "capabilities.json"
+    reg_data = json.loads(reg_path.read_text(encoding="utf-8"))
+    engine = OperationEngine(backend, reg_data)
+
+    ctx_obj = engine.inspect_project(project_path, sw)
+
+    # Seleccionar bloque objetivo y validar seguridad
+    identity = engine.select_target_block(block_path)
+
+    # Leer fuente actual
+    source = engine.read_block_source(block_path)
+
+    # Verificar que find_text aparezca exactamente una vez
+    occurrences = source.count(find_text)
+    if occurrences != 1:
+        raise SystemExit(fail(ctx, "change plan", ToolError(
+            f"El texto a buscar aparece {occurrences} veces en '{block_path}'. "
+            "Debe aparecer exactamente una vez.",
+            details={"block_path": block_path, "find_text": find_text, "occurrences": occurrences}),
+            started=started))
+
+    if find_text == replace_text:
+        raise SystemExit(fail(ctx, "change plan", ToolError(
+            "El texto de reemplazo es idéntico al original. No hay cambio que aplicar.",
+            details={"block_path": block_path}), started=started))
+
+    # Crear propuesta
+    proposal = EngineeringProposal(
+        project_path=project_path,
+        project_snapshot=ctx_obj.project_snapshot,
+        software_path=sw,
+        target_block=block_path,
+        changes=(ProposedChange(
+            block_path=block_path,
+            find_text=find_text,
+            replace_text=replace_text,
+            expected_before_hash=sha256_text(source),
+        ),),
+        objective=objective,
+    )
+
+    # Determinar ruta de salida
+    out_dir = Path(output_path) if output_path else session.state_dir() / "proposals"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    proposal_path = out_dir / f"proposal-{stamp}.json"
+    proposal.to_json(proposal_path)
+
+    emit(ctx, "change plan", {
+        "proposal_path": str(proposal_path),
+        "block_path": block_path,
+        "block_identity": {
+            "name": identity.name,
+            "path": identity.path,
+            "language": identity.programming_language,
+            "type_name": identity.type_name,
+            "is_failsafe": identity.is_failsafe,
+            "is_know_how_protected": identity.is_know_how_protected,
+            "is_consistent": identity.is_consistent,
+        },
+        "changes": 1,
+    }, started=started,
+        human=[
+            f"Propuesta creada: {proposal_path}",
+            f"Bloque: {block_path} ({identity.programming_language})",
+            f"Cambio: '{find_text}' → '{replace_text}'",
+            f"Objetivo: {objective or '(ninguno)'}",
+        ])
+
+
+@change.command("apply")
+@click.argument("proposal", type=click.Path(exists=True, dir_okay=False))
+@click.option("--apply", is_flag=True, help="Ejecuta la modificación en TIA Portal.")
+@click.option("--software", default=None, help="softwarePath del PLC.")
+@click.option("--plc", default=None, help="Nombre del PLC.")
+@click.pass_obj
+def change_apply(ctx: Cli, proposal: str, software: str | None, plc: str | None,
+                 apply: bool) -> None:
+    """Aplica una propuesta de modificación SCL al proyecto TIA.
+
+    Ejecuta el ciclo verificado: ImportPlcExternalSource ->
+    GenerateBlocksFromExternalSource -> DeletePlcExternalSource ->
+    CompileSoftware -> SaveProject -> close/reopen -> verify persistence.
+
+    Sin --apply solo muestra el plan de ejecución (preview).
+    """
+    started = begin(ctx)
+
+    # Cargar propuesta
+    proposal = EngineeringProposal.from_json(proposal)
+
+    # Crear motor e inspeccionar el proyecto objetivo
+    backend = ctx.backend()
+    reg_path = Path(__file__).resolve().parent / "capabilities.json"
+    reg_data = json.loads(reg_path.read_text(encoding="utf-8"))
+    engine = OperationEngine(backend, reg_data)
+
+    ctx_obj = engine.inspect_project(proposal.project_path, software)
+
+    # Verificar que el bloque objetivo siga siendo válido
+    identity = engine.select_target_block(proposal.target_block)
+
+    if not apply:
+        # Preview
+        emit(ctx, "change apply", {
+            "proposal": str(Path(proposal).resolve()),
+            "block_path": proposal.target_block,
+            "block_identity": {
+                "name": identity.name,
+                "path": identity.path,
+                "language": identity.programming_language,
+                "is_failsafe": identity.is_failsafe,
+                "is_know_how_protected": identity.is_know_how_protected,
+                "is_consistent": identity.is_consistent,
+            },
+            "changes": len(proposal.changes),
+            "applied": False,
+        }, started=started,
+            human=[
+                f"Propuesta: {proposal_path}",
+                f"Bloque: {proposal.target_block}",
+                f"Cambios: {len(proposal.changes)}",
+                f"Para aplicar: --apply",
+            ])
+        raise SystemExit(EXIT_GATE)
+
+    # Ejecutar
+    evidence = engine.apply_proposal(proposal)
+
+    emit(ctx, "change apply", {
+        "proposal": str(Path(proposal).resolve()),
+        "block_path": proposal.target_block,
+        "applied": engine._ctx.applied if engine._ctx else False,
+        "compiled_ok": engine._ctx.compiled_ok if engine._ctx else False,
+        "saved": engine._ctx.saved if engine._ctx else False,
+        "persisted": engine._ctx.persisted if engine._ctx else False,
+        "evidence": {
+            "errors": evidence.compile_errors,
+            "warnings": evidence.compile_warnings,
+            "persisted_hash": evidence.persisted_hash,
+        },
+    }, started=started,
+        human=[
+            f"Aplicación completada: {proposal.target_block}",
+            f"Compilación: {evidence.compile_errors} errores, {evidence.compile_warnings} avisos",
+            f"Guardado: {'sí' if evidence.saved else 'no'}",
+            f"Persistencia: {'verificada' if evidence.persisted else 'no verificada'}",
+        ])
+
+
+@change.command("verify")
+@click.argument("block_path")
+@click.option("--software", default=None, help="softwarePath del PLC.")
+@click.option("--plc", default=None, help="Nombre del PLC.")
+@click.option("--expect-hash", default=None, help="SHA256 esperado del texto del bloque.")
+@click.option("--contains", default=None, help="Subcadena que debe aparecer en el bloque.")
+@click.pass_obj
+def change_verify(ctx: Cli, block_path: str, software: str | None, plc: str | None,
+                  expect_hash: str | None, contains: str | None) -> None:
+    """Verifica que un cambio SCL persistió en el proyecto TIA.
+
+    Relee el bloque y compara su hash y contenido contra lo esperado.
+    """
+    started = begin(ctx)
+
+    backend = ctx.backend()
+    sw = software or ensure_software(ctx, plc=plc, explicit=None, kind="plc")
+
+    result = backend.call_tool("GetBlockSource", {
+        "softwarePath": sw,
+        "blockPath": block_path,
+    })
+    text = result.get("source", "")
+    digest = sha256_text(text)
+
+    checks = {}
+    if expect_hash:
+        checks["expectHash"] = digest == expect_hash
+    if contains:
+        checks["contains"] = contains in text
+
+    ok = all(checks.values()) if checks else True
+
+    emit(ctx, "change verify", {
+        "block_path": block_path,
+        "sha256": digest,
+        "checks": checks,
+        "ok": ok,
+    }, started=started,
+        human=[
+            f"{'✓' if ok else '✗'} {block_path}",
+            f"SHA256: {digest}",
+        ] + [f"  {k}: {'sí' if v else 'no'}" for k, v in checks.items()])
+
+    if not ok:
+        raise SystemExit(EXIT_ERROR)
+
+
+@change.command("status")
+@click.pass_obj
+def change_status(ctx: Cli) -> None:
+    """Muestra el estado de la sesión de ingeniería actual."""
+    started = begin(ctx)
+    state = session.load_state()
+
+    emit(ctx, "change status", state, started=started,
+        human=[
+            f"Proyecto: {state.get('project') or '(ninguno)'}",
+            f"Última compilación: {state.get('lastCompile') or '(ninguna)'}",
+            f"Última aplicación: {state.get('lastApply') or '(ninguna)'}",
+            f"Backup: {state.get('backup', {}).get('backup') or '(ninguno)'}",
+        ])
 
 
 # Los grupos de dominio se generan del registro, no se escriben a mano.
