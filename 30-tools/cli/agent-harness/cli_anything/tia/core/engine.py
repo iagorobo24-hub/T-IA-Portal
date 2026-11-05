@@ -1105,6 +1105,15 @@ class OperationEngine:
             and online is not False  # True o None: puede intentar pasar a offline
         )
 
+        # OpenProject abre un proyecto (no escribe en uno ya abierto), por lo
+        # que no requiere verificación de estado online previa: no se puede
+        # verificar el estado online de un proyecto que aún no está abierto.
+        # Se pasa online=False (proyecto no está online porque aún no está
+        # abierto) para que la compuerta no bloquee.
+        online_for_gate = False if tool == "OpenProject" else (
+            False if allow_transition else online
+        )
+
         gates.enforce(
             tool=tool,
             level=real_level,
@@ -1113,7 +1122,7 @@ class OperationEngine:
             confirm_hardware=False,
             target=arguments.get("target") or arguments.get("filePath") or "",
             backup=self._ctx.backup,
-            online=False if allow_transition else online,
+            online=online_for_gate,
             project=self._ctx.project_path,
         )
 
