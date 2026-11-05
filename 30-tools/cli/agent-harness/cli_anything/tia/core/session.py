@@ -252,7 +252,18 @@ def make_backup(project_path: str, out_dir: str | None = None) -> dict:
     # Verificar que el .ap20 se copió (esencial para restauración)
     if ap20_name not in copied_files and ap20_name not in [s["file"] for s in skipped_files]:
         raise TiaCliError(
-            f"No se pudo copiar el archivo .ap20 '{ap20_name}' del proyecto.",
+            f"No se pudo copiar el archivo .ap20 '{ap20_name}' del proyecto. "
+            "Sin el .ap20 no hay backup restaurable y no se autoriza escritura.",
+            details={"project_dir": str(project_dir), "skipped": skipped_files},
+        )
+
+    # Si hay archivos omitidos por bloqueo de TIA, el backup no es íntegro.
+    # No se autoriza escritura sin justificación comprobada.
+    if skipped_files:
+        raise TiaCliError(
+            f"Backup incompleto: {len(skipped_files)} archivo(s) omitido(s) por bloqueo de TIA. "
+            "Un backup con archivos omitidos no puede considerarse íntegro "
+            "sin justificación comprobada. Cierre TIA Portal y reintente.",
             details={"project_dir": str(project_dir), "skipped": skipped_files},
         )
 

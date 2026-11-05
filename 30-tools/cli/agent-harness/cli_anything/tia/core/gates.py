@@ -104,11 +104,11 @@ def enforce(
                     hint="Haz backup del proyecto actual antes de escribir.",
                     details={"tool": tool, "level": level, "backup_source": backup_source, "project": project},
                 )
-        if online is True:
+        if online is not False:
             raise GateBlocked(
-                f"'{tool}' escribe con el proyecto ONLINE.",
+                f"'{tool}' escribe con el proyecto ONLINE o estado online desconocido.",
                 hint="Pasa a offline antes de modificar ingeniería.",
-                details={"tool": tool, "level": level, "online": True},
+                details={"tool": tool, "level": level, "online": online},
             )
 
     # 4. Online: exige --confirm-online.
