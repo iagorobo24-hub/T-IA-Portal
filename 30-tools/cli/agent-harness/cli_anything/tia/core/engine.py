@@ -18,15 +18,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import tempfile
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from .errors import GateBlocked, NotFoundError, TiaCliError, ToolError, TransportError
-from .proposal import EngineeringProposal, ProposedChange
-from .registry import load as load_registry, tool_level
-from . import gates
 from .proposal import EngineeringProposal, ProposedChange
 from .registry import load as load_registry, tool_level
 from . import gates
@@ -434,29 +432,45 @@ class OperationEngine:
         self._call_gated("GoOffline", {"softwarePath": self._ctx.software_path}, level="write")
 
         # 3. ImportPlcExternalSource
-        for change in proposal.changes:
-            import_args = {
-                "softwarePath": self._ctx.software_path,
-                "groupPath": "",
-                "filePath": change.replace_text,  # path al archivo SCL staged
-            }
-            self._call_gated("ImportPlcExternalSource", import_args, level="write")
+        # replace_text es contenido SCL, no una ruta de archivo. Seステージa en un
+        # archivo temporal y se pasa esa ruta al servidor. El stem del archivo
+        # se usa como externalSourceName en Generate/Delete.
+        import_staged: list[tuple[Path, str]] = []
+        try:
+            for change in proposal.changes:
+                staged = Path(tempfile.gettempdir()) / f"tia-scl-{time.strftime('%Y%m%d-%H%M%S')}-{abs(hash(change.replace_text)) % 100000}.scl"
+                staged.write_text(change.replace_text, encoding="utf-8")
+                source_name = staged.stem
+                import_staged.append((staged, source_name))
+                import_args = {
+                    "softwarePath": self._ctx.software_path,
+                    "groupPath": "",
+                    "filePath": str(staged),
+                }
+                self._call_gated("ImportPlcExternalSource", import_args, level="write")
 
-        # 4. GenerateBlocksFromExternalSource
-        for change in proposal.changes:
-            gen_args = {
-                "softwarePath": self._ctx.software_path,
-                "externalSourceName": Path(change.replace_text).stem,
-            }
-            self._call_gated("GenerateBlocksFromExternalSource", gen_args, level="write")
+            # 4. GenerateBlocksFromExternalSource
+            for _staged, source_name in import_staged:
+                gen_args = {
+                    "softwarePath": self._ctx.software_path,
+                    "externalSourceName": source_name,
+                }
+                self._call_gated("GenerateBlocksFromExternalSource", gen_args, level="write")
 
-        # 5. DeletePlcExternalSource (limpieza)
-        for change in proposal.changes:
-            del_args = {
-                "softwarePath": self._ctx.software_path,
-                "externalSourceName": Path(change.replace_text).stem,
-            }
-            self._call_gated("DeletePlcExternalSource", del_args, level="write")
+            # 5. DeletePlcExternalSource (limpieza)
+            for _staged, source_name in import_staged:
+                del_args = {
+                    "softwarePath": self._ctx.software_path,
+                    "externalSourceName": source_name,
+                }
+                self._call_gated("DeletePlcExternalSource", del_args, level="write")
+
+        finally:
+            for staged, _source_name in import_staged:
+                try:
+                    staged.unlink()
+                except OSError:
+                    pass
 
         # 6. CompileSoftware (0 errores)
         comp_result = self._call_gated("CompileSoftware", {"softwarePath": self._ctx.software_path}, level="write")
@@ -483,6 +497,7 @@ class OperationEngine:
         reopened_hash = sha256_text(reopened_source)
 
         for change in proposal.changes:
+            # 9a. Si se declaró expected_after_hash, verificar coincidencia criptográfica.
             if change.expected_after_hash and change.expected_after_hash != reopened_hash:
                 raise TiaCliError(
                     f"Persistencia falló: '{change.block_path}' no contiene el valor esperado "
@@ -493,11 +508,15 @@ class OperationEngine:
                         "actual_hash": reopened_hash,
                     },
                 )
-            if change.replace_text not in reopened_source:
+            # 9b. El texto original (find_text) no debe permanecer en el bloque tras el cambio.
+            # El reopened_source es XML exportado (no SCL crudo), así que se busca el valor
+            # clave de find_text como subcadena, no la sintaxis SCL completa.
+            find_key = change.find_text.split(":=")[-1].strip() if ":=" in change.find_text else change.find_text
+            if find_key and find_key in reopened_source:
                 raise TiaCliError(
-                    f"Persistencia falló: '{change.replace_text}' no encontrado en '{change.block_path}' "
-                    "tras reapertura.",
-                    details={"block_path": change.block_path},
+                    f"Persistencia falló: el valor original '{find_key}' aún está presente en "
+                    f"'{change.block_path}' tras reapertura.",
+                    details={"block_path": change.block_path, "originalValue": find_key},
                 )
 
         self._ctx.persisted = True
