@@ -31,7 +31,7 @@ from pathlib import Path
 import click
 
 from .core import gates, registry, session
-from .core.engine import OperationEngine, EngineContext
+from .core.engine import OperationEngine, EngineContext, validate_compile_result
 from .core.errors import GateBlocked, NotFoundError, TiaCliError, ToolError, TransportError
 from .core.proposal import EngineeringProposal, ProposedChange
 from .core.registry import Verb
@@ -472,8 +472,7 @@ def compile(ctx: Cli, plc: str) -> None:
     started = begin(ctx)
     software = ensure_software(ctx, plc=plc)
     result = ctx.backend().call_tool("CompileSoftware", {"softwarePath": software})
-    errors = int(result.get("errors") or 0)
-    warnings = int(result.get("warnings") or 0)
+    errors, warnings = validate_compile_result(result, software)
     session.set_last_compile(errors, warnings, plc=plc)
     session.record("compile", status="ok" if errors == 0 else "errors",
                    project=ctx.project, detail={"errors": errors, "warnings": warnings})
@@ -1350,8 +1349,11 @@ def change_apply(ctx: Cli, proposal: str, software: str | None, plc: str | None,
     """
     started = begin(ctx)
 
+    # Ruta original de la propuesta (separada del objeto deserializado).
+    proposal_path = Path(proposal).resolve()
+
     # Cargar propuesta
-    proposal = EngineeringProposal.from_json(proposal)
+    proposal_obj = EngineeringProposal.from_json(str(proposal_path))
 
     # Crear motor e inspeccionar el proyecto objetivo
     backend = ctx.backend()
@@ -1359,16 +1361,16 @@ def change_apply(ctx: Cli, proposal: str, software: str | None, plc: str | None,
     reg_data = json.loads(reg_path.read_text(encoding="utf-8"))
     engine = OperationEngine(backend, reg_data)
 
-    ctx_obj = engine.inspect_project(proposal.project_path, software)
+    ctx_obj = engine.inspect_project(proposal_obj.project_path, software)
 
     # Verificar que el bloque objetivo siga siendo válido
-    identity = engine.select_target_block(proposal.target_block)
+    identity = engine.select_target_block(proposal_obj.target_block)
 
     if not apply:
         # Preview
         emit(ctx, "change apply", {
-            "proposal": str(Path(proposal).resolve()),
-            "block_path": proposal.target_block,
+            "proposal": str(proposal_path),
+            "block_path": proposal_obj.target_block,
             "block_identity": {
                 "name": identity.name,
                 "path": identity.path,
@@ -1377,23 +1379,23 @@ def change_apply(ctx: Cli, proposal: str, software: str | None, plc: str | None,
                 "is_know_how_protected": identity.is_know_how_protected,
                 "is_consistent": identity.is_consistent,
             },
-            "changes": len(proposal.changes),
+            "changes": len(proposal_obj.changes),
             "applied": False,
         }, started=started,
             human=[
                 f"Propuesta: {proposal_path}",
-                f"Bloque: {proposal.target_block}",
-                f"Cambios: {len(proposal.changes)}",
+                f"Bloque: {proposal_obj.target_block}",
+                f"Cambios: {len(proposal_obj.changes)}",
                 f"Para aplicar: --apply",
             ])
         raise SystemExit(EXIT_GATE)
 
     # Ejecutar
-    evidence = engine.apply_proposal(proposal)
+    evidence = engine.apply_proposal(proposal_obj)
 
     emit(ctx, "change apply", {
-        "proposal": str(Path(proposal).resolve()),
-        "block_path": proposal.target_block,
+        "proposal": str(proposal_path),
+        "block_path": proposal_obj.target_block,
         "applied": engine._ctx.applied if engine._ctx else False,
         "compiled_ok": engine._ctx.compiled_ok if engine._ctx else False,
         "saved": engine._ctx.saved if engine._ctx else False,

@@ -105,7 +105,10 @@ def test_verb_missing_from_roster_fails_closed(monkeypatch):
 
 
 def test_server_alias_resuelve_por_manifiestomitosis():
-    from cli_anything.tia.tia_cli import resolve_server
+    from cli_anything.tia.tia_cli import resolve_server, repo_root
+    expected_bin = repo_root() / "30-tools" / "mcp" / "tia-inspect" / "bin" / "v20" / "TiaMcpServer.exe"
+    if not expected_bin.is_file():
+        pytest.skip(f"Binario MCP no compilado: {expected_bin}")
     command, args = resolve_server("inspect")
     assert command.endswith("TiaMcpServer.exe"), command
     assert args == ["--tia-major-version", "20"], args

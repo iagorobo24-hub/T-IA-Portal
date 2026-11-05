@@ -44,10 +44,8 @@ def test_cantidades_de_cobertura(report: dict) -> None:
 
 def test_fichero_report_es_reproducible(tmp_path) -> None:
     base = _dumps()
-    pytest.skip("70-runs/ no disponible") if base is None else None
-    base = _dumps()
     if base is None:
         pytest.skip("70-runs/ no disponible")
-    r_now = report()
+    r_now = audit.collect(base)
     r_then = audit.collect(base)
     assert r_now["wrong"] == r_then["wrong"]

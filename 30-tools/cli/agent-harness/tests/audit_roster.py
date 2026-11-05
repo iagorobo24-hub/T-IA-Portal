@@ -84,10 +84,12 @@ def contract_problems(declared: dict, schema: dict) -> list[str]:
     required = set(schema.get("required") or [])
     plain = {k for k in declared if not PLACEHOLDER.match(str(declared[k]))}
     provided = set(plain)
-    for value in declared.values():
-        match = PLACEHOLDER.match(str(value))
-        if match:
-            provided.add(match.group(2))
+    # Cuando un argumento declara un placeholder (ej. "projectName": "{project}"),
+    # el nombre real del parámetro MCP es la clave del argumento, no el nombre
+    # interno del placeholder. Usamos la clave para comprobar contra el esquema.
+    for key, value in declared.items():
+        if PLACEHOLDER.match(str(value)):
+            provided.add(key)
     problems = []
     unknown = plain - props
     if unknown:

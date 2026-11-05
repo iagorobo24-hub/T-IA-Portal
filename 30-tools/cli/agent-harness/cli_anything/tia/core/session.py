@@ -24,6 +24,8 @@ import tempfile
 import time
 from pathlib import Path
 
+from ..core.errors import TiaCliError
+
 SCHEMA_VERSION = 1
 
 
@@ -196,16 +198,18 @@ def _directory_fingerprint(directory: Path) -> dict[str, str]:
 def make_backup(project_path: str, out_dir: str | None = None) -> dict:
     """Copia de seguridad del proyecto TIA antes de la primera escritura de la sesión.
 
-    Copia el archivo ``.ap20`` y registra un fingerprint del directorio completo
-    del proyecto (un proyecto TIA Portal incluye subdirectorios como ``IM``,
-    ``System``, ``Vci``, ``XRef``, ``src`` necesarios para su integridad).
+    Copia el directorio completo del proyecto (no solo el .ap20), ya que un
+    proyecto TIA Portal incluye subdirectorios como ``IM``, ``System``,
+    ``Vci``, ``XRef``, ``src`` necesarios para su integridad.
 
     Advertencia: copiar mientras TIA Portal tiene el proyecto abierto puede
     producir archivos inconsistentes (p. ej. ``IM/SearchIndex`` se regenera al
-    abrir). El backup es una referencia de estado, no una instantánea atómica
-    garantizada.
+    abrir). Los archivos bloqueados por TIA se omiten y se registran en
+    ``skipped_files``. El backup es una referencia de estado, no una
+    instantánea atómica garantizada.
 
-    Devuelve rutas, tamaños, sha256 y fingerprints para evidencias.
+    Devuelve rutas, tamaños, sha256, fingerprints y lista de archivos copiados
+    / omitidos para evidencias.
     """
     source = Path(project_path).expanduser()
     if not source.exists():
@@ -214,46 +218,78 @@ def make_backup(project_path: str, out_dir: str | None = None) -> dict:
         if source.suffix.lower() not in {".ap20", ".ap21", ".zap20", ".zap21"}:
             raise ValueError(f"Extensión no reconocida como proyecto TIA: {source.name}")
         project_dir = source.parent
-        ap20_source = source
+        ap20_name = source.name
     else:
         project_dir = source
         ap20_files = list(project_dir.glob("*.ap20")) + list(project_dir.glob("*.ap21"))
         if not ap20_files:
             raise ValueError(f"No se encontró archivo .ap20 en {project_dir}")
-        ap20_source = ap20_files[0]
+        ap20_name = ap20_files[0].name
 
     target_dir = Path(out_dir).expanduser() if out_dir else state_dir() / "backups"
     target_dir.mkdir(parents=True, exist_ok=True)
     stamp = time.strftime("%Y%m%d-%H%M%S")
-    target = target_dir / f"{ap20_source.stem}.{stamp}{ap20_source.suffix}.bak"
 
-    # Copiar solo el archivo .ap20 (no todo el directorio, para evitar copias
-    # recursivas y problemas de archivos bloqueados por TIA).
-    shutil.copy2(ap20_source, target)
+    # Directorio de backup completo (no solo el .ap20)
+    backup_dir = target_dir / f"{project_dir.name}.{stamp}.bak"
+    backup_dir.mkdir(parents=True, exist_ok=True)
 
-    # Calcular fingerprint del directorio completo (lectura, sin copiar)
-    file_hashes = _directory_fingerprint(project_dir)
+    # Copiar todos los archivos del proyecto, manejando archivos bloqueados por TIA
+    copied_files: list[str] = []
+    skipped_files: list[dict] = []
+    for src_file in sorted(project_dir.rglob("*")):
+        if not src_file.is_file():
+            continue
+        rel = src_file.relative_to(project_dir).as_posix()
+        dst_file = backup_dir / rel
+        dst_file.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            shutil.copy2(src_file, dst_file)
+            copied_files.append(rel)
+        except (OSError, PermissionError, shutil.Error) as exc:
+            skipped_files.append({"file": rel, "error": str(exc)})
+
+    # Verificar que el .ap20 se copió (esencial para restauración)
+    if ap20_name not in copied_files and ap20_name not in [s["file"] for s in skipped_files]:
+        raise TiaCliError(
+            f"No se pudo copiar el archivo .ap20 '{ap20_name}' del proyecto.",
+            details={"project_dir": str(project_dir), "skipped": skipped_files},
+        )
+
+    # Calcular fingerprint del directorio de backup (todos los archivos copiados)
+    file_hashes = _directory_fingerprint(backup_dir)
     combined = "".join(f"{k}:{v}" for k, v in sorted(file_hashes.items()))
     directory_sha256 = hashlib.sha256(combined.encode("utf-8")).hexdigest()
 
-    # Hash del archivo .ap20 copiado
-    ap20_digest = hashlib.sha256()
-    with target.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            ap20_digest.update(chunk)
+    # Hash del .ap20 copiado
+    ap20_digest = None
+    ap20_path = backup_dir / ap20_name
+    if ap20_path.exists():
+        ap20_digest = hashlib.sha256()
+        with ap20_path.open("rb") as handle:
+            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                ap20_digest.update(chunk)
+        ap20_digest = ap20_digest.hexdigest()
+
+    # Tamaño del .ap20 (para compatibilidad con tests existentes)
+    ap20_bytes = ap20_path.stat().st_size if ap20_path.exists() else 0
 
     result = {
-        "source": str(ap20_source),
+        "source": str(project_dir / ap20_name),
         "source_directory": str(project_dir),
-        "backup": str(target),
-        "backup_type": "ap20_plus_directory_fingerprint",
-        "bytes": target.stat().st_size,
-        "ap20_sha256": ap20_digest.hexdigest(),
-        "sha256": ap20_digest.hexdigest(),
+        "backup": str(backup_dir),
+        "backup_type": "full_directory_copy",
+        "copied_files": copied_files,
+        "skipped_files": skipped_files,
+        "file_count": len(copied_files),
+        "bytes": ap20_bytes,
+        "ap20_sha256": ap20_digest,
+        "sha256": ap20_digest or directory_sha256,
         "directory_sha256": directory_sha256,
-        "file_count": len(file_hashes),
         "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
-        "warning": "Backup tomado con el proyecto posiblemente abierto; verificar integridad antes de confiar en él.",
+        "warning": ("Backup tomado con el proyecto posiblemente abierto; "
+                    f"{len(skipped_files)} archivo(s) bloqueado(s) omitido(s). "
+                    "Verificar integridad antes de confiar en él.") if skipped_files else None,
     }
     state = load_state()
     state["backup"] = result

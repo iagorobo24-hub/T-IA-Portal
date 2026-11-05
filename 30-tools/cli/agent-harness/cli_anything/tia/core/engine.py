@@ -18,11 +18,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shutil
 import tempfile
 import time
+import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 
 from .errors import GateBlocked, NotFoundError, TiaCliError, ToolError, TransportError
 from .proposal import EngineeringProposal, ProposedChange
@@ -42,16 +44,88 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _directory_fingerprint_engine(directory: Path) -> str:
+    """Calcula SHA256 combinado de todos los archivos en un directorio."""
+    files: dict[str, str] = {}
+    for p in sorted(directory.rglob("*")):
+        if p.is_file():
+            rel = p.relative_to(directory).as_posix()
+            digest = hashlib.sha256()
+            with p.open("rb") as handle:
+                for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                    digest.update(chunk)
+            files[rel] = digest.hexdigest()
+    combined = "".join(f"{k}:{v}" for k, v in sorted(files.items()))
+    return hashlib.sha256(combined.encode("utf-8")).hexdigest()
+
+
+def validate_compile_result(result: dict | None, software_path: str) -> tuple[int, int]:
+    """Valida estrictamente el resultado de CompileSoftware.
+
+    Requisitos:
+    - result debe ser un dict no None
+    - errorCount y warningCount deben estar presentes y ser enteros
+    - Ambos deben ser 0 para permitir guardar
+    - La identidad del software debe coincidir
+
+    Retorna (errors, warnings) si la validación pasa.
+    Lanza TiaCliError si algo falla.
+    """
+    if result is None or not isinstance(result, dict):
+        raise TiaCliError(
+            "Resultado de compilación inválido: se esperaba un objeto JSON con diagnósticos.",
+            details={"software_path": software_path, "result": result},
+        )
+
+    reported_software = result.get("softwarePath")
+    if reported_software is not None and reported_software != software_path:
+        raise TiaCliError(
+            f"Identidad de software incoherente en la compilación: "
+            f"esperado '{software_path}', obtenido '{reported_software}'.",
+            details={"expected": software_path, "actual": reported_software},
+        )
+
+    if "errorCount" not in result and "errors" not in result:
+        raise TiaCliError(
+            "Resultado de compilación sin campo 'errorCount' ni 'errors'. "
+            "No se puede confirmar que no haya errores.",
+            details={"software_path": software_path, "result": result},
+        )
+    if "warningCount" not in result and "warnings" not in result:
+        raise TiaCliError(
+            "Resultado de compilación sin campo 'warningCount' ni 'warnings'. "
+            "No se puede confirmar que no haya advertencias.",
+            details={"software_path": software_path, "result": result},
+        )
+
+    errors = result.get("errorCount", result.get("errors"))
+    warnings = result.get("warningCount", result.get("warnings"))
+
+    if not isinstance(errors, int) or not isinstance(warnings, int):
+        raise TiaCliError(
+            f"Contadores de compilación no numéricos: errorCount={errors!r}, "
+            f"warningCount={warnings!r}.",
+            details={"software_path": software_path, "errors": errors, "warnings": warnings},
+        )
+
+    return errors, warnings
+
+
 @dataclass(frozen=True)
 class BlockIdentity:
-    """Identidad completa de un bloque en el proyecto TIA."""
+    """Identidad completa de un bloque en el proyecto TIA.
+
+    Los campos de seguridad (is_failsafe, is_know_how_protected, is_consistent)
+    usan Optional[bool]: None significa "desconocido/insuficiente" y nunca se
+    trata como seguro para escribir.
+    """
     name: str
     path: str
     programming_language: str
     type_name: str
-    is_failsafe: bool
-    is_know_how_protected: bool
-    is_consistent: bool
+    is_failsafe: Optional[bool]
+    is_know_how_protected: Optional[bool]
+    is_consistent: Optional[bool]
 
 
 @dataclass(frozen=True)
@@ -237,9 +311,9 @@ class OperationEngine:
             path=str(match.get("path", block_path)),
             programming_language=str(match.get("programmingLanguage", match.get("language", ""))),
             type_name=str(match.get("typeName", match.get("type", ""))),
-            is_failsafe=bool(match.get("isFailsafe", False)),
-            is_know_how_protected=bool(match.get("isKnowHowProtected", False)),
-            is_consistent=bool(match.get("isConsistent", False)),
+            is_failsafe=match.get("isFailsafe"),  # True, False o None (desconocido)
+            is_know_how_protected=match.get("isKnowHowProtected"),  # True, False o None
+            is_consistent=match.get("isConsistent"),  # True, False o None
         )
 
     def select_target_block(self, block_path: str) -> BlockIdentity:
@@ -256,11 +330,13 @@ class OperationEngine:
 
         identity = self.get_block_identity(block_path)
 
-        # Validaciones de seguridad
-        if identity.is_failsafe:
+        # Validaciones de seguridad: solo evidencia positiva autoriza escritura.
+        # None (desconocido) nunca se trata como seguro.
+        if identity.is_failsafe is not False:
             raise GateBlocked(
-                f"Bloque '{block_path}' es F/Safety. Escritura bloqueada.",
-                details={"block_path": block_path, "reason": "failsafe"},
+                f"Bloque '{block_path}' no tiene evidencia de no-Safety "
+                f"(isFailsafe={identity.is_failsafe}). Escritura bloqueada.",
+                details={"block_path": block_path, "reason": "failsafe-unknown-or-true"},
             )
         if identity.programming_language != "SCL":
             raise GateBlocked(
@@ -268,15 +344,17 @@ class OperationEngine:
                 "Solo se admiten modificaciones SCL.",
                 details={"block_path": block_path, "language": identity.programming_language},
             )
-        if identity.is_know_how_protected:
+        if identity.is_know_how_protected is not False:
             raise GateBlocked(
-                f"Bloque '{block_path}' tiene protección know-how. Escritura bloqueada.",
-                details={"block_path": block_path, "reason": "know-how-protected"},
+                f"Bloque '{block_path}' no tiene evidencia de no-protección know-how "
+                f"(isKnowHowProtected={identity.is_know_how_protected}). Escritura bloqueada.",
+                details={"block_path": block_path, "reason": "know-how-unknown-or-protected"},
             )
-        if not identity.is_consistent:
+        if identity.is_consistent is not True:
             raise GateBlocked(
-                f"Bloque '{block_path}' no es consistente. Escritura bloqueada.",
-                details={"block_path": block_path, "reason": "inconsistent"},
+                f"Bloque '{block_path}' no tiene evidencia de consistencia "
+                f"(isConsistent={identity.is_consistent}). Escritura bloqueada.",
+                details={"block_path": block_path, "reason": "inconsistent-or-unknown"},
             )
 
         # Actualizar contexto
@@ -432,16 +510,30 @@ class OperationEngine:
         self._call_gated("GoOffline", {"softwarePath": self._ctx.software_path}, level="write")
 
         # 3. ImportPlcExternalSource
-        # replace_text es contenido SCL, no una ruta de archivo. Seステージa en un
-        # archivo temporal y se pasa esa ruta al servidor. El stem del archivo
-        # se usa como externalSourceName en Generate/Delete.
+        # replace_text es una sustitución textual, no un bloque SCL completo.
+        # Se lee la fuente actual del bloque, se hace el reemplazo sobre el
+        # contenido completo y seステージa ese archivo para la importación.
         import_staged: list[tuple[Path, str]] = []
         try:
             for change in proposal.changes:
-                staged = Path(tempfile.gettempdir()) / f"tia-scl-{time.strftime('%Y%m%d-%H%M%S')}-{abs(hash(change.replace_text)) % 100000}.scl"
-                staged.write_text(change.replace_text, encoding="utf-8")
+                # Construir el SCL completo: reemplazar find_text por replace_text
+                # en la fuente leída del bloque.
+                if change.find_text not in current_source:
+                    raise TiaCliError(
+                        f"El fragmento objetivo no se encontró en la fuente actual de "
+                        f"'{change.block_path}'.",
+                        details={"block_path": change.block_path,
+                                 "find_text": change.find_text},
+                    )
+                complete_source = current_source.replace(change.find_text, change.replace_text, 1)
+
+                # Nombre de archivo determinista: UUID + timestamp + índice del cambio.
+                run_id = str(uuid.uuid4())[:8]
+                stamp = time.strftime("%Y%m%d-%H%M%S")
+                staged = Path(tempfile.gettempdir()) / f"tia-scl-{stamp}-{run_id}-{change.block_path.replace('/', '_').replace(' ', '_')}.scl"
+                staged.write_text(complete_source, encoding="utf-8")
                 source_name = staged.stem
-                import_staged.append((staged, source_name))
+                import_staged.append((staged, source_name, change.block_path))
                 import_args = {
                     "softwarePath": self._ctx.software_path,
                     "groupPath": "",
@@ -450,7 +542,7 @@ class OperationEngine:
                 self._call_gated("ImportPlcExternalSource", import_args, level="write")
 
             # 4. GenerateBlocksFromExternalSource
-            for _staged, source_name in import_staged:
+            for _staged, source_name, block_path in import_staged:
                 gen_args = {
                     "softwarePath": self._ctx.software_path,
                     "externalSourceName": source_name,
@@ -458,7 +550,7 @@ class OperationEngine:
                 self._call_gated("GenerateBlocksFromExternalSource", gen_args, level="write")
 
             # 5. DeletePlcExternalSource (limpieza)
-            for _staged, source_name in import_staged:
+            for _staged, source_name, block_path in import_staged:
                 del_args = {
                     "softwarePath": self._ctx.software_path,
                     "externalSourceName": source_name,
@@ -466,7 +558,7 @@ class OperationEngine:
                 self._call_gated("DeletePlcExternalSource", del_args, level="write")
 
         finally:
-            for staged, _source_name in import_staged:
+            for staged, _source_name, _block_path in import_staged:
                 try:
                     staged.unlink()
                 except OSError:
@@ -474,8 +566,7 @@ class OperationEngine:
 
         # 6. CompileSoftware (0 errores)
         comp_result = self._call_gated("CompileSoftware", {"softwarePath": self._ctx.software_path}, level="write")
-        errors = int(comp_result.get("errorCount", 0))
-        warnings = int(comp_result.get("warningCount", 0))
+        errors, warnings = validate_compile_result(comp_result, self._ctx.software_path)
         if errors != 0:
             raise TiaCliError(
                 f"Compilación falló con {errors} error(es). Guardado bloqueado.",
@@ -508,16 +599,37 @@ class OperationEngine:
                         "actual_hash": reopened_hash,
                     },
                 )
-            # 9b. El texto original (find_text) no debe permanecer en el bloque tras el cambio.
-            # El reopened_source es XML exportado (no SCL crudo), así que se busca el valor
-            # clave de find_text como subcadena, no la sintaxis SCL completa.
-            find_key = change.find_text.split(":=")[-1].strip() if ":=" in change.find_text else change.find_text
-            if find_key and find_key in reopened_source:
+
+            # 9b. Extraer el valor clave del parámetro modificado (texto después de ":=").
+            def _param_value(text: str) -> str:
+                if ":=" in text:
+                    return text.split(":=", 1)[-1].strip().strip('"').strip("'")
+                return text.strip().strip('"').strip("'")
+
+            new_value = _param_value(change.replace_text)
+            old_value = _param_value(change.find_text)
+
+            # 9c. Verificación positiva: el valor nuevo debe estar presente en el bloque
+            # tras la reapertura. El reopened_source es XML exportado, así que buscamos
+            # el valor como subcadena (no la sintaxis SCL completa).
+            if new_value and new_value not in reopened_source:
                 raise TiaCliError(
-                    f"Persistencia falló: el valor original '{find_key}' aún está presente en "
+                    f"Persistencia falló: el valor nuevo '{new_value}' no se encontró en "
                     f"'{change.block_path}' tras reapertura.",
-                    details={"block_path": change.block_path, "originalValue": find_key},
+                    details={"block_path": change.block_path, "newValue": new_value},
                 )
+
+            # 9d. Verificación negativa: el valor original debe haber desaparecido.
+            if old_value and old_value in reopened_source:
+                raise TiaCliError(
+                    f"Persistencia falló: el valor original '{old_value}' aún está presente en "
+                    f"'{change.block_path}' tras reapertura.",
+                    details={"block_path": change.block_path, "originalValue": old_value},
+                )
+
+            # 9e. Verificar que no hay modificaciones no solicitadas: si se declaró
+            # expected_after_hash, el hash del bloque reaperturado debe coincidir.
+            # Esto ya se verificó en 9a cuando expected_after_hash está presente.
 
         self._ctx.persisted = True
         self._ctx.persisted_hash = reopened_hash
@@ -543,31 +655,79 @@ class OperationEngine:
         return self.read_block_source(block_path)
 
     def _backup_project(self) -> dict:
-        """Crea un backup del proyecto antes de escribir."""
+        """Crea un backup completo del proyecto antes de escribir.
+
+        Copia todo el directorio del proyecto (no solo el .ap20) para
+        preservar subdirectorios necesarios (IM, System, Vci, XRef, src).
+        """
         source = Path(self._ctx.project_path)
         if not source.exists():
             raise NotFoundError(f"Proyecto no encontrado: {self._ctx.project_path}")
 
-        # Usar la sesión de Python para copiar
-        import shutil
-        import tempfile
+        if source.is_file():
+            if source.suffix.lower() not in {".ap20", ".ap21", ".zap20", ".zap21"}:
+                raise NotFoundError(f"Extensión no reconocida como proyecto TIA: {source.name}")
+            project_dir = source.parent
+            ap20_name = source.name
+        else:
+            project_dir = source
+            ap20_files = list(project_dir.glob("*.ap20")) + list(project_dir.glob("*.ap21"))
+            if not ap20_files:
+                raise NotFoundError(f"No se encontró archivo .ap20 en {project_dir}")
+            ap20_name = ap20_files[0].name
 
-        backup_dir = Path(self._ctx.project_path).parent / "backups"
+        backup_dir = project_dir.parent / "backups"
         backup_dir.mkdir(parents=True, exist_ok=True)
         stamp = time.strftime("%Y%m%d-%H%M%S")
-        target = backup_dir / f"{source.stem}.{stamp}{source.suffix}.bak"
+        target_dir = backup_dir / f"{project_dir.name}.{stamp}.bak"
+        target_dir.mkdir(parents=True, exist_ok=True)
 
-        shutil.copy2(source, target)
+        # Copiar todos los archivos del proyecto, manejando archivos bloqueados
+        copied_files: list[str] = []
+        skipped_files: list[dict] = []
+        for src_file in sorted(project_dir.rglob("*")):
+            if not src_file.is_file():
+                continue
+            rel = src_file.relative_to(project_dir).as_posix()
+            dst_file = target_dir / rel
+            dst_file.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                shutil.copy2(src_file, dst_file)
+                copied_files.append(rel)
+            except (OSError, PermissionError, shutil.Error) as exc:
+                skipped_files.append({"file": rel, "error": str(exc)})
 
-        digest = hashlib.sha256()
-        with target.open("rb") as handle:
-            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-                digest.update(chunk)
+        if ap20_name not in copied_files and ap20_name not in [s["file"] for s in skipped_files]:
+            raise NotFoundError(
+                f"No se pudo copiar el archivo .ap20 '{ap20_name}'.",
+                details={"project_dir": str(project_dir), "skipped": skipped_files},
+            )
+
+        # Fingerprint del directorio de backup
+        directory_sha256 = _directory_fingerprint_engine(target_dir)
+
+        # Hash del .ap20
+        ap20_path = target_dir / ap20_name
+        ap20_digest = None
+        if ap20_path.exists():
+            ap20_digest = hashlib.sha256()
+            with ap20_path.open("rb") as handle:
+                for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                    ap20_digest.update(chunk)
+            ap20_digest = ap20_digest.hexdigest()
 
         return {
-            "source": str(source),
-            "backup": str(target),
-            "sha256": digest.hexdigest(),
+            "source": str(project_dir / ap20_name),
+            "source_directory": str(project_dir),
+            "backup": str(target_dir),
+            "backup_type": "full_directory_copy",
+            "copied_files": copied_files,
+            "skipped_files": skipped_files,
+            "file_count": len(copied_files),
+            "bytes": ap20_path.stat().st_size if ap20_path.exists() else 0,
+            "ap20_sha256": ap20_digest,
+            "sha256": ap20_digest or directory_sha256,
+            "directory_sha256": directory_sha256,
             "project_directory_snapshot": self._ctx.project_snapshot,
             "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
         }
@@ -596,6 +756,10 @@ class OperationEngine:
 
         Verifica que la herramienta no esté prohibida y que las compuertas
         (backup, proyecto offline, compilación) se respeten.
+
+        El estado online se verifica en cada operación de escritura mediante
+        GetOnlineState. Si no se puede obtener (herramienta no disponible o
+        error), se bloquea la escritura (fail-closed).
         """
         if self._ctx is None:
             raise TiaCliError("No hay sesión de ingeniería activa.")
@@ -611,6 +775,18 @@ class OperationEngine:
         declared_level = tool_level(self.registry_data, tool) or level
         real_level = gates.classify_tool(tool, declared_level, self.registry_data)
 
+        # Verificar estado online real antes de cualquier escritura.
+        online: Optional[bool] = None
+        if real_level in ("write", "online", "danger"):
+            try:
+                state_result = self.backend.call_tool(
+                    "GetOnlineState", {"softwarePath": self._ctx.software_path}
+                )
+                online = bool(state_result.get("online"))
+            except (ToolError, TransportError, TiaCliError):
+                # No se pudo verificar el estado online: bloquear por seguridad.
+                online = None
+
         # Ejecutar las compuertas
         gates.enforce(
             tool=tool,
@@ -620,7 +796,7 @@ class OperationEngine:
             confirm_hardware=False,
             target=arguments.get("target") or arguments.get("filePath") or "",
             backup=self._ctx.backup,
-            online=False,  # Siempre GoOffline antes de escribir
+            online=online,
             project=self._ctx.project_path,
         )
 
