@@ -24,7 +24,8 @@ from pathlib import Path
 from .errors import MissingArgument, TiaCliError
 
 DATA_FILE = Path(__file__).resolve().parent.parent / "capabilities.json"
-PLACEHOLDER = re.compile(r"\{([a-zA-Z][a-zA-Z0-9_]*)(\?)?\}")
+PLACEHOLDER = re.compile(r"\{(@)?([a-zA-Z][a-zA-Z0-9_]*)(\?)?\}")
+INLINE = re.compile(r"\{([a-zA-Z][a-zA-Z0-9_]*)\}")
 
 
 @dataclass(frozen=True)
@@ -86,37 +87,131 @@ def resolve_tool(verb: Verb, roster: set[str]) -> str | None:
 
 
 def build_arguments(verb: Verb, context: dict, extra: dict | None = None) -> dict:
-    """Sustituye placeholders; falla con código 2 si falta un dato obligatorio."""
+    """Sustituye placeholders; falla con código 2 si falta un dato obligatorio.
+
+    ``{slot}`` sale del contexto de flags; ``{@slot}`` sale del JSON crudo de ``--args``
+    (para requeridos del servidor que no son flags naturales, como ``groupPath``);
+    ``{slot?}`` y ``{@slot?}`` se omiten si no vienen.
+    """
+    raw = extra or {}
     resolved: dict = {}
     missing: list[str] = []
     for key, value in (verb.args or {}).items():
         if isinstance(value, str):
             match = PLACEHOLDER.fullmatch(value)
             if match:
-                slot = match.group(1)
-                optional = bool(match.group(2))
-                candidate = context.get(slot)
-                if candidate is None or candidate == "":
+                from_raw, slot, optional = (
+                    bool(match.group(1)),
+                    match.group(2),
+                    bool(match.group(3)),
+                )
+                source = raw if from_raw else context
+                candidate = source.get(slot)
+                # Una cadena vacía es un valor válido si el origen la incluye
+                # explícitamente; None (clave ausente o valor None) se trata como falta.
+                if slot not in source or source[slot] is None:
                     if optional:
                         continue  # el servidor acepta el argumento ausente
-                    missing.append(slot)
+                    missing.append(f"{slot} (--args)" if from_raw else slot)
                     continue
                 resolved[key] = candidate
                 continue
-            resolved[key] = PLACEHOLDER.sub(
+            resolved[key] = INLINE.sub(
                 lambda m: str(context.get(m.group(1)) or m.group(0)), value
             )
         else:
             resolved[key] = value
     if missing:
         raise MissingArgument(
-            f"'{verb.key}' necesita {', '.join('--' + m for m in missing)}.",
-            hint=f"Pasa el dato con --args o con la opción correspondiente. `tia capabilities {verb.domain}` lo describe.",
-            details={"verb": verb.key, "missing": sorted(set(missing))},
+            f"'{verb.key}' necesita {', '.join(missing)}.",
+            hint="Pasa el dato con --args o con la opción correspondiente. `tia capabilities "
+                 f"{verb.domain}` lo describe.",
+            details={"verb": verb.key, "missing": sorted(missing)},
         )
-    if extra:
-        resolved.update(extra)
+
+    # Política de argumentos tipados: impedir sobrescritura de claves protegidas y
+    # detectar conflictos antes del transporte.
+    resolved = validate_arguments(resolved, extra, schema=None)
     return resolved
+
+
+# Claves que identifican proyecto, software o destino y nunca pueden cambiarse
+# mediante --args después de haberse resuelto desde el contexto.
+PROTECTED_ARGUMENT_KEYS: frozenset[str] = frozenset({
+    "softwarePath",
+    "project",
+    "projectPath",
+    "projectName",
+    "devicePath",
+    "deviceItemPath",
+    "target",
+    "targetIpAddress",
+    "anchorDeviceItemPath",
+    "objectPath",
+    "libraryPath",
+})
+
+
+def validate_arguments(
+    resolved: dict,
+    extra: dict | None = None,
+    schema: dict | None = None,
+    protected: set[str] | None = None,
+) -> dict:
+    """Valida argumentos antes de enviarlos al transporte MCP.
+
+    Reglas:
+    1. Claves protegidas (identidad de proyecto/software/destino) no pueden
+       sobrescribirse mediante --args.
+    2. No se permiten claves desconocidas cuando hay un schema disponible.
+    3. Se detectan conflictos entre valor resuelto y valor explícito para
+       la misma clave.
+    4. Una cadena vacía es un valor válido si el origen la incluye explícitamente;
+       solo se rechaza la ausencia total de la clave.
+    """
+    protected = protected or PROTECTED_ARGUMENT_KEYS
+    extra = extra or {}
+    conflicts: list[str] = []
+    unknown: list[str] = []
+    schema_props = set((schema or {}).get("properties", {}).keys())
+
+    for key, explicit_value in extra.items():
+        if key in protected:
+            conflicts.append(key)
+        if schema_props and key not in schema_props and key not in protected:
+            unknown.append(key)
+        if key in resolved and resolved[key] != explicit_value:
+            conflicts.append(key)
+
+    if conflicts:
+        raise MissingArgument(
+            f"Argumentos protegidos o contradictorios no permitidos: "
+            f"{sorted(set(conflicts))}.",
+            hint="No uses --args para cambiar la identidad del proyecto, el software "
+                 "o el destino. Usa las opciones del comando (--project, --plc, --software, --target).",
+            details={
+                "verb": "arguments",
+                "conflicts": sorted(set(conflicts)),
+                "unknown": sorted(set(unknown)),
+            },
+        )
+    if unknown:
+        raise MissingArgument(
+            f"Argumentos desconocidos para este schema: {sorted(set(unknown))}.",
+            hint="Consulta `tia capabilities <domain> --check` para ver los argumentos permitidos.",
+            details={"verb": "arguments", "unknown": sorted(set(unknown))},
+        )
+
+    resolved.update(extra)
+    return resolved
+
+
+def tool_level(reg: dict, tool_name: str) -> str | None:
+    """Devuelve el nivel declarado de una herramienta en el registro, o None si no está declarada."""
+    for verb in iter_verbs(reg):
+        if tool_name in verb.tools:
+            return verb.level
+    return None
 
 
 def coverage(registry: dict, roster: set[str] | None) -> dict:
