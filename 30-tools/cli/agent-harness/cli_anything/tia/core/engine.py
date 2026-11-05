@@ -242,11 +242,15 @@ class OperationEngine:
 
         # Leer bloques del proyecto
         blocks_result = backend.call_tool("GetBlocks", {"softwarePath": software_path})
-        blocks = blocks_result.get("blocks", []) or []
+        blocks = blocks_result.get("blocks", []) or blocks_result.get("items", []) or []
 
-        # Leer tags para verificación de Safety
-        tags_result = backend.call_tool("GetTags", {"softwarePath": software_path})
-        tags = tags_result.get("tags", []) or []
+        # Leer tags para verificación de Safety (opcional: no todos los perfiles lo exponen)
+        tags = []
+        try:
+            tags_result = backend.call_tool("GetTags", {"softwarePath": software_path})
+            tags = tags_result.get("tags", []) or tags_result.get("items", []) or []
+        except ToolError:
+            pass  # GetTags no disponible, continuar sin tags
 
         # Calcular snapshot del directorio del proyecto
         project_snapshot = self._snapshot_project_directory(project_path)
@@ -285,35 +289,34 @@ class OperationEngine:
         return candidates
 
     def get_block_identity(self, block_path: str) -> BlockIdentity:
-        """Lee la identidad de un bloque desde TIA (GetBlockSource + GetBlocks)."""
+        """Lee la identidad de un bloque desde TIA (GetBlocks).
+
+        Usa solo GetBlocks (que tiene name, programmingLanguage, isFailsafe,
+        isKnowHowProtected, isConsistent). No depende de GetBlockSource, que
+        puede no estar disponible en todos los perfiles del servidor MCP.
+        """
         if self._ctx is None:
             raise TiaCliError("No hay sesión de ingeniería activa. Llame a inspect_project primero.")
 
         blocks_result = self.backend.call_tool("GetBlocks", {"softwarePath": self._ctx.software_path})
-        blocks = blocks_result.get("blocks", []) or []
+        blocks = blocks_result.get("blocks", []) or blocks_result.get("items", []) or []
 
-        match = next((b for b in blocks if b.get("path") == block_path), None)
+        match = next((b for b in blocks if b.get("path") == block_path or b.get("name") == block_path.split("/")[-1]), None)
         if match is None:
             raise NotFoundError(
                 f"Bloque no encontrado: {block_path}",
                 hint="Obtenga la ruta real con 'tia block list' o 'tia block hierarchy'.",
-                details={"block_path": block_path, "available_blocks": [b.get("path") for b in blocks]},
+                details={"block_path": block_path, "available_blocks": [b.get("name") or b.get("path") for b in blocks]},
             )
-
-        # Leer fuente del bloque para verificar lenguaje y contenido
-        source_result = self.backend.call_tool("GetBlockSource", {
-            "softwarePath": self._ctx.software_path,
-            "blockPath": block_path,
-        })
 
         return BlockIdentity(
             name=str(match.get("name", "")),
             path=str(match.get("path", block_path)),
             programming_language=str(match.get("programmingLanguage", match.get("language", ""))),
             type_name=str(match.get("typeName", match.get("type", ""))),
-            is_failsafe=match.get("isFailsafe"),  # True, False o None (desconocido)
-            is_know_how_protected=match.get("isKnowHowProtected"),  # True, False o None
-            is_consistent=match.get("isConsistent"),  # True, False o None
+            is_failsafe=match.get("isFailsafe"),
+            is_know_how_protected=match.get("isKnowHowProtected"),
+            is_consistent=match.get("isConsistent"),
         )
 
     def select_target_block(self, block_path: str) -> BlockIdentity:
@@ -363,23 +366,71 @@ class OperationEngine:
         return identity
 
     def read_block_source(self, block_path: str | None = None) -> str:
-        """Lee la fuente SCL de un bloque."""
+        """Lee la fuente SCL de un bloque.
+
+        Intenta GetBlockSource primero; si no está disponible en el servidor,
+        usa ExportAsDocuments a un archivo temporal y lo lee (formato .s7dcl,
+        SCL legible).
+        """
         if self._ctx is None:
             raise TiaCliError("No hay sesión de ingeniería activa.")
         path = block_path or self._ctx.target_block
         if not path:
             raise TiaCliError("No se especificó un bloque objetivo.")
-        result = self.backend.call_tool("GetBlockSource", {
-            "softwarePath": self._ctx.software_path,
-            "blockPath": path,
-        })
-        source = result.get("source", "")
-        if not source:
+
+        # Intento 1: GetBlockSource (disponible en algunos perfiles)
+        try:
+            result = self.backend.call_tool("GetBlockSource", {
+                "softwarePath": self._ctx.software_path,
+                "blockPath": path,
+            })
+            source = result.get("source", "")
+            if source:
+                return source
+        except ToolError:
+            pass  # GetBlockSource no disponible, probar ExportAsDocuments
+
+        # Intento 2: ExportAsDocuments a archivo temporal y leer el .s7dcl
+        import tempfile
+        import shutil
+        tmp_dir = Path(tempfile.mkdtemp(prefix="tia-read-"))
+        try:
+            # Intento 2a: ExportAsDocuments (SCL crudo en .s7dcl)
+            try:
+                export_result = self.backend.call_tool("ExportAsDocuments", {
+                    "softwarePath": self._ctx.software_path,
+                    "blockPath": path,
+                    "exportPath": str(tmp_dir),
+                })
+                s7dcl_files = list(tmp_dir.rglob("*.s7dcl"))
+                if s7dcl_files:
+                    source = s7dcl_files[0].read_text(encoding="utf-8")
+                    if source:
+                        return source
+            except ToolError:
+                pass  # ExportAsDocuments no disponible o falló (p.ej. OB con mixed languages)
+
+            # Intento 2b: ExportBlock como último recurso (devuelve XML SimaticML)
+            try:
+                export_result2 = self.backend.call_tool("ExportBlock", {
+                    "softwarePath": self._ctx.software_path,
+                    "blockPath": path,
+                    "exportPath": str(tmp_dir),
+                })
+                xml_files = list(tmp_dir.rglob("*.xml"))
+                if xml_files:
+                    source = xml_files[0].read_text(encoding="utf-8")
+                    if source:
+                        return source
+            except ToolError:
+                pass
+
             raise TiaCliError(
-                f"El bloque '{path}' no tiene fuente SCL legible.",
+                f"El bloque '{path}' no tiene fuente legible (GetBlockSource, ExportAsDocuments y ExportBlock fallaron).",
                 details={"block_path": path},
             )
-        return source
+        finally:
+            shutil.rmtree(tmp_dir, ignore_errors=True)
 
     # ------------------------------------------------------------------
     # Paso 2: Propuesta de modificación
@@ -403,22 +454,28 @@ class OperationEngine:
         if block_path != self._ctx.target_block:
             self.select_target_block(block_path)
 
-        source = self.read_block_source(block_path)
+        # Si find_text está vacío, replace_text es el SCL completo del bloque
+        # (modo reemplazo de bloque completo). No se necesita leer la fuente
+        # actual del bloque.
+        if not find_text:
+            source = replace_text
+        else:
+            source = self.read_block_source(block_path)
 
-        # Verificar que find_text aparezca exactamente una vez
-        occurrences = source.count(find_text)
-        if occurrences != 1:
-            raise TiaCliError(
-                f"El texto a buscar aparece {occurrences} veces en '{block_path}'. "
-                "Debe aparecer exactamente una vez.",
-                details={"block_path": block_path, "find_text": find_text, "occurrences": occurrences},
-            )
+            # Verificar que find_text aparezca exactamente una vez
+            occurrences = source.count(find_text)
+            if occurrences != 1:
+                raise TiaCliError(
+                    f"El texto a buscar aparece {occurrences} veces en '{block_path}'. "
+                    "Debe aparecer exactamente una vez.",
+                    details={"block_path": block_path, "find_text": find_text, "occurrences": occurrences},
+                )
 
-        if find_text == replace_text:
-            raise TiaCliError(
-                "El texto de reemplazo es idéntico al original. No hay cambio que aplicar.",
-                details={"block_path": block_path, "find_text": find_text},
-            )
+            if find_text == replace_text:
+                raise TiaCliError(
+                    "El texto de reemplazo es idéntico al original. No hay cambio que aplicar.",
+                    details={"block_path": block_path, "find_text": find_text},
+                )
 
         # Crear propuesta
         proposal = EngineeringProposal(
@@ -486,9 +543,16 @@ class OperationEngine:
                 },
             )
 
-        # Leer fuente actual para verificar que coincide con el expected_before_hash
-        current_source = self.read_block_block_source(proposal.target_block)
-        current_hash = sha256_text(current_source)
+        # Leer fuente actual para verificar que coincide con el expected_before_hash.
+        # Si find_text está vacío, replace_text es el SCL completo del bloque y no
+        # se necesita lectura previa ni verificación de hash.
+        full_scl_mode = all(not change.find_text for change in proposal.changes)
+        if full_scl_mode:
+            current_source = proposal.changes[0].replace_text
+            current_hash = sha256_text(current_source)
+        else:
+            current_source = self.read_block_block_source(proposal.target_block)
+            current_hash = sha256_text(current_source)
         for change in proposal.changes:
             if change.expected_before_hash and change.expected_before_hash != current_hash:
                 raise TiaCliError(
@@ -510,28 +574,30 @@ class OperationEngine:
         self._call_gated("GoOffline", {"softwarePath": self._ctx.software_path}, level="write")
 
         # 3. ImportPlcExternalSource
-        # replace_text es una sustitución textual, no un bloque SCL completo.
-        # Se lee la fuente actual del bloque, se hace el reemplazo sobre el
-        # contenido completo y seステージa ese archivo para la importación.
+        # Si find_text está vacío, replace_text es el SCL completo del bloque.
+        # Si no, se construye el SCL completo reemplazando find_text por replace_text.
         import_staged: list[tuple[Path, str]] = []
         try:
             for change in proposal.changes:
-                # Construir el SCL completo: reemplazar find_text por replace_text
-                # en la fuente leída del bloque.
-                if change.find_text not in current_source:
-                    raise TiaCliError(
-                        f"El fragmento objetivo no se encontró en la fuente actual de "
-                        f"'{change.block_path}'.",
-                        details={"block_path": change.block_path,
-                                 "find_text": change.find_text},
-                    )
-                complete_source = current_source.replace(change.find_text, change.replace_text, 1)
+                if full_scl_mode:
+                    complete_source = change.replace_text
+                else:
+                    if change.find_text not in current_source:
+                        raise TiaCliError(
+                            f"El fragmento objetivo no se encontró en la fuente actual de "
+                            f"'{change.block_path}'.",
+                            details={"block_path": change.block_path,
+                                     "find_text": change.find_text},
+                        )
+                    complete_source = current_source.replace(change.find_text, change.replace_text, 1)
 
                 # Nombre de archivo determinista: UUID + timestamp + índice del cambio.
                 run_id = str(uuid.uuid4())[:8]
                 stamp = time.strftime("%Y%m%d-%H%M%S")
                 staged = Path(tempfile.gettempdir()) / f"tia-scl-{stamp}-{run_id}-{change.block_path.replace('/', '_').replace(' ', '_')}.scl"
                 staged.write_text(complete_source, encoding="utf-8")
+                # El externalSourceName es el stem del archivo temporal (lo que
+                # el servidor registra al importar). Siempre usamos staged.stem.
                 source_name = staged.stem
                 import_staged.append((staged, source_name, change.block_path))
                 import_args = {
@@ -601,13 +667,24 @@ class OperationEngine:
                 )
 
             # 9b. Extraer el valor clave del parámetro modificado (texto después de ":=").
+            # En modo full SCL (find_text vacío), replace_text es el bloque completo.
+            # Buscar el último par parámetro:=valor (más probable que sea el cambiado).
+            import re
             def _param_value(text: str) -> str:
-                if ":=" in text:
-                    return text.split(":=", 1)[-1].strip().strip('"').strip("'")
-                return text.strip().strip('"').strip("'")
+                if not text:
+                    return ""
+                matches = re.findall(r'(\w+)\s*:=\s*([^,\n\r;)]+)', text)
+                if matches:
+                    val = matches[-1][1]
+                else:
+                    after = text.split(":=", 1)[-1] if ":=" in text else text
+                    for sep in (",", ";", "\n", "\r", ")"):
+                        after = after.split(sep, 1)[0]
+                    val = after
+                return val.strip().strip('"').strip("'")
 
             new_value = _param_value(change.replace_text)
-            old_value = _param_value(change.find_text)
+            old_value = _param_value(change.find_text) if change.find_text else ""
 
             # 9c. Verificación positiva: el valor nuevo debe estar presente en el bloque
             # tras la reapertura. El reopened_source es XML exportado, así que buscamos

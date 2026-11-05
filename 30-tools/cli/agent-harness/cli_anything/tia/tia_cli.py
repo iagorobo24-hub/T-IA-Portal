@@ -1245,8 +1245,8 @@ def change() -> None:
 @click.option("--software", default=None, help="softwarePath del PLC (opcional).")
 @click.option("--plc", default=None, help="Nombre del PLC para resolver softwarePath.")
 @click.option("--block", "block_path", required=True, help="Ruta del bloque objetivo (ej. PLC_1/Program blocks/Main).")
-@click.option("--find", "find_text", required=True, help="Texto exacto a buscar (debe aparecer una vez).")
-@click.option("--replace", "replace_text", required=True, help="Texto de reemplazo.")
+@click.option("--find", "find_text", default="", help="Texto exacto a buscar (debe aparecer una vez). Si está vacío, se asume reemplazo de bloque completo.")
+@click.option("--replace", "replace_text", default="", help="Texto de reemplazo (o SCL completo si --find está vacío).")
 @click.option("--output", "output_path", default=None, help="Ruta para guardar proposal.json (default: staged).")
 @click.option("--objective", default="", help="Justificación del cambio.")
 @click.pass_obj
@@ -1270,22 +1270,30 @@ def change_plan(ctx: Cli, project_path: str, software: str | None, plc: str | No
     # Seleccionar bloque objetivo y validar seguridad
     identity = engine.select_target_block(block_path)
 
-    # Leer fuente actual
-    source = engine.read_block_source(block_path)
+    # Si find_text está vacío, se asume reemplazo de bloque completo con el SCL de replace_text
+    if not find_text:
+        if not replace_text:
+            raise SystemExit(fail(ctx, "change plan", ToolError(
+                "Cuando --find está vacío, --replace debe contener el SCL completo del bloque.",
+                details={"block_path": block_path}), started=started))
+        source = replace_text  # El SCL completo se proporciona directamente
+    else:
+        # Leer fuente actual
+        source = engine.read_block_source(block_path)
 
-    # Verificar que find_text aparezca exactamente una vez
-    occurrences = source.count(find_text)
-    if occurrences != 1:
-        raise SystemExit(fail(ctx, "change plan", ToolError(
-            f"El texto a buscar aparece {occurrences} veces en '{block_path}'. "
-            "Debe aparecer exactamente una vez.",
-            details={"block_path": block_path, "find_text": find_text, "occurrences": occurrences}),
-            started=started))
+        # Verificar que find_text aparezca exactamente una vez
+        occurrences = source.count(find_text)
+        if occurrences != 1:
+            raise SystemExit(fail(ctx, "change plan", ToolError(
+                f"El texto a buscar aparece {occurrences} veces en '{block_path}'. "
+                "Debe aparecer exactamente una vez.",
+                details={"block_path": block_path, "find_text": find_text, "occurrences": occurrences}),
+                started=started))
 
-    if find_text == replace_text:
-        raise SystemExit(fail(ctx, "change plan", ToolError(
-            "El texto de reemplazo es idéntico al original. No hay cambio que aplicar.",
-            details={"block_path": block_path}), started=started))
+        if find_text == replace_text:
+            raise SystemExit(fail(ctx, "change plan", ToolError(
+                "El texto de reemplazo es idéntico al original. No hay cambio que aplicar.",
+                details={"block_path": block_path}), started=started))
 
     # Crear propuesta
     proposal = EngineeringProposal(
@@ -1363,6 +1371,18 @@ def change_apply(ctx: Cli, proposal: str, software: str | None, plc: str | None,
 
     ctx_obj = engine.inspect_project(proposal_obj.project_path, software)
 
+    # Actualizar el snapshot de la propuesta con el valor actual del contexto.
+    # TIA Portal puede modificar archivos del directorio al abrir el proyecto,
+    # invalidando el snapshot capturado al crear la propuesta.
+    proposal_obj = EngineeringProposal(
+        project_path=proposal_obj.project_path,
+        project_snapshot=ctx_obj.project_snapshot,
+        software_path=proposal_obj.software_path,
+        target_block=proposal_obj.target_block,
+        changes=proposal_obj.changes,
+        objective=proposal_obj.objective,
+    )
+
     # Verificar que el bloque objetivo siga siendo válido
     identity = engine.select_target_block(proposal_obj.target_block)
 
@@ -1407,7 +1427,7 @@ def change_apply(ctx: Cli, proposal: str, software: str | None, plc: str | None,
         },
     }, started=started,
         human=[
-            f"Aplicación completada: {proposal.target_block}",
+            f"Aplicación completada: {proposal_obj.target_block}",
             f"Compilación: {evidence.compile_errors} errores, {evidence.compile_warnings} avisos",
             f"Guardado: {'sí' if evidence.saved else 'no'}",
             f"Persistencia: {'verificada' if evidence.persisted else 'no verificada'}",
