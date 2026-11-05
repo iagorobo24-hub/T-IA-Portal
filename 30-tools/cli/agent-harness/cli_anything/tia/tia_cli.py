@@ -330,6 +330,15 @@ def cli(ctx: click.Context, json_mode: bool, transport: str, server: str, server
         project=project,
     )
     _CURRENT.update(command="", started=0.0, ctx=None)
+    # Si no hay subcomando se entra en REPL. Antes, validar que el servidor
+    # existe (cuando el transporte lo requiera) para no arrancar un REPL
+    # inutilizable con exit code silencioso 0.
+    if ctx.invoked_subcommand is None and transport in ("stdio", "auto"):
+        try:
+            resolve_server(server if not server_cmd else server)
+        except TransportError:
+            if transport == "stdio" or not daemon_mod.status().get("running"):
+                raise
     if ctx.invoked_subcommand is None:
         ctx.invoke(repl)
 
@@ -631,6 +640,7 @@ def call_tool(ctx: Cli, tool: str, args_json: str, apply: bool) -> None:
                   project=ctx.project)
     result = ctx.backend().call_tool(tool, arguments)
     session.record(f"call {tool}", status="ok", project=ctx.project)
+    mutating = level != "read"
     emit(ctx, "call", {"tool": tool, "arguments": arguments, "mutating": mutating, "result": result},
          started=started, human=[json.dumps(result, ensure_ascii=False, indent=2)])
 
