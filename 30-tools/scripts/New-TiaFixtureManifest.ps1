@@ -31,14 +31,32 @@ if (-not $backupFull.StartsWith($rootPrefix, [StringComparison]::OrdinalIgnoreCa
 if ($sourceFull.StartsWith($rootPrefix, [StringComparison]::OrdinalIgnoreCase)) { throw 'The source project must remain outside FixtureRoot.' }
 if ($projectFull -eq $backupFull -or $projectFull -eq $sourceFull) { throw 'Fixture, backup, and source project paths must be distinct.' }
 
+function Get-FileSha256([string]$Path) {
+    # Get-FileHash no está disponible en Windows PowerShell 5.1 de este host; usar .NET SHA256
+    # directamente (mismo algoritmo, mismo valor hexadecimal, funciona en PS 5.1 y 7).
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $stream = [System.IO.File]::OpenRead($Path)
+        $bytes = $sha.ComputeHash($stream)
+        $stream.Close()
+    } finally {
+        $sha.Dispose()
+    }
+    return [BitConverter]::ToString($bytes).Replace("-", "").ToLowerInvariant()
+}
+
 function Get-DirectoryFingerprint([string]$Directory) {
     $directoryFull = [IO.Path]::GetFullPath($Directory).TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar)
-    $lines = @(Get-ChildItem -LiteralPath $directoryFull -File -Recurse -Force | Sort-Object { $_.FullName.Substring($directoryFull.Length) } | ForEach-Object {
+    # Orden ordinal, nunca cultural: .NET Framework (NLS) y PowerShell 7 (ICU) clasifican
+    # distinto nombres como '_4d.cfs' o 'B.txt', y el manifiesto debe validar igual en ambos.
+    $entries = @(Get-ChildItem -LiteralPath $directoryFull -File -Recurse -Force | ForEach-Object {
         $relative = $_.FullName.Substring($directoryFull.Length).TrimStart([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar)
-        $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+        $hash = Get-FileSha256 $_.FullName
         "$relative`t$hash"
     })
-    $bytes = [Text.Encoding]::UTF8.GetBytes(($lines -join "`n"))
+    $sorted = [string[]]$entries
+    [Array]::Sort($sorted, [StringComparer]::Ordinal)
+    $bytes = [Text.Encoding]::UTF8.GetBytes(($sorted -join "`n"))
     $sha = [Security.Cryptography.SHA256]::Create()
     try { return [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-', '').ToLowerInvariant() }
     finally { $sha.Dispose() }
