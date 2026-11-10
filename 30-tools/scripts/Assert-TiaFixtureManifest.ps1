@@ -43,14 +43,32 @@ if ([string]::Equals($projectDirectory, $backupDirectory, [StringComparison]::Or
     throw 'Fixture project and backup must be stored in separate directories.'
 }
 
+function Get-FileSha256([string]$Path) {
+    # Get-FileHash no está disponible en Windows PowerShell 5.1 de este host; usar .NET SHA256
+    # directamente (mismo algoritmo, mismo valor hexadecimal, funciona en PS 5.1 y 7).
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $stream = [System.IO.File]::OpenRead($Path)
+        $bytes = $sha.ComputeHash($stream)
+        $stream.Close()
+    } finally {
+        $sha.Dispose()
+    }
+    return [BitConverter]::ToString($bytes).Replace("-", "").ToLowerInvariant()
+}
+
 function Get-TiaDirectoryFingerprint([string]$Directory) {
     $directoryFull = [IO.Path]::GetFullPath($Directory).TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar)
-    $lines = @(Get-ChildItem -LiteralPath $directoryFull -File -Recurse -Force | Sort-Object { $_.FullName.Substring($directoryFull.Length) } | ForEach-Object {
+    # Orden ordinal, nunca cultural: .NET Framework (NLS) y PowerShell 7 (ICU) clasifican
+    # distinto nombres como '_4d.cfs' o 'B.txt', y el manifiesto debe validar igual en ambos.
+    $entries = @(Get-ChildItem -LiteralPath $directoryFull -File -Recurse -Force | ForEach-Object {
         $relative = $_.FullName.Substring($directoryFull.Length).TrimStart([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar)
-        $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+        $hash = Get-FileSha256 $_.FullName
         "$relative`t$hash"
     })
-    $bytes = [Text.Encoding]::UTF8.GetBytes(($lines -join "`n"))
+    $sorted = [string[]]$entries
+    [Array]::Sort($sorted, [StringComparer]::Ordinal)
+    $bytes = [Text.Encoding]::UTF8.GetBytes(($sorted -join "`n"))
     $sha = [Security.Cryptography.SHA256]::Create()
     try { return [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-', '').ToLowerInvariant() }
     finally { $sha.Dispose() }
@@ -64,11 +82,9 @@ if ($projectSnapshot -ne $expectedSnapshot.ToLowerInvariant()) {
     throw 'Fixture project directory snapshot does not match the manifest.'
 }
 $expectedBackupSnapshot = [string]$manifest.backupSnapshotSha256
-if (-not [string]::IsNullOrWhiteSpace($expectedBackupSnapshot)) {
-    if ($expectedBackupSnapshot -notmatch '^[a-fA-F0-9]{64}$') { throw 'Fixture manifest backupSnapshotSha256 is malformed.' }
-    if ($backupSnapshot -ne $expectedBackupSnapshot.ToLowerInvariant()) {
-        throw 'Fixture backup directory snapshot does not match the manifest.'
-    }
+if ($expectedBackupSnapshot -notmatch '^[a-fA-F0-9]{64}$') { throw 'Fixture manifest backupSnapshotSha256 is missing or malformed.' }
+if ($backupSnapshot -ne $expectedBackupSnapshot.ToLowerInvariant()) {
+    throw 'Fixture backup directory snapshot does not match the manifest.'
 }
 
 [pscustomobject]@{
