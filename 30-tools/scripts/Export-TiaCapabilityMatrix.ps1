@@ -273,7 +273,7 @@ if ($outDirectory -and -not (Test-Path $outDirectory)) {
 }
 
 $lines = [System.Collections.Generic.List[string]]::new()
-$lines.Add('# Matriz live de capacidades MCP de TIA-Claude')
+$lines.Add('# Matriz live de capacidades MCP de T-IA-Portal')
 $lines.Add('')
 $lines.Add('**Generada:** 2026-09-22 a partir de cuatro capturas `tools/list` live del 2026-09-21.')
 $lines.Add('**Estado de la matriz:** inventario actual de schemas. Una fila `Esquema` demuestra presencia y firma en `tools/list`; no demuestra que la llamada funcione en un proyecto ni autoriza su uso.')

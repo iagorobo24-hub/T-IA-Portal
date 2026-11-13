@@ -10,7 +10,7 @@
 
 | Ámbito | Repo | Visibilidad | Contenido |
 |---|---|---|---|
-| **Workspace** | `TIA-Claude` | **público** | `00-meta/`, `10-kb/`, `20-standards/`, `30-tools/`, `50-examples/`, `60-library/`, `AGENTS.md` |
+| **Workspace** | `T-IA-Portal` | **público** | `00-meta/`, `10-kb/`, `20-standards/`, `30-tools/`, `50-examples/`, `60-library/`, `AGENTS.md` |
 | **Proyectos** | uno por cliente, o uno común | **privado** | `40-projects/<cliente>-<maquina>/` |
 
 `40-projects/` queda **fuera** del repo público. En el `.gitignore` del workspace, no como una

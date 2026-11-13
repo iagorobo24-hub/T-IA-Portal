@@ -1,4 +1,4 @@
-# Evaluación mínima de conocimiento TIA-Claude
+# Evaluación mínima de conocimiento T-IA-Portal
 
 El agente debe poder responder estas preguntas consultando la base de conocimiento, no
 confiando solo en memoria general. Cada respuesta debe citar el fichero que aplica.
