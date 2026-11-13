@@ -1,6 +1,6 @@
 <##
 .SYNOPSIS
-    Punto de entrada para workflows semanticos seguros de TIA-Claude.
+    Punto de entrada para workflows semanticos seguros de T-IA-Portal.
 
 .DESCRIPTION
     Coordina operaciones sobre snapshots sin mezclar analisis, propuesta y aplicacion.
@@ -38,7 +38,7 @@ $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
 
 if ($Help) {
     Write-Output @'
-Invoke-TiaWorkflow.ps1: workflows semanticos de TIA-Claude.
+Invoke-TiaWorkflow.ps1: workflows semanticos de T-IA-Portal.
   analyze: inventory MCP readOnly + fuentes -> analysis.json/md
   propose: analysis + reemplazo SCL -> proposal.json/copia/diff
   apply: proposal.json + .ap20 -> preview o aplicacion con gates completos

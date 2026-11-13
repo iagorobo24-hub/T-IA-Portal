@@ -1,4 +1,4 @@
-# Arquitectura propuesta de `C:\Users\jose.mellid\TIA-Claude`
+# Arquitectura propuesta de `C:\Users\jose.mellid\T-IA-Portal`
 
 > Propuesta en ejecución. El estado comprobado de la instalación se mantiene en
 > `decisiones/ADR-010-estado-real-2026-09-15.md`.
@@ -23,7 +23,7 @@ Corolario: si mañana aparece un harness nuevo, escribes un adaptador de 20 lín
 ## Estructura de carpetas
 
 ```
-C:\Users\jose.mellid\TIA-Claude\
+C:\Users\jose.mellid\T-IA-Portal\
 │
 ├── README.md                 ← qué es esto, estado actual, por dónde empezar
 ├── AGENTS.md                 ← ★ contrato del agente (fuente de verdad)
@@ -198,7 +198,7 @@ verdad ni en un requisito para Codex, OpenCode, Antigravity o Cursor.
 **Decisión cerrada en ADR-005:** el workspace es público; los proyectos de cliente viven en
 repositorios privados o carpetas privadas separadas.
 
-- **Un repo** para el workspace (`TIA-Claude`), con `40-projects/*/tia/` ignorado y
+- **Un repo** para el workspace (`T-IA-Portal`), con `40-projects/*/tia/` ignorado y
   `40-projects/*/src/` versionado.
 - `_ref/`, `70-runs/`, `90-tmp/`, `30-tools/bin/` ignorados.
 - Los proyectos de cliente que no deban salir de aquí: `40-projects/.gitignore` local por
