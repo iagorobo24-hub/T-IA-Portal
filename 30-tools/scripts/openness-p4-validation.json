@@ -1,0 +1,370 @@
+﻿{
+    "schemaVersion":  1,
+    "phase":  "P4",
+    "generatedAtUtc":  "2026-11-13T07:34:34.3582694Z",
+    "verdict":  "PASS",
+    "verdictDetail":  "Dos conexiones MCP independientes con tia-inspect (mismo ejecutable, misma identidad) conectaron a TIA Portal V20 sin ninguna solicitud de autorizacion de Siemens, y con lectura real de contenido de proyecto. tia-create se valido con el mismo criterio.",
+    "environment":  {
+                        "tiaPortalVersion":  "20.0.0.0",
+                        "tiaPortalPath":  "C:\\Program Files\\Siemens\\Automation\\Portal V20",
+                        "registryPath":  "HKLM:\\SOFTWARE\\Siemens\\Automation\\Openness\\20.0\\Whitelist",
+                        "whitelistGroupsBefore":  10,
+                        "whitelistSubEntriesBefore":  41,
+                        "whitelistGroupsAfter":  10,
+                        "whitelistSubEntriesAfter":  41,
+                        "whitelistUnchanged":  true,
+                        "tiaPortalInstancesBefore":  0,
+                        "tiaPortalInstancesAfter":  0,
+                        "residualMcpServers":  0
+                    },
+    "executablesUsed":  [
+                            {
+                                "path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
+                                "hash":  "0briN026KrqEIdicJUarAC34uLqQXKBzKzk8MLrkyKs=",
+                                "status":  "VALID",
+                                "entry":  "Entry"
+                            },
+                            {
+                                "path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-create\\bin\\v20\\TiaMcpServer.exe",
+                                "hash":  "UVsRPVI63fDRvAT4vJdfY0ht96ArxoD9e+JSq3zt85k=",
+                                "status":  "VALID",
+                                "entry":  "Entry (12)"
+                            }
+                        ],
+    "sessions":  [
+                     {
+                         "sessionId":  "p4.2-session1-tia-inspect",
+                         "mcpTool":  "tia-inspect",
+                         "mode":  "instancia GUI",
+                         "calls":  "Connect,GetState,GetProject,Disconnect",
+                         "startedAtUtc":  "2026-11-13T07:12:58.1054971Z",
+                         "durationSeconds":  3,
+                         "executable":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
+                         "hashBase64":  "0briN026KrqEIdicJUarAC34uLqQXKBzKzk8MLrkyKs=",
+                         "lastWriteTimeUtc":  "2026-09-28T09:58:32.3156110Z",
+                         "whitelistStatusBefore":  "VALID",
+                         "matchedEntry":  "Entry",
+                         "tiaPidsBefore":  [
+                                               15572
+                                           ],
+                         "tiaPidsAfter":  [
+                                              15572
+                                          ],
+                         "distinctWindowsObserved":  11,
+                         "visibleWindowTitles":  [
+                                                     "Siemens"
+                                                 ],
+                         "authorizationDialogSuspects":  [
+
+                                                         ],
+                         "authorizationDialogShown":  false,
+                         "toolResults":  [
+                                             {
+                                                 "tool":  "Connect",
+                                                 "isError":  false,
+                                                 "isConnected":  null,
+                                                 "project":  null,
+                                                 "textHead":  "{\"message\":\"Connected to TIA-Portal\",\"meta\":{\"timestamp\":\"2026-11-13T08:13:01.1865814+01:00\",\"success\":true}}"
+                                             },
+                                             {
+                                                 "tool":  "GetState",
+                                                 "isError":  false,
+                                                 "isConnected":  "true",
+                                                 "project":  "-",
+                                                 "textHead":  "{\"isConnected\":true,\"project\":\"-\",\"session\":\"-\",\"allowWrite\":false,\"message\":\"TIA-Portal MCP server state retrieved\",\"meta\":{\"timestamp\":\"2026-11-13T08:13:01.3665265+01:00\",\"success\":true}}"
+                                             },
+                                             {
+                                                 "tool":  "GetProject",
+                                                 "isError":  false,
+                                                 "isConnected":  null,
+                                                 "project":  null,
+                                                 "textHead":  "{\"items\":[],\"message\":\"Open projects and sessions retrieved\",\"meta\":{\"timestamp\":\"2026-11-13T08:13:01.4171426+01:00\",\"success\":true}}"
+                                             },
+                                             {
+                                                 "tool":  "Disconnect",
+                                                 "isError":  false,
+                                                 "isConnected":  null,
+                                                 "project":  null,
+                                                 "textHead":  "{\"message\":\"Disconnected from TIA-Portal\",\"meta\":{\"timestamp\":\"2026-11-13T08:13:01.4805335+01:00\",\"success\":true}}"
+                                             }
+                                         ]
+                     },
+                     {
+                         "sessionId":  "p4.3-sessionB-tia-inspect",
+                         "mcpTool":  "tia-inspect",
+                         "mode":  "instancia GUI",
+                         "calls":  "Connect,GetState,GetProject,Disconnect",
+                         "startedAtUtc":  "2026-11-13T07:19:21.8584391Z",
+                         "durationSeconds":  2,
+                         "executable":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
+                         "hashBase64":  "0briN026KrqEIdicJUarAC34uLqQXKBzKzk8MLrkyKs=",
+                         "lastWriteTimeUtc":  "2026-09-28T09:58:32.3156110Z",
+                         "whitelistStatusBefore":  "VALID",
+                         "matchedEntry":  "Entry",
+                         "tiaPidsBefore":  [
+                                               15572
+                                           ],
+                         "tiaPidsAfter":  [
+                                              15572
+                                          ],
+                         "distinctWindowsObserved":  11,
+                         "visibleWindowTitles":  [
+                                                     "Siemens"
+                                                 ],
+                         "authorizationDialogSuspects":  [
+
+                                                         ],
+                         "authorizationDialogShown":  false,
+                         "toolResults":  [
+                                             {
+                                                 "tool":  "Connect",
+                                                 "isError":  false,
+                                                 "isConnected":  null,
+                                                 "project":  null,
+                                                 "textHead":  "{\"message\":\"Connected to TIA-Portal\",\"meta\":{\"timestamp\":\"2026-11-13T08:19:23.6906198+01:00\",\"success\":true}}"
+                                             },
+                                             {
+                                                 "tool":  "GetState",
+                                                 "isError":  false,
+                                                 "isConnected":  "true",
+                                                 "project":  "-",
+                                                 "textHead":  "{\"isConnected\":true,\"project\":\"-\",\"session\":\"-\",\"allowWrite\":false,\"message\":\"TIA-Portal MCP server state retrieved\",\"meta\":{\"timestamp\":\"2026-11-13T08:19:23.7881163+01:00\",\"success\":true}}"
+                                             },
+                                             {
+                                                 "tool":  "GetProject",
+                                                 "isError":  false,
+                                                 "isConnected":  null,
+                                                 "project":  null,
+                                                 "textHead":  "{\"items\":[],\"message\":\"Open projects and sessions retrieved\",\"meta\":{\"timestamp\":\"2026-11-13T08:19:23.8127928+01:00\",\"success\":true}}"
+                                             },
+                                             {
+                                                 "tool":  "Disconnect",
+                                                 "isError":  false,
+                                                 "isConnected":  null,
+                                                 "project":  null,
+                                                 "textHead":  "{\"message\":\"Disconnected from TIA-Portal\",\"meta\":{\"timestamp\":\"2026-11-13T08:19:23.8454011+01:00\",\"success\":true}}"
+                                             }
+                                         ]
+                     },
+                     {
+                         "sessionId":  "p4.5-sessionC-tia-inspect-isolated",
+                         "mcpTool":  "tia-inspect",
+                         "mode":  "instancia aislada + fixture",
+                         "calls":  "Connect,OpenProject,GetProjectTree,GetState,Disconnect",
+                         "startedAtUtc":  "2026-11-13T07:21:39.9825081Z",
+                         "durationSeconds":  48,
+                         "executable":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
+                         "hashBase64":  "0briN026KrqEIdicJUarAC34uLqQXKBzKzk8MLrkyKs=",
+                         "lastWriteTimeUtc":  "2026-09-28T09:58:32.3156110Z",
+                         "whitelistStatusBefore":  "VALID",
+                         "matchedEntry":  "Entry",
+                         "tiaPidsBefore":  [
+                                               15572
+                                           ],
+                         "tiaPidsAfter":  [
+                                              15572
+                                          ],
+                         "distinctWindowsObserved":  11,
+                         "visibleWindowTitles":  [
+                                                     "Siemens"
+                                                 ],
+                         "authorizationDialogSuspects":  [
+
+                                                         ],
+                         "authorizationDialogShown":  false,
+                         "toolResults":  [
+                                             {
+                                                 "tool":  "Connect",
+                                                 "isError":  false,
+                                                 "isConnected":  null,
+                                                 "project":  null,
+                                                 "textHead":  "{\"message\":\"Connected to TIA-Portal\",\"meta\":{\"timestamp\":\"2026-11-13T08:21:52.9928154+01:00\",\"success\":true}}"
+                                             },
+                                             {
+                                                 "tool":  "OpenProject",
+                                                 "isError":  false,
+                                                 "isConnected":  null,
+                                                 "project":  null,
+                                                 "textHead":  "{\"message\":\"Project \\u0027C:\\\\Users\\\\jose.mellid\\\\AppData\\\\Local\\\\Temp\\\\opencode\\\\p4-fixture\\\\project\\\\proj\\\\IOT2050_S7_CompleteProject_V20.ap20\\u0027 opened\",\"meta\":{\"timestamp\":\"2026-11-13T08:22:17.9777734+01:00\",\"success\":true}}"
+                                             },
+                                             {
+                                                 "tool":  "GetProjectTree",
+                                                 "isError":  false,
+                                                 "isConnected":  null,
+                                                 "project":  null,
+                                                 "textHead":  "{\"tree\":\"\\u0060\\u0060\\u0060\\nIOT2050_S7_CompleteProject_V20\\r\\n\\u251C\\u2500\\u2500 Devices [Collection]\\r\\n\\u2502   \\u2514\\u2500\\u2500 ET 200SP station_1 [Device: System:Device.ET200SP]\\r\\n\\u2502       \\u251C\\u2500\\u2500 Rack_0 [DeviceItem]\\..."
+                                             },
+                                             {
+                                                 "tool":  "GetState",
+                                                 "isError":  false,
+                                                 "isConnected":  "true",
+                                                 "project":  "IOT2050_S7_CompleteProject_V20",
+                                                 "textHead":  "{\"isConnected\":true,\"project\":\"IOT2050_S7_CompleteProject_V20\",\"session\":\"-\",\"allowWrite\":false,\"message\":\"TIA-Portal MCP server state retrieved\",\"meta\":{\"timestamp\":\"2026-11-13T08:22:24.8514775+01:00\",\"success\":true}}"
+                                             },
+                                             {
+                                                 "tool":  "Disconnect",
+                                                 "isError":  false,
+                                                 "isConnected":  null,
+                                                 "project":  null,
+                                                 "textHead":  "{\"message\":\"Disconnected from TIA-Portal\",\"meta\":{\"timestamp\":\"2026-11-13T08:22:24.9585841+01:00\",\"success\":true}}"
+                                             }
+                                         ]
+                     },
+                     {
+                         "sessionId":  "p4.5-sessionD-tia-create",
+                         "mcpTool":  "tia-create",
+                         "mode":  "instancia GUI",
+                         "calls":  "Connect,GetState,GetProject,Disconnect",
+                         "startedAtUtc":  "2026-11-13T07:24:52.8315213Z",
+                         "durationSeconds":  3,
+                         "executable":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-create\\bin\\v20\\TiaMcpServer.exe",
+                         "hashBase64":  "UVsRPVI63fDRvAT4vJdfY0ht96ArxoD9e+JSq3zt85k=",
+                         "lastWriteTimeUtc":  "2026-09-25T10:21:17.6772360Z",
+                         "whitelistStatusBefore":  "VALID",
+                         "matchedEntry":  "Entry (12)",
+                         "tiaPidsBefore":  [
+                                               15572
+                                           ],
+                         "tiaPidsAfter":  [
+                                              15572
+                                          ],
+                         "distinctWindowsObserved":  11,
+                         "visibleWindowTitles":  [
+                                                     "Siemens"
+                                                 ],
+                         "authorizationDialogSuspects":  [
+
+                                                         ],
+                         "authorizationDialogShown":  false,
+                         "toolResults":  [
+                                             {
+                                                 "tool":  "Connect",
+                                                 "isError":  false,
+                                                 "isConnected":  null,
+                                                 "project":  null,
+                                                 "textHead":  "{\"message\":\"Connected to TIA-Portal\",\"meta\":{\"timestamp\":\"2026-11-13T08:24:55.7087097+01:00\",\"success\":true}}"
+                                             },
+                                             {
+                                                 "tool":  "GetState",
+                                                 "isError":  false,
+                                                 "isConnected":  "true",
+                                                 "project":  "-",
+                                                 "textHead":  "{\"isConnected\":true,\"project\":\"-\",\"session\":\"-\",\"message\":\"TIA-Portal MCP server state retrieved\",\"meta\":{\"timestamp\":\"2026-11-13T08:24:55.7865064+01:00\",\"success\":true}}"
+                                             },
+                                             {
+                                                 "tool":  "GetProject",
+                                                 "isError":  false,
+                                                 "isConnected":  null,
+                                                 "project":  null,
+                                                 "textHead":  "{\"items\":[],\"message\":\"Open projects and sessions retrieved\",\"meta\":{\"timestamp\":\"2026-11-13T08:24:55.8181942+01:00\",\"success\":true}}"
+                                             },
+                                             {
+                                                 "tool":  "Disconnect",
+                                                 "isError":  false,
+                                                 "isConnected":  null,
+                                                 "project":  null,
+                                                 "textHead":  "{\"message\":\"Disconnected from TIA-Portal\",\"meta\":{\"timestamp\":\"2026-11-13T08:24:55.8450605+01:00\",\"success\":true}}"
+                                             }
+                                         ]
+                     },
+                     {
+                         "sessionId":  "p4.5-sessionE-tia-create-isolated",
+                         "mcpTool":  "tia-create",
+                         "mode":  "instancia aislada + fixture",
+                         "calls":  "Connect,OpenProject,GetProjectTree,GetState,Disconnect",
+                         "startedAtUtc":  "2026-11-13T07:26:40.3385670Z",
+                         "durationSeconds":  36,
+                         "executable":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-create\\bin\\v20\\TiaMcpServer.exe",
+                         "hashBase64":  "UVsRPVI63fDRvAT4vJdfY0ht96ArxoD9e+JSq3zt85k=",
+                         "lastWriteTimeUtc":  "2026-09-25T10:21:17.6772360Z",
+                         "whitelistStatusBefore":  "VALID",
+                         "matchedEntry":  "Entry (12)",
+                         "tiaPidsBefore":  [
+                                               15572
+                                           ],
+                         "tiaPidsAfter":  [
+                                              15572
+                                          ],
+                         "distinctWindowsObserved":  18,
+                         "visibleWindowTitles":  [
+                                                     "Siemens",
+                                                     "InvisibleProgressHelperForm",
+                                                     "C:\\Users\\jose.mellid\\AppData\\Local\\Temp\\opencode\\p4-fixture\\project\\proj\\IOT2050_S7_CompleteProject_V20"
+                                                 ],
+                         "authorizationDialogSuspects":  [
+
+                                                         ],
+                         "authorizationDialogShown":  false,
+                         "toolResults":  [
+                                             {
+                                                 "tool":  "Connect",
+                                                 "isError":  false,
+                                                 "isConnected":  null,
+                                                 "project":  null,
+                                                 "textHead":  "{\"message\":\"Connected to TIA-Portal\",\"meta\":{\"timestamp\":\"2026-11-13T08:26:43.3801901+01:00\",\"success\":true}}"
+                                             },
+                                             {
+                                                 "tool":  "OpenProject",
+                                                 "isError":  false,
+                                                 "isConnected":  null,
+                                                 "project":  null,
+                                                 "textHead":  "{\"message\":\"Project \\u0027C:\\\\Users\\\\jose.mellid\\\\AppData\\\\Local\\\\Temp\\\\opencode\\\\p4-fixture\\\\project\\\\proj\\\\IOT2050_S7_CompleteProject_V20.ap20\\u0027 opened\",\"meta\":{\"timestamp\":\"2026-11-13T08:27:07.0521043+01:00\",\"success\":true}}"
+                                             },
+                                             {
+                                                 "tool":  "GetProjectTree",
+                                                 "isError":  false,
+                                                 "isConnected":  null,
+                                                 "project":  null,
+                                                 "textHead":  "{\"tree\":\"\\u0060\\u0060\\u0060\\nIOT2050_S7_CompleteProject_V20\\r\\n\\u251C\\u2500\\u2500 Devices [Collection]\\r\\n\\u2502   \\u2514\\u2500\\u2500 ET 200SP station_1 [Device: System:Device.ET200SP]\\r\\n\\u2502       \\u251C\\u2500\\u2500 Rack_0 [DeviceItem]\\..."
+                                             },
+                                             {
+                                                 "tool":  "GetState",
+                                                 "isError":  false,
+                                                 "isConnected":  "true",
+                                                 "project":  "IOT2050_S7_CompleteProject_V20",
+                                                 "textHead":  "{\"isConnected\":true,\"project\":\"IOT2050_S7_CompleteProject_V20\",\"session\":\"-\",\"message\":\"TIA-Portal MCP server state retrieved\",\"meta\":{\"timestamp\":\"2026-11-13T08:27:16.36637+01:00\",\"success\":true}}"
+                                             },
+                                             {
+                                                 "tool":  "Disconnect",
+                                                 "isError":  false,
+                                                 "isConnected":  null,
+                                                 "project":  null,
+                                                 "textHead":  "{\"message\":\"Disconnected from TIA-Portal\",\"meta\":{\"timestamp\":\"2026-11-13T08:27:16.4650505+01:00\",\"success\":true}}"
+                                             }
+                                         ]
+                     }
+                 ],
+    "evidenceDirectory":  "C:\\Users\\jose.mellid\\AppData\\Local\\Temp\\opencode\\p4-evidence",
+    "evidenceFiles":  [
+                          "monitor-selftest.json",
+                          "p4-final-state.json",
+                          "p4-post-session1-audit.json",
+                          "p4-tia-close.json",
+                          "p4.1-tia-start.json",
+                          "p4.2-session1-tia-inspect-mcp.json",
+                          "p4.2-session1-tia-inspect-report.json",
+                          "p4.2-session1-tia-inspect-windows.json",
+                          "p4.3-session2-tia-inspect-mcp.json",
+                          "p4.3-session2-tia-inspect-report.json",
+                          "p4.3-session2-tia-inspect-windows.json",
+                          "p4.3-sessionB-tia-inspect-mcp.json",
+                          "p4.3-sessionB-tia-inspect-report.json",
+                          "p4.3-sessionB-tia-inspect-windows.json",
+                          "p4.5-sessionC-tia-inspect-isolated-mcp.json",
+                          "p4.5-sessionC-tia-inspect-isolated-report.json",
+                          "p4.5-sessionC-tia-inspect-isolated-windows.json",
+                          "p4.5-sessionD-tia-create-mcp.json",
+                          "p4.5-sessionD-tia-create-report.json",
+                          "p4.5-sessionD-tia-create-windows.json",
+                          "p4.5-sessionE-tia-create-isolated-mcp.json",
+                          "p4.5-sessionE-tia-create-isolated-report.json",
+                          "p4.5-sessionE-tia-create-isolated-windows.json",
+                          "p4.6-closeproject-mcp.json",
+                          "p4.6-closeproject-report.json",
+                          "p4.6-closeproject-windows.json"
+                      ],
+    "distinctions":  {
+                         "authorizationDialog":  "Ventana de autorizacion de Openness de Siemens. NO se observo en ninguna sesion.",
+                         "tiaSavePrompt":  "Ventana \"Project has been modified. (0100:000200)\" de TIA Portal al cerrar el fixture desechable. NO es un dialogo de autorizacion Openness."
+                     }
+}
