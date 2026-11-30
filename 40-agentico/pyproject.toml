@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tia-portal-agentico"
+version = "0.1.0"
+description = "Propuestas tipadas de TIA Portal, atestación humana y adaptador a las herramientas de 30-tools."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = []
+
+[project.optional-dependencies]
+# human_attestation no se declara aquí. Una URL git al repo privado
+# AutoCAD-Agentico rompe la instalación de este repo público.
+# Ver docs/ADR-020-capas-y-human-attestation.md
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+tia-portal-agentico = "tia_agentico.application.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/test_human_attestation_ssh.py" = ["E402"]

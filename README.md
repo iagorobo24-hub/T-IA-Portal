@@ -164,6 +164,7 @@ AGENTS.md          contrato del agente (fuente de verdad); CLAUDE.md solo apunta
 \
 40-projects/       el trabajo real: proyecto .ap20 + fuentes exportadas + ops
 30-tools/          servidores MCP (build + parches), scripts PowerShell, PLCSIM, pruebas
+40-agentico/       paquete Python tia_agentico: propuestas, atestación humana y adaptador a 30-tools
 50-examples/       ejemplos de terceros con ficha (ver licencias más abajo)
 60-library/        bloques SCL propios
 TIA-Claude_Portable/  paquete portátil: instalación, integridad y pruebas

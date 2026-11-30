@@ -1,0 +1,13 @@
+{
+  "schema": "tia-portal-agentico/proposal/v1",
+  "proposal_id": "prop-create-fb-motor-001",
+  "kind": "create_block",
+  "nonce": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "project_name": "DemoLine",
+  "software_path": "PLC_1",
+  "summary": "Crear el bloque FB_Motor en SCL, sin descargar a ningún PLC.",
+  "block_type": "FB",
+  "block_name": "FB_Motor",
+  "language": "SCL",
+  "group_path": "Motors"
+}
