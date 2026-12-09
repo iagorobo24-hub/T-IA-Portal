@@ -179,12 +179,16 @@ function Invoke-Sequence([array]$Calls, [string]$Name, [string]$ServerExecutable
 function Get-TiaDirectoryFingerprint([string]$Directory) {
     $directoryFull = [IO.Path]::GetFullPath($Directory).TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar)
     if (-not (Test-Path -LiteralPath $directoryFull -PathType Container)) { throw "Snapshot directory does not exist: $directoryFull" }
-    $lines = @(Get-ChildItem -LiteralPath $directoryFull -File -Recurse -Force | Sort-Object { $_.FullName.Substring($directoryFull.Length) } | ForEach-Object {
+    # Orden ordinal, nunca cultural: .NET Framework (NLS) y PowerShell 7 (ICU) clasifican
+    # distinto nombres como '_4d.cfs' o 'B.txt', y el manifiesto debe validar igual en ambos.
+    $entries = @(Get-ChildItem -LiteralPath $directoryFull -File -Recurse -Force | ForEach-Object {
         $relative = $_.FullName.Substring($directoryFull.Length).TrimStart([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar)
         $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
         "$relative`t$hash"
     })
-    $bytes = [Text.Encoding]::UTF8.GetBytes(($lines -join "`n"))
+    $sorted = [string[]]$entries
+    [Array]::Sort($sorted, [StringComparer]::Ordinal)
+    $bytes = [Text.Encoding]::UTF8.GetBytes(($sorted -join "`n"))
     $sha = [Security.Cryptography.SHA256]::Create()
     try { return [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-', '').ToLowerInvariant() }
     finally { $sha.Dispose() }

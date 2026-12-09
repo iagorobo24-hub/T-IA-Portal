@@ -49,7 +49,7 @@ Consecuencias aceptadas:
    falta comprar nada para verificar.
 4. **El lado PLC es independiente y sí se puede resolver** con lo instalado: S7-PLCSIM V20 viene con
    TIA V20 y con la propiedad *Support simulation during block compilation* activada. Ver
-   [R31](../10-kb/20-recetas/R31-simulacion-plcsim-unified.md).
+   [R31](../../10-kb/20-recetas/R31-simulacion-plcsim-unified.md).
 
 ## Alternativas descartadas
 

@@ -1,0 +1,24 @@
+{
+  "date": "2026-11-13",
+  "status": "HISTORY_FREE_CANDIDATE_TESTED_NOT_RELEASE_APPROVED",
+  "files": 394,
+  "sha256_manifest": "e8e5fde0d0108a23d6886ab80cb5fc502c955f78a6c6c166e9ae8a6b9ba95816",
+  "privacy_username_hits": 0,
+  "privacy_user_home_paths": 0,
+  "email_pattern_hits": 10,
+  "email_pattern_classification": "pytest parametrization false positives in unchanged C1 patches",
+  "potential_secret_assignment_pattern_hits": 0,
+  "docs_check": {
+    "documents": 171,
+    "internal_resolved": 982,
+    "external_unchecked": 142,
+    "local_evidence": 219,
+    "raw_errors": 0
+  },
+  "tests": "15/15 PASS",
+  "git_history_included": false,
+  "git_remote_unmodified": true,
+  "third_party_external_examples_included": false,
+  "release_approved": false,
+  "location": "PRIVATE_TEMP_ONLY"
+}

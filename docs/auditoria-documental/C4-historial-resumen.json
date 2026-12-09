@@ -1,0 +1,13 @@
+{
+  "scope": "Current six local refs from git rev-list --objects --all, not reflog-only/dangling",
+  "named_objects": 2163,
+  "blobs_total": 1122,
+  "text_blobs_scanned": 1041,
+  "text_bytes_scanned": 13544998,
+  "matched_blobs": 60,
+  "windows_personal_path_occurrences": 101,
+  "possible_secret_assignments": 0,
+  "pem_private_keys": 0,
+  "limits": "Excluded >1MB blobs, binaries, unknown extensions, vendor subtree; patterns require manual review.",
+  "history_status": "NOT_REWRITTEN_G_C4_PUBLICATION_BLOCKED"
+}

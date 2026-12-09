@@ -1,0 +1,3 @@
+[console_scripts]
+cli-anything-tia = cli_anything.tia.tia_cli:main
+tia = cli_anything.tia.tia_cli:main

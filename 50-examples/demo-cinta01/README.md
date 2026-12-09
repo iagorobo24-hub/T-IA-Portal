@@ -1,6 +1,8 @@
 # DEMO-Cinta01 - Cinta de transporte con motor M01
 
 **Estado:** en desarrollo (demostración de la cadena de aceptación PA-1)
+
+> **Nota editorial D6 (2026-11-12):** la evidencia de compilación citada históricamente (`ops/compile-report.json`) **no se encontró en este checkout**. La afirmación original queda como reportada y no se ha generado un artefacto sustituto. [Trazabilidad D5](../../docs/evidencias-historico.md).
 **TIA:** V20 · **CPU:** S7-1513-1 PN (`6ES7 513-1AM03-0AB0`) · **HMI:** WinCC Unified PC Runtime (`HMI_RT_1`, `6AV2123-3GB32-0AW0`)
 
 ## Qué hace
@@ -26,7 +28,7 @@ de arranque.
 ## Señales
 
 Tabla de tags `Cinta_Signals` (10 tags, ninguno en la tabla por defecto). Nomenclatura de
-[`20-standards/naming.md`](../../../20-standards/naming.md): prefijo por rol (`DI_`, `DO_`, `M_`),
+[`20-standards/naming.md`](../../20-standards/naming.md): prefijo por rol (`DI_`, `DO_`, `M_`),
 equipo ISA-5.1 (`M01`, `ES01`), identificadores en inglés.
 
 | Tag | Tipo | Papel |
@@ -47,7 +49,7 @@ equipo ISA-5.1 (`M01`, `ES01`), identificadores en inglés.
 - [x] Proyecto, CPU S7-1500 y HMI Unified creados desde un spec (`specs/scaffold.json`)
 - [x] Tabla de tags `Cinta_Signals` con 10 tags
 - [x] `FB_Motor` importado y `iDB_M01` + `Main` generados desde fuentes SCL
-- [x] Compilación con **0 errores y 0 avisos** (software). Informe en [`ops/compile-report.json`](ops/compile-report.json)
+- [x] Compilación con **0 errores y 0 avisos** (software). Informe generado esperado: `ops/compile-report.json` (**no encontrado en el checkout al auditar D6, 2026-11-12; no se ha recreado ni tomado como evidencia nueva**)
 - [x] Pantalla HMI `Main` con controles y bindings a tags
 - [x] Export textual en [`src/`](src/) y nomenclatura verificada con `Check-TiaStandards.ps1` (exit 0)
 - [ ] Descarga y ejecución en CPU virtual (PLCSIM): fuera del alcance de esta demostración

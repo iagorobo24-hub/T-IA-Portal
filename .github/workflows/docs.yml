@@ -1,0 +1,32 @@
+name: Documentation CI (offline)
+
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  documentation:
+    name: Static documentation and negative tests
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python standard library
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate documentation without Siemens or private fixtures
+        shell: pwsh
+        run: |
+          ./30-tools/scripts/Invoke-DocumentationChecks.ps1 -WithTests -OutputPath ./70-runs/checks/documentation-ci.json
+      - name: Upload redacted report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: documentation-offline-report
+          path: 70-runs/checks/documentation-ci.json
+          if-no-files-found: warn

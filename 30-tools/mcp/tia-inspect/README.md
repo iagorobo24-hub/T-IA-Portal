@@ -5,8 +5,7 @@ Upstream: [heilingbrunner/tiaportal-mcp](https://github.com/heilingbrunner/tiapo
 
 ## Estado
 
-✅ **Código fuente compilado para Openness V20** (2026-09-21; 0 errores). La aceptación runtime en
-fixture está pendiente y no se debe inferir de la compilación.
+**Evidencia histórica:** compilación Openness V20 completada el 2026-09-21 con 0 errores. Esto no demuestra aceptación runtime. Informes posteriores documentan lecturas live de alcance concreto; esta página no acredita la aceptación general ni la compilación de hoy.
 
 ```
 Active Version: V20

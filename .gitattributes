@@ -16,3 +16,7 @@
 # Scripts
 *.ps1    text eol=crlf
 *.cmd    text eol=crlf
+
+# C1 patch archives: diff context includes significant single-space blank lines.
+docs/auditoria-documental/C1-candidato.patch whitespace=-blank-at-eol
+docs/auditoria-documental/C1-integracion-local.patch whitespace=-blank-at-eol

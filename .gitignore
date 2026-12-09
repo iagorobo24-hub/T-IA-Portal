@@ -63,3 +63,13 @@ TIA-Claude_Portable/manifests/sha256.json
 !50-examples/npatel-*/FICHA.md
 50-examples/orsin-*/**
 !50-examples/orsin-*/FICHA.md
+
+# E2E local: reports, private paths and fixture files (never Git stage)
+e2e/**/.tia-agent-fixture.json
+e2e/**/reports/
+e2e/fb/run-e2e-fb-motor.ps1
+
+# Generated Python cache files (CLI-Anything)
+__pycache__/
+*.py[cod]
+.pytest_cache/

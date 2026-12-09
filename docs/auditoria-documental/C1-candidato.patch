@@ -1,0 +1,571 @@
+diff --git a/30-tools/cli/agent-harness/cli_anything/tia/utils/binding.py b/30-tools/cli/agent-harness/cli_anything/tia/utils/binding.py
+--- a/30-tools/cli/agent-harness/cli_anything/tia/utils/binding.py
++++ b/30-tools/cli/agent-harness/cli_anything/tia/utils/binding.py
+@@ -32,7 +32,7 @@
+             _strings(value, acc)
+ 
+ 
+-PLC_TYPES = {"plc", "plcsoftware", "software"}
++PLC_TYPES = {"plc", "plcsoftware"}
+ HMI_TYPES = {"hmi", "hmisoftware", "unified", "wincc", "winccunified"}
+ 
+ 
+@@ -51,14 +51,17 @@
+ 
+ 
+ def candidates(payload, kind: str = "plc") -> list[str]:
+-    """Rutas de software del tipo pedido: primero devices tipados, luego heurística."""
++    """Resolve only requested typed devices; heuristic is a read-only legacy fallback."""
++    if kind not in ("plc", "hmi"):
++        raise NotFoundError(f"Tipo de software no admitido: {kind!r}.")
+     known = HMI_TYPES if kind == "hmi" else PLC_TYPES
+-    typed: list[str] = [path for device_kind, path in _typed_pairs(payload) if device_kind in known]
++    typed = _typed_pairs(payload)
+     if typed:
+-        return sorted(dict.fromkeys(typed))
++        # A typed HMI must never be mistaken for a PLC via string heuristic.
++        return sorted({path for device_kind, path in typed if device_kind in known})
+     raw: list[str] = []
+     _strings(payload, raw)
+-    found = [s for s in raw if SOFTWARE_PATH.search(s) and len(s) < 200]
++    found = [value for value in raw if SOFTWARE_PATH.search(value) and len(value) < 200]
+     return sorted(dict.fromkeys(found))
+ 
+ 
+@@ -66,6 +69,42 @@
+     acc: list[tuple[str, str]] = []
+     _typed(payload, acc)
+     return acc
++
++
++def _matches_plc_name(requested: str, path: str) -> bool:
++    """Check complete path segments, not PLC_1 as a substring of PLC_10."""
++    needle = requested.strip().casefold()
++    if not needle:
++        return False
++    segments = [part.strip().casefold() for part in path.split("/")]
++    return (needle == path.casefold() or needle in segments
++            or ("software " + needle) in segments)
++
++
++def validate_software_argument(backend, explicit: str) -> str:
++    """Validate a raw softwarePath used by generic call/apply commands.
++
++    No caller-supplied type can be trusted here: the active roster must expose
++    exactly one supported identity kind (PLC xor HMI) for the exact path.
++    """
++    if not isinstance(explicit, str) or not explicit.strip() or explicit != explicit.strip():
++        raise NotFoundError("softwarePath crudo vacio o malformado.")
++    try:
++        payload = backend.call_tool("GetDevices", {})
++    except (TiaCliError, TimeoutError, OSError, ConnectionError) as exc:
++        raise NotFoundError(
++            "No se pudo verificar softwarePath de una llamada generica.",
++            details={"reason": type(exc).__name__},
++        ) from exc
++    typed = _typed_pairs(payload) if isinstance(payload, (dict, list)) else []
++    kinds = {("plc" if kind in PLC_TYPES else "hmi") for kind, path in typed
++             if path == explicit and (kind in PLC_TYPES or kind in HMI_TYPES)}
++    if not kinds:
++        raise NotFoundError("softwarePath crudo no identificado en GetDevices.")
++    recorded = {kind for kind, path in typed if path == explicit}
++    if len(kinds) > 1 or recorded - PLC_TYPES - HMI_TYPES:
++        raise BindingAmbiguous("softwarePath crudo aparece con tipos incompatibles.")
++    return explicit
+ 
+ 
+ def resolve(
+@@ -75,35 +114,84 @@
+     explicit: str | None = None,
+     kind: str = "plc",
+ ) -> dict:
+-    """Devuelve ``{softwarePath, plc, kind, source, candidates}`` o falla sin adivinar."""
+-    if explicit:
++    """Return a software binding only after querying the current GetDevices roster.
++
++    An explicit software path is an exact selection, never a source of identity.
++    The roster must contain a typed PLC/HMI record. Session caches are not proof.
++    """
++    if kind not in ("plc", "hmi"):
++        raise NotFoundError(f"Tipo de software no admitido: {kind!r}.")
++    if explicit is not None and (
++        not isinstance(explicit, str) or not explicit.strip()
++        or explicit != explicit.strip()
++    ):
++        # Avoid empty and whitespace-mutated selections before any TIA reads.
++        raise NotFoundError("El softwarePath explicito no es una ruta valida.")
++
++    try:
++        payload = backend.call_tool("GetDevices", {})
++    except (TiaCliError, TimeoutError, OSError, ConnectionError) as exc:
++        raise NotFoundError(
++            "No se pudo validar el software contra GetDevices del proyecto activo.",
++            hint="Comprueba la sesion con 'tia doctor'; no adivines la identidad.",
++            details={"reason": type(exc).__name__},
++        ) from exc
++
++    if not isinstance(payload, (dict, list)):
++        raise NotFoundError("GetDevices no devolvio un roster verificable.")
++
++    typed = _typed_pairs(payload)
++    known = HMI_TYPES if kind == "hmi" else PLC_TYPES
++
++    if explicit is not None:
++        # Untyped heuristic strings are insufficient to authorize a requested path.
++        matched = [(device_kind, path) for device_kind, path in typed
++                   if path == explicit and device_kind in known]
++        conflicting = [(device_kind, path) for device_kind, path in typed
++                       if path == explicit and device_kind not in known]
++        if matched and conflicting:
++            raise BindingAmbiguous(
++                "La ruta solicitada aparece con tipos de software incompatibles.",
++                details={"kind": kind, "softwarePath": explicit},
++            )
++        if not matched:
++            raise NotFoundError(
++                "La ruta indicada no aparece como software del tipo requerido.",
++                hint="Usa 'tia device list' para obtener el softwarePath actual.",
++                details={"kind": kind, "softwarePath": explicit},
++            )
++        if plc and not _matches_plc_name(plc, explicit):
++            raise NotFoundError(
++                "El nombre de PLC no coincide con el softwarePath solicitado.",
++                details={"plc": plc, "softwarePath": explicit},
++            )
+         return {"softwarePath": explicit, "plc": plc, "kind": kind,
+                 "source": "explicit", "candidates": [explicit]}
+ 
+-    try:
+-        payload = backend.call_tool("GetDevices", {})
+-    except TiaCliError as exc:
+-        raise NotFoundError(
+-            "No se pudo enumerar devices para resolver el software.",
+-            hint="Comprueba la sesión con `tia doctor` y vuelve a intentarlo.",
+-            details={"cause": exc.message},
+-        ) from exc
+-
+-    found = candidates(payload, kind)
++    # A generic string heuristic may assist diagnostics, never target selection.
++    if not typed:
++        raise NotFoundError("GetDevices no contiene identidades tipadas verificables.")
++    found = sorted({path for device_kind, path in typed if device_kind in known})
++    if any(path == other_path and other_kind not in known
++           for path in found for other_kind, other_path in typed):
++        raise BindingAmbiguous("GetDevices asigna tipos incompatibles al software.")
+     if plc:
+-        matching = [c for c in found if plc.lower() in c.lower()]
+-        if matching:
+-            found = matching
++        found = [path for path in found if _matches_plc_name(plc, path)]
++        if not found:
++            raise NotFoundError(
++                f"No se encontro software {kind.upper()} con identidad '{plc}'.",
++                details={"plc": plc, "kind": kind},
++            )
+     if not found:
+         raise NotFoundError(
+-            f"El proyecto no expone ningún software {kind.upper()} identificable.",
+-            hint="Enumera devices con `tia device list` y pásalo con --software.",
++            f"El proyecto no expone ningun software {kind.upper()} identificable.",
++            hint="Enumera devices con 'tia device list' antes de continuar.",
+             details={"plc": plc, "kind": kind},
+         )
+     if len(found) > 1:
+         raise BindingAmbiguous(
+             f"Hay {len(found)} software {kind.upper()} y no se ha elegido uno.",
+-            hint="Repite con --plc NOMBRE o --software RUTA.",
++            hint="Usa --software RUTA exacta del roster actual.",
+             details={"candidates": found, "kind": kind},
+         )
+     resolved = found[0]
+diff --git a/30-tools/cli/agent-harness/cli_anything/tia/tia_cli.py b/30-tools/cli/agent-harness/cli_anything/tia/tia_cli.py
+--- a/30-tools/cli/agent-harness/cli_anything/tia/tia_cli.py
++++ b/30-tools/cli/agent-harness/cli_anything/tia/tia_cli.py
+@@ -217,23 +217,18 @@
+ 
+ def ensure_software(ctx: Cli, *, plc: str | None = None, explicit: str | None = None,
+                     kind: str = "plc") -> str:
+-    """Resuelve el `softwarePath` real del tipo pedido (plc/hmi). Nunca lo inventa."""
+-    if explicit:
+-        payload = {"softwarePath": explicit, "plc": plc, "kind": kind,
+-                   "source": "explicit", "candidates": [explicit]}
+-        session.set_binding(payload, kind)
+-        return explicit
++    """Revalidate the requested or cached binding against current GetDevices.
++
++    Neither --software nor a previous session binding authorizes a target alone.
++    """
+     backend = ctx.backend()
+-    cache_key = f"{kind}::{id(backend)}::{plc or ''}"
+-    if cache_key in _BINDING_CACHE:
+-        return _BINDING_CACHE[cache_key]["softwarePath"]
+-    bound = session.get_binding(kind) or {}
+-    if bound.get("softwarePath") and (not plc or plc.lower() in bound["softwarePath"].lower()):
+-        _BINDING_CACHE[cache_key] = bound
+-        return bound["softwarePath"]
+-    resolved = binding_mod.resolve(backend, plc=plc, kind=kind)
++    requested = explicit
++    if requested is None and not plc:
++        previous = session.get_binding(kind) or {}
++        if isinstance(previous, dict):
++            requested = previous.get("softwarePath")
++    resolved = binding_mod.resolve(backend, plc=plc, explicit=requested, kind=kind)
+     session.set_binding(resolved, kind)
+-    _BINDING_CACHE[cache_key] = resolved
+     return resolved["softwarePath"]
+ 
+ 
+@@ -640,6 +635,8 @@
+     declared = registry.tool_level(reg, tool)
+     level = gates.classify_tool(tool, declared, reg)
+     state = session.load_state()
++    if "softwarePath" in arguments:
++        binding_mod.validate_software_argument(ctx.backend(), arguments["softwarePath"])
+     online = probe_online(ctx, arguments.get("softwarePath")) if level == "write" else None
+     gates.enforce(tool=tool, level=level, apply=apply,
+                   confirm_online=False, confirm_hardware=False,
+@@ -816,6 +813,9 @@
+         software = ensure_software(ctx, plc=kwargs.get("plc"), explicit=kwargs.get("software"),
+                                    kind=verb.software_kind) if needs_software else None
+         arguments = registry.build_arguments(verb, _verb_context(ctx, kwargs, software), extra)
++        if "softwarePath" in arguments:
++            binding_mod.resolve(ctx.backend(), explicit=arguments["softwarePath"],
++                                kind=verb.software_kind)
+         tool = registry.resolve_tool(verb, _roster(ctx))
+         if tool is None:
+             raise SystemExit(fail(ctx, verb.key, ToolError(
+@@ -956,6 +956,8 @@
+             if any(isinstance(v, str) and "{softwarePath}" in v for v in arguments.values()):
+                 arguments = {k: (ensure_software(ctx, plc=plc, explicit=software)
+                                  if v == "{softwarePath}" else v) for k, v in arguments.items()}
++            if "softwarePath" in arguments:
++                binding_mod.validate_software_argument(ctx.backend(), arguments["softwarePath"])
+             gates.enforce(tool=op["tool"], level=level, apply=True,
+                           confirm_online=confirm_online,
+                           confirm_hardware=confirm_hardware, target=op.get("target"),
+@@ -1273,7 +1275,7 @@
+ 
+     # Resolver softwarePath
+     backend = ctx.backend()
+-    sw = software or ensure_software(ctx, plc=plc, explicit=None, kind="plc")
++    sw = ensure_software(ctx, plc=plc, explicit=software, kind="plc")
+ 
+     # Crear motor y inspeccionar
+     reg_path = Path(__file__).resolve().parent / "capabilities.json"
+@@ -1464,7 +1466,7 @@
+     started = begin(ctx)
+ 
+     backend = ctx.backend()
+-    sw = software or ensure_software(ctx, plc=plc, explicit=None, kind="plc")
++    sw = ensure_software(ctx, plc=plc, explicit=software, kind="plc")
+ 
+     result = backend.call_tool("GetBlockSource", {
+         "softwarePath": sw,
+diff --git a/30-tools/cli/agent-harness/cli_anything/tia/core/engine.py b/30-tools/cli/agent-harness/cli_anything/tia/core/engine.py
+--- a/30-tools/cli/agent-harness/cli_anything/tia/core/engine.py
++++ b/30-tools/cli/agent-harness/cli_anything/tia/core/engine.py
+@@ -32,6 +32,7 @@
+ from .proposal import EngineeringProposal, ProposedChange
+ from .registry import load as load_registry, tool_level
+ from . import gates
++from ..utils import binding as binding_mod
+ 
+ 
+ def sha256_text(text: str) -> str:
+@@ -245,35 +246,11 @@
+ 
+         backend = self.backend
+ 
+-        # Resolver softwarePath si no se proporciona explícitamente
+-        if not software_path:
+-            # Intentar obtener softwarePath del binding de sesión existente
+-            # Si no hay, intentar listar dispositivos
+-            try:
+-                devices = backend.call_tool("GetDevices", {})
+-            except ToolError as exc:
+-                raise NotFoundError(
+-                    "No se pudo enumerar dispositivos para resolver softwarePath.",
+-                    hint="Proporcione --software explícitamente o asegúrese de que el "
+-                         "proyecto esté abierto y accesible.",
+-                    details={"cause": exc.message},
+-                ) from exc
+-
+-            # Buscar el primer dispositivo PLC con softwarePath
+-            candidates = self._find_software_paths(devices)
+-            if not candidates:
+-                raise NotFoundError(
+-                    "No se encontró ningún software PLC en el proyecto.",
+-                    hint="Proporcione --software explícitamente.",
+-                )
+-            if len(candidates) > 1:
+-                raise TiaCliError(
+-                    f"Se encontraron {len(candidates)} software PLC; especifique --software.",
+-                    details={"candidates": candidates},
+-                    code="TIA_BINDING_AMBIGUOUS",
+-                    exit_code=1,
+-                )
+-            software_path = candidates[0]
++        # Always verify against the current device roster, even for an explicit path.
++        # A cached or operator-supplied string is not a trusted PLC identity.
++        software_path = binding_mod.resolve(
++            backend, explicit=software_path, kind="plc",
++        )["softwarePath"]
+ 
+         # Leer bloques del proyecto
+         blocks_result = backend.call_tool("GetBlocks", {"softwarePath": software_path})
+diff --git a/30-tools/cli/agent-harness/tests/test_control.py b/30-tools/cli/agent-harness/tests/test_control.py
+--- a/30-tools/cli/agent-harness/tests/test_control.py
++++ b/30-tools/cli/agent-harness/tests/test_control.py
+@@ -57,9 +57,13 @@
+     assert len(payload(result)["error"]["details"]["candidates"]) == 2
+ 
+ 
+-def test_explicit_software_wins():
+-    result = run("--json", "--transport", "mock", "bind", "--software", "PLC_9/Software")
+-    assert payload(result)["data"]["source"] == "explicit"
++def test_explicit_software_requires_current_device_identity():
++    invalid = run("--json", "--transport", "mock", "bind", "--software", "PLC_9/Software")
++    assert invalid.exit_code == 1
++    assert payload(invalid)["error"]["code"] == "TIA_NOT_FOUND"
++    valid = run("--json", "--transport", "mock", "bind", "--software", "PLC_1/Software")
++    assert valid.exit_code == 0
++    assert payload(valid)["data"]["source"] == "explicit"
+ 
+ 
+ def test_raw_args_required_marcas_el_marcador_como_faltante():
+diff --git a/30-tools/cli/agent-harness/tests/test_c1_binding_identity.py b/30-tools/cli/agent-harness/tests/test_c1_binding_identity.py
+new file mode 100644
+--- /dev/null
++++ b/30-tools/cli/agent-harness/tests/test_c1_binding_identity.py
+@@ -0,0 +1,231 @@
++"""C1: fail-closed PLC/HMI software binding, without Siemens or hardware."""
++import pytest
++
++from cli_anything.tia.utils import binding
++from cli_anything.tia.core.errors import NotFoundError, BindingAmbiguous, GateBlocked, ToolError
++from cli_anything.tia.core.engine import OperationEngine
++from cli_anything.tia import tia_cli
++from cli_anything.tia.core import gates
++
++
++PLC = {"name": "PLC_1", "type": "Plc", "softwarePath": "PLC_1/Software"}
++PLC2 = {"name": "PLC_2", "type": "Plc", "softwarePath": "PLC_2/Software"}
++HMI = {"name": "HMI_1", "type": "Hmi", "softwarePath": "HMI_1/Software"}
++
++class FakeBackend:
++    def __init__(self, devices=(), error=None):
++        self.devices = list(devices)
++        self.error = error
++        self.calls = []
++    def call_tool(self, name, args):
++        self.calls.append((name, args))
++        if name == "GetDevices":
++            if self.error is not None:
++                raise self.error
++            return {"devices": self.devices}
++        if name == "GetBlocks":
++            raise AssertionError("GetBlocks must not run for an unverified software path")
++        raise AssertionError("Unexpected tool: " + name)
++
++class FakeCtx:
++    def __init__(self, backend):
++        self._backend = backend
++    def backend(self):
++        return self._backend
++
++
++@pytest.mark.parametrize("invalid,kind,devices", [
++    ("PLC_9/Software", "plc", [PLC, PLC2]),
++    ("HMI_1/Software", "plc", [PLC, HMI]),
++    ("PLC_1/Software", "hmi", [PLC, HMI]),
++    ("PLC_1/Software", "plc", [HMI]),
++    ("PLC_1/Software", "plc", []),
++    ("PLC_1/Software", "plc", [{"type": "Unknown", "softwarePath": "PLC_1/Software"}]),
++    ("PLC_1/Software ", "plc", [PLC]),
++    ("", "plc", [PLC]),
++])
++def test_explicit_must_be_exact_typed_device(invalid, kind, devices):
++    fake = FakeBackend(devices)
++    with pytest.raises(NotFoundError):
++        binding.resolve(fake, explicit=invalid, kind=kind)
++    # A malformed path is rejected before any backend call (even safer).
++    expected = [] if not invalid or invalid != invalid.strip() else ["GetDevices"]
++    assert [call[0] for call in fake.calls] == expected
++
++
++def test_explicit_valid_with_two_plcs_and_hmi():
++    fake = FakeBackend([PLC, PLC2, HMI])
++    result = binding.resolve(fake, explicit="PLC_2/Software", kind="plc", plc="PLC_2")
++    assert result["softwarePath"] == "PLC_2/Software"
++    assert result["source"] == "explicit"
++    assert len(fake.calls) == 1 and fake.calls[0][0] == "GetDevices"
++
++
++@pytest.mark.parametrize("plc,path", [
++    ("PLC_1", "PLC_10/Software"),
++    ("PLC_1", "PLC_11/Software"),
++])
++def test_plc_name_must_not_match_a_prefix(plc,path):
++    fake = FakeBackend([{"type": "Plc", "softwarePath": path}])
++    with pytest.raises(NotFoundError):
++        binding.resolve(fake, plc=plc, kind="plc")
++    assert len(fake.calls) == 1
++
++
++def test_explicit_plc_name_must_match_selection():
++    fake = FakeBackend([PLC, PLC2])
++    with pytest.raises(NotFoundError):
++        binding.resolve(fake, explicit="PLC_2/Software", plc="PLC_1")
++    assert len(fake.calls) == 1
++
++
++def test_typed_hmi_only_never_auto_selects_hmi_as_plc():
++    fake = FakeBackend([HMI])
++    with pytest.raises(NotFoundError):
++        binding.resolve(fake, kind="plc")
++    assert len(fake.calls) == 1
++
++
++def test_typed_kind_collision_is_ambiguous():
++    fake = FakeBackend([PLC, {"type": "Hmi", "softwarePath": PLC["softwarePath"]}])
++    with pytest.raises(BindingAmbiguous):
++        binding.resolve(fake, explicit=PLC["softwarePath"], kind="plc")
++
++
++@pytest.mark.parametrize("failure", [ToolError("offline"), TimeoutError("timed out"), ConnectionError("down")])
++def test_backend_errors_fail_closed(failure):
++    fake = FakeBackend([PLC], error=failure)
++    with pytest.raises(NotFoundError):
++        binding.resolve(fake, explicit=PLC["softwarePath"])
++    assert len(fake.calls) == 1
++
++
++def test_cli_explicit_does_not_set_session_on_invalid_target(monkeypatch):
++    fake = FakeBackend([PLC])
++    changed = []
++    monkeypatch.setattr(tia_cli.session, "set_binding", lambda value,kind: changed.append((kind,value)))
++    with pytest.raises(NotFoundError):
++        tia_cli.ensure_software(FakeCtx(fake), explicit="PLC_9/Software")
++    assert changed == []
++    assert len(fake.calls) == 1
++
++
++def test_cli_stale_session_binding_must_be_reverified(monkeypatch):
++    fake = FakeBackend([PLC])
++    changed = []
++    monkeypatch.setattr(tia_cli.session, "get_binding", lambda kind: {"softwarePath": "PLC_9/Software"})
++    monkeypatch.setattr(tia_cli.session, "set_binding", lambda value,kind: changed.append(value))
++    tia_cli._BINDING_CACHE.clear()
++    with pytest.raises(NotFoundError):
++        tia_cli.ensure_software(FakeCtx(fake))
++    assert not changed
++    assert len(fake.calls) == 1
++
++
++def test_cli_valid_explicit_binding_persists_only_after_validation(monkeypatch):
++    fake = FakeBackend([PLC, PLC2])
++    changed = []
++    monkeypatch.setattr(tia_cli.session, "set_binding", lambda value,kind: changed.append(value))
++    actual = tia_cli.ensure_software(FakeCtx(fake), explicit="PLC_1/Software")
++    assert actual == "PLC_1/Software"
++    assert changed and changed[-1]["softwarePath"] == actual
++    assert len(fake.calls) == 1
++
++
++def test_engine_rejects_wrong_explicit_before_any_block_reads():
++    fake = FakeBackend([PLC])
++    engine = OperationEngine(fake)
++    with pytest.raises(NotFoundError):
++        engine.inspect_project("fake-project.ap20", "PLC_9/Software")
++    assert [name for name,args in fake.calls] == ["GetDevices"]
++
++
++def test_engine_respects_multiple_devices_when_explicit_valid():
++    fake = FakeBackend([PLC, PLC2])
++    # Reject the first GetBlocks read deliberately, AFTER validated GetDevices.
++    with pytest.raises(AssertionError, match="GetBlocks"):
++        OperationEngine(fake).inspect_project("fake-project.ap20", "PLC_2/Software")
++    assert [name for name,args in fake.calls] == ["GetDevices", "GetBlocks"]
++
++
++def test_hardware_download_is_still_prohibited():
++    with pytest.raises(GateBlocked):
++        gates.enforce(tool="DownloadToPlc", level="danger", apply=True,
++                      confirm_hardware=True, confirm_online=True, target="192.0.2.5")
++
++
++def test_generic_call_rejects_unverified_raw_software_path():
++    from click.testing import CliRunner
++    import json
++    args = ["--json", "--transport", "mock", "call", "GetBlocks", "--args",
++            json.dumps({"softwarePath": "OtherPLC/Software"})]
++    result = CliRunner().invoke(tia_cli.cli, args)
++    assert result.exit_code == 1, result.output
++    assert json.loads(result.output)["error"]["code"] == "TIA_NOT_FOUND"
++
++
++def test_generic_call_accepts_valid_typed_path():
++    from click.testing import CliRunner
++    import json
++    args = ["--json", "--transport", "mock", "call", "GetBlocks", "--args",
++            json.dumps({"softwarePath": "PLC_1/Software"})]
++    result = CliRunner().invoke(tia_cli.cli, args)
++    assert result.exit_code == 0, result.output
++
++
++def test_apply_raw_path_rejected_even_when_operator_supplies_apply(tmp_path):
++    from click.testing import CliRunner
++    import json
++    proposal = tmp_path / "proposal.json"
++    proposal.write_text(json.dumps({"schemaVersion": 1, "operations": [
++        {"tool": "GetBlocks", "level": "read",
++         "args": {"softwarePath": "OtherPLC/Software"}}
++    ]}), encoding="utf8")
++    result = CliRunner().invoke(tia_cli.cli,
++                                ["--json", "--transport", "mock", "apply",
++                                 str(proposal), "--apply"])
++    assert result.exit_code == 1, result.output
++    body = json.loads(result.output)
++    assert body["data"]["status"] == "failed"
++    assert body["data"]["operations"][0]["error"]["code"] == "TIA_NOT_FOUND"
++
++
++@pytest.mark.parametrize("path,devices", [
++    ("PLC_1/Software", [PLC, PLC2, HMI]),
++    ("HMI_1/Software", [PLC, HMI]),
++])
++def test_generic_software_path_works_if_unique_typed(path, devices):
++    fake = FakeBackend(devices)
++    assert binding.validate_software_argument(fake, path) == path
++    assert [x[0] for x in fake.calls] == ["GetDevices"]
++
++
++def test_generic_software_path_rejects_type_collision():
++    fake = FakeBackend([PLC, {"type": "Hmi", "softwarePath": "PLC_1/Software"}])
++    with pytest.raises(BindingAmbiguous):
++        binding.validate_software_argument(fake, "PLC_1/Software")
++
++
++def test_generic_software_path_rejects_transport_failure():
++    fake = FakeBackend([PLC], error=TimeoutError("no GetDevices"))
++    with pytest.raises(NotFoundError):
++        binding.validate_software_argument(fake, "PLC_1/Software")
++
++
++def test_auto_rejects_untyped_text_even_if_it_looks_like_software():
++    fake = FakeBackend([{"name": "Other", "note": "PLC_1/Software"}])
++    with pytest.raises(NotFoundError):
++        binding.resolve(fake, kind="plc")
++    assert [x[0] for x in fake.calls] == ["GetDevices"]
++
++
++def test_auto_rejects_conflicting_plc_hmi_identity():
++    fake = FakeBackend([PLC, {"type": "Hmi", "softwarePath": "PLC_1/Software"}])
++    with pytest.raises(BindingAmbiguous):
++        binding.resolve(fake, kind="plc")
++
++
++def test_generic_rejects_unknown_type_alias_on_same_path():
++    fake = FakeBackend([PLC, {"type": "Unknown", "softwarePath": "PLC_1/Software"}])
++    with pytest.raises(BindingAmbiguous):
++        binding.validate_software_argument(fake, "PLC_1/Software")

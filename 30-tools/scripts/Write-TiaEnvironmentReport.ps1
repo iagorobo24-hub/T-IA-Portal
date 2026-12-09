@@ -1,6 +1,6 @@
 <#!
 .SYNOPSIS
-    Writes a machine-readable, read-only report of the TIA-Claude environment.
+    Writes a machine-readable, read-only report of the T-IA-Portal environment.
 
 .DESCRIPTION
     This script does not start TIA, open a project, install software or change any
