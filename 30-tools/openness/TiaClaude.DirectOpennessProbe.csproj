@@ -7,10 +7,12 @@
     <LangVersion>Latest</LangVersion>
     <OpennessPackageVersion>20.0.1744190253</OpennessPackageVersion>
     <TiaPortalLocation>C:\Program Files\Siemens\Automation\Portal V20</TiaPortalLocation>
-    <SiemensEngineeringCopyLocal>true</SiemensEngineeringCopyLocal>
+    <SiemensEngineeringCopyLocal>false</SiemensEngineeringCopyLocal>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Siemens.Collaboration.Net.TiaPortal.Openness.Resolver" Version="2.0.1765367256" />
+    <PackageReference Include="Siemens.Collaboration.Net.TiaPortal.Openness.Resolver" Version="1.1.1725480302" />
+    <!-- Version transitiva compatible y disponible; evita NU1603 por la revision minima no publicada. -->
+    <PackageReference Include="Siemens.Collaboration.Net.OperatingSystem.Windows" Version="3.0.1725521661" />
     <PackageReference Include="Siemens.Collaboration.Net.TiaPortal.Packages.Openness" Version="$(OpennessPackageVersion)" />
   </ItemGroup>
 </Project>

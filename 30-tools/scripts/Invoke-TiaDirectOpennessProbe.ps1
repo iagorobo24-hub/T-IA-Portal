@@ -15,7 +15,8 @@
 [CmdletBinding()]
 param(
     [string]$OutputPath = (Join-Path (Join-Path $PSScriptRoot '..\..') ('70-runs\environment\direct-openness-{0}.json' -f (Get-Date -Format 'yyyyMMdd-HHmmss'))),
-    [int]$TimeoutSeconds = 120
+    [int]$TimeoutSeconds = 120,
+    [switch]$PreflightOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -23,6 +24,16 @@ $workspaceRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $projectPath = (Resolve-Path (Join-Path $PSScriptRoot '..\openness\TiaClaude.DirectOpennessProbe.csproj')).Path
 $projectDirectory = Split-Path -Parent $projectPath
 $assemblyPath = 'C:\Program Files\Siemens\Automation\Portal V20\PublicAPI\V20\Siemens.Engineering.dll'
+$preflight = & (Join-Path $PSScriptRoot 'Test-TiaDirectOpennessPrerequisites.ps1') -ProjectFile $projectPath -TiaMajorVersion 20
+if ($PreflightOnly) {
+    $preflight | ConvertTo-Json -Depth 8
+    if ($preflight.status -ne 'READY') { exit 2 }
+    exit 0
+}
+if ($preflight.status -ne 'READY') {
+    $failed = @($preflight.checks | Where-Object { $_.status -eq 'FAIL' } | ForEach-Object { $_.name + ': ' + $_.detail })
+    throw ('Preflight Openness V20 bloqueado: ' + ($failed -join '; '))
+}
 
 function Get-PortalSnapshot {
     @(
@@ -73,7 +84,7 @@ if ($doctor.exitCode -ne 0) {
     throw "Doctor failed before direct Openness probe: $($doctor.stderr)$($doctor.stdout)"
 }
 
-$build = Invoke-CheckedProcess -FilePath 'dotnet' -Arguments @('build',$projectPath,'--configuration','Release','--nologo','-v:q') -WorkingDirectory $workspaceRoot -Timeout $TimeoutSeconds
+$build = Invoke-CheckedProcess -FilePath 'dotnet' -Arguments @('build','TiaClaude.DirectOpennessProbe.csproj','--configuration','Release','--nologo','-v:q') -WorkingDirectory $projectDirectory -Timeout $TimeoutSeconds
 if ($build.exitCode -ne 0) {
     throw "Direct Openness probe build failed: $($build.stderr)$($build.stdout)"
 }
@@ -84,11 +95,17 @@ $run = Invoke-CheckedProcess -FilePath $probeExe -Arguments @() -WorkingDirector
 $after = Get-PortalSnapshot
 
 $newPids = @($after | Where-Object { $before.pid -notcontains $_.pid })
+$initialized = ($run.exitCode -eq 0) -and ($run.stdout -match '(?m)^resolverInitialized=true\s*$')
+$groupOk = $run.stdout -match '(?m)^userInOpennessGroup=True\s*$'
+$versionOk = $run.stdout -match '(?m)^engineeringVersion=20\.'
+$readOnlyOk = $run.stdout -match '(?m)^readOnlyApiProbe=true\s*$'
+$runtimeVerified = $initialized -and $groupOk -and $versionOk -and $readOnlyOk
 $report = [ordered]@{
     schemaVersion = 1
-    status = if ($run.exitCode -eq 0) { 'verified' } else { 'blocked' }
+    status = if ($runtimeVerified) { 'verified' } else { 'blocked' }
     generatedAtUtc = (Get-Date).ToUniversalTime().ToString('O')
     purpose = 'Independent direct Siemens.Engineering/Openness V20 read-only probe'
+    preflight = $preflight
     doctor = [ordered]@{ exitCode = $doctor.exitCode; output = $doctor.stdout }
     build = [ordered]@{ project = $projectPath; exitCode = $build.exitCode; output = $build.stdout }
     method = [ordered]@{
@@ -113,7 +130,11 @@ $report = [ordered]@{
         }
     }
     interpretation = [ordered]@{
-        directOpennessV20 = if ($run.exitCode -eq 0) { 'verified' } else { 'blocked' }
+        directOpennessV20 = if ($runtimeVerified) { 'verified' } else { 'blocked' }
+        resolverInitialized = $initialized
+        userInOpennessGroup = $groupOk
+        engineeringV20Loaded = $versionOk
+        readOnlyProbeCompleted = $readOnlyOk
         liveProcessEnumeration = if ($run.stdout -match 'process id=') { 'verified' } else { 'not verified' }
         projectMutation = 'not attempted'
         limitation = 'This proves package initialization, V20 assembly loading, group check, and read-only process enumeration. It does not prove project CRUD, compilation, HMI, PLCSIM runtime, or hardware operations.'
@@ -124,3 +145,6 @@ $parent = Split-Path -Parent $OutputPath
 New-Item -ItemType Directory -Force -Path $parent | Out-Null
 $report | ConvertTo-Json -Depth 12 | Set-Content -Encoding UTF8 $OutputPath
 Get-Content -Raw $OutputPath
+if (-not $runtimeVerified) {
+    throw ('Direct Openness V20 probe BLOCKED; comprobar diagnostico y evidencias en ' + $OutputPath)
+}

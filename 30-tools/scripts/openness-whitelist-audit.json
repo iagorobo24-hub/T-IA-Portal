@@ -1,0 +1,884 @@
+﻿{
+    "schemaVersion":  2,
+    "generatedAtUtc":  "2026-11-13T07:36:48.3652212Z",
+    "tiaPortalLocation":  "C:\\Program Files\\Siemens\\Automation\\Portal V20",
+    "registryPath":  "HKLM:\\SOFTWARE\\Siemens\\Automation\\Openness\\20.0\\Whitelist",
+    "searchRoots":  [
+                        "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude-openness-v20-fix",
+                        "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude",
+                        "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude-cli-anything"
+                    ],
+    "tiaPortal":  {
+                      "found":  true,
+                      "path":  "C:\\Program Files\\Siemens\\Automation\\Portal V20\\PublicAPI\\V20\\Siemens.Engineering.dll",
+                      "version":  "20.0.0.0",
+                      "major":  20
+                  },
+    "whitelist":  {
+                      "exists":  true,
+                      "readable":  true,
+                      "error":  null,
+                      "groupCount":  10,
+                      "entryCount":  41,
+                      "groups":  [
+                                     {
+                                         "entries":  [
+                                                         {
+                                                             "fileHash":  "gdBXyXveymuh1ty9F4x+vhjGHRjYXSe1135IHMXhcLU=",
+                                                             "dateModifiedRaw":  "2026/09/22 07:12:39.136",
+                                                             "dateModifiedUtc":  "2026-09-22T07:12:39.1360000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\TIA-Claude\\90-tmp\\direct-openness-probe-20260922\\DirectOpennessProbe.exe",
+                                                                                "DateModified":  "2026/09/22 07:12:39.136",
+                                                                                "FileHash":  "gdBXyXveymuh1ty9F4x+vhjGHRjYXSe1135IHMXhcLU="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\TIA-Claude\\90-tmp\\direct-openness-probe-20260922\\DirectOpennessProbe.exe",
+                                                             "entryName":  "Entry"
+                                                         },
+                                                         {
+                                                             "fileHash":  "iqZDarFPnxB4+5/B06on2PLhIiY2+HOaccXfgKeweHA=",
+                                                             "dateModifiedRaw":  "2026/09/22 07:16:08.211",
+                                                             "dateModifiedUtc":  "2026-09-22T07:16:08.2110000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\TIA-Claude\\90-tmp\\direct-openness-probe-20260922\\DirectOpennessProbe.exe",
+                                                                                "DateModified":  "2026/09/22 07:16:08.211",
+                                                                                "FileHash":  "iqZDarFPnxB4+5/B06on2PLhIiY2+HOaccXfgKeweHA="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\TIA-Claude\\90-tmp\\direct-openness-probe-20260922\\DirectOpennessProbe.exe",
+                                                             "entryName":  "Entry (1)"
+                                                         }
+                                                     ],
+                                         "registryPath":  "Microsoft.PowerShell.Core\\Registry::HKEY_LOCAL_MACHINE\\SOFTWARE\\Siemens\\Automation\\Openness\\20.0\\Whitelist\\DirectOpennessProbe.exe",
+                                         "exeName":  "DirectOpennessProbe.exe",
+                                         "entryCount":  2
+                                     },
+                                     {
+                                         "entries":  [
+                                                         {
+                                                             "fileHash":  "ctEdjOL8R6a4ob0n4FO7gxY0TZW0mDgGP1P0cdDe1j0=",
+                                                             "dateModifiedRaw":  "2026/09/22 07:24:23.267",
+                                                             "dateModifiedUtc":  "2026-09-22T07:24:23.2670000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\TIA-Claude\\90-tmp\\direct-openness-probe-20260922\\ReflectionDirectOpennessProbe.exe",
+                                                                                "DateModified":  "2026/09/22 07:24:23.267",
+                                                                                "FileHash":  "ctEdjOL8R6a4ob0n4FO7gxY0TZW0mDgGP1P0cdDe1j0="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\TIA-Claude\\90-tmp\\direct-openness-probe-20260922\\ReflectionDirectOpennessProbe.exe",
+                                                             "entryName":  "Entry"
+                                                         },
+                                                         {
+                                                             "fileHash":  "RZTFr2PCpBBrCAQChrajfseIA8QASO6ZjsaPiOrfkv0=",
+                                                             "dateModifiedRaw":  "2026/09/22 07:25:15.628",
+                                                             "dateModifiedUtc":  "2026-09-22T07:25:15.6280000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\TIA-Claude\\90-tmp\\direct-openness-probe-20260922\\ReflectionDirectOpennessProbe.exe",
+                                                                                "DateModified":  "2026/09/22 07:25:15.628",
+                                                                                "FileHash":  "RZTFr2PCpBBrCAQChrajfseIA8QASO6ZjsaPiOrfkv0="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\TIA-Claude\\90-tmp\\direct-openness-probe-20260922\\ReflectionDirectOpennessProbe.exe",
+                                                             "entryName":  "Entry (1)"
+                                                         }
+                                                     ],
+                                         "registryPath":  "Microsoft.PowerShell.Core\\Registry::HKEY_LOCAL_MACHINE\\SOFTWARE\\Siemens\\Automation\\Openness\\20.0\\Whitelist\\ReflectionDirectOpennessProbe.exe",
+                                         "exeName":  "ReflectionDirectOpennessProbe.exe",
+                                         "entryCount":  2
+                                     },
+                                     {
+                                         "entries":  [
+                                                         {
+                                                             "fileHash":  "Nm+M+CH7Tpo0SCq/JQGlstwEKvENwWT54bhguhigfCc=",
+                                                             "dateModifiedRaw":  "2026/11/03 13:38:14.522",
+                                                             "dateModifiedUtc":  "2026-11-03T13:38:14.5220000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-create-openness-cli\\bin\\Release\\net48\\TiaClaude.OpennessCli.exe",
+                                                                                "DateModified":  "2026/11/03 13:38:14.522",
+                                                                                "FileHash":  "Nm+M+CH7Tpo0SCq/JQGlstwEKvENwWT54bhguhigfCc="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-create-openness-cli\\bin\\Release\\net48\\TiaClaude.OpennessCli.exe",
+                                                             "entryName":  "Entry"
+                                                         },
+                                                         {
+                                                             "fileHash":  "JeBWEYuSUAbsSDMDfY9bLSjVQ/cxLi5/ODkOw94k5TI=",
+                                                             "dateModifiedRaw":  "2026/11/03 13:47:24.673",
+                                                             "dateModifiedUtc":  "2026-11-03T13:47:24.6730000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-create-openness-cli\\bin\\Release\\net48\\TiaClaude.OpennessCli.exe",
+                                                                                "DateModified":  "2026/11/03 13:47:24.673",
+                                                                                "FileHash":  "JeBWEYuSUAbsSDMDfY9bLSjVQ/cxLi5/ODkOw94k5TI="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-create-openness-cli\\bin\\Release\\net48\\TiaClaude.OpennessCli.exe",
+                                                             "entryName":  "Entry (1)"
+                                                         },
+                                                         {
+                                                             "fileHash":  "a1CIrOErwytObr0Ry16lJuAMoTFQpvnkXFtmw2lU1QY=",
+                                                             "dateModifiedRaw":  "2026/11/03 13:47:46.218",
+                                                             "dateModifiedUtc":  "2026-11-03T13:47:46.2180000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-create-openness-cli\\bin\\Release\\net48\\TiaClaude.OpennessCli.exe",
+                                                                                "DateModified":  "2026/11/03 13:47:46.218",
+                                                                                "FileHash":  "a1CIrOErwytObr0Ry16lJuAMoTFQpvnkXFtmw2lU1QY="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-create-openness-cli\\bin\\Release\\net48\\TiaClaude.OpennessCli.exe",
+                                                             "entryName":  "Entry (2)"
+                                                         },
+                                                         {
+                                                             "fileHash":  "4bRXjMIoNJRNZmwz1UbCc0No+9IEJIt2pmgXCJOP600=",
+                                                             "dateModifiedRaw":  "2026/11/03 13:54:37.886",
+                                                             "dateModifiedUtc":  "2026-11-03T13:54:37.8860000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-create-openness-cli\\bin\\Release\\net48\\TiaClaude.OpennessCli.exe",
+                                                                                "DateModified":  "2026/11/03 13:54:37.886",
+                                                                                "FileHash":  "4bRXjMIoNJRNZmwz1UbCc0No+9IEJIt2pmgXCJOP600="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-create-openness-cli\\bin\\Release\\net48\\TiaClaude.OpennessCli.exe",
+                                                             "entryName":  "Entry (3)"
+                                                         },
+                                                         {
+                                                             "fileHash":  "FoBjCXrH9ebGZ1w66xfU78+uEFwW8gsntm0d53mTj5o=",
+                                                             "dateModifiedRaw":  "2026/11/03 14:04:19.724",
+                                                             "dateModifiedUtc":  "2026-11-03T14:04:19.7240000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-create-openness-cli\\bin\\Release\\net48\\TiaClaude.OpennessCli.exe",
+                                                                                "DateModified":  "2026/11/03 14:04:19.724",
+                                                                                "FileHash":  "FoBjCXrH9ebGZ1w66xfU78+uEFwW8gsntm0d53mTj5o="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-create-openness-cli\\bin\\Release\\net48\\TiaClaude.OpennessCli.exe",
+                                                             "entryName":  "Entry (4)"
+                                                         },
+                                                         {
+                                                             "fileHash":  "ggzdXY5FVUhVsdGmhzuv3mKiHNYfTofUel6kBCnoWJ4=",
+                                                             "dateModifiedRaw":  "2026/11/03 14:09:51.822",
+                                                             "dateModifiedUtc":  "2026-11-03T14:09:51.8220000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-create-openness-cli\\bin\\Release\\net48\\TiaClaude.OpennessCli.exe",
+                                                                                "DateModified":  "2026/11/03 14:09:51.822",
+                                                                                "FileHash":  "ggzdXY5FVUhVsdGmhzuv3mKiHNYfTofUel6kBCnoWJ4="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-create-openness-cli\\bin\\Release\\net48\\TiaClaude.OpennessCli.exe",
+                                                             "entryName":  "Entry (5)"
+                                                         },
+                                                         {
+                                                             "fileHash":  "iZhAp03/XlvdE9jxdW2p+va3T4nCpPgoOq8GvAd3WuQ=",
+                                                             "dateModifiedRaw":  "2026/11/03 14:19:14.030",
+                                                             "dateModifiedUtc":  "2026-11-03T14:19:14.0300000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-create-openness-cli\\bin\\Release\\net48\\TiaClaude.OpennessCli.exe",
+                                                                                "DateModified":  "2026/11/03 14:19:14.030",
+                                                                                "FileHash":  "iZhAp03/XlvdE9jxdW2p+va3T4nCpPgoOq8GvAd3WuQ="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-create-openness-cli\\bin\\Release\\net48\\TiaClaude.OpennessCli.exe",
+                                                             "entryName":  "Entry (6)"
+                                                         },
+                                                         {
+                                                             "fileHash":  "DO4+5TlQNBYHNjX3mdu6ZLfRXOXUVP7YYVavN5/4e3Y=",
+                                                             "dateModifiedRaw":  "2026/11/03 14:28:42.190",
+                                                             "dateModifiedUtc":  "2026-11-03T14:28:42.1900000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-create-openness-cli\\bin\\Release\\net48\\TiaClaude.OpennessCli.exe",
+                                                                                "DateModified":  "2026/11/03 14:28:42.190",
+                                                                                "FileHash":  "DO4+5TlQNBYHNjX3mdu6ZLfRXOXUVP7YYVavN5/4e3Y="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-create-openness-cli\\bin\\Release\\net48\\TiaClaude.OpennessCli.exe",
+                                                             "entryName":  "Entry (7)"
+                                                         },
+                                                         {
+                                                             "fileHash":  "8eWIWFtgztWMewakC03UqiNmbXYMZ7vlYFRx580+biU=",
+                                                             "dateModifiedRaw":  "2026/11/03 14:32:48.768",
+                                                             "dateModifiedUtc":  "2026-11-03T14:32:48.7680000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-create-openness-cli\\bin\\Release\\net48\\TiaClaude.OpennessCli.exe",
+                                                                                "DateModified":  "2026/11/03 14:32:48.768",
+                                                                                "FileHash":  "8eWIWFtgztWMewakC03UqiNmbXYMZ7vlYFRx580+biU="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-create-openness-cli\\bin\\Release\\net48\\TiaClaude.OpennessCli.exe",
+                                                             "entryName":  "Entry (8)"
+                                                         },
+                                                         {
+                                                             "fileHash":  "qNAHN8x/luU6w8B9LGQaV+kRCmMCQyEPkbhpgMymz9c=",
+                                                             "dateModifiedRaw":  "2026/11/03 14:34:00.189",
+                                                             "dateModifiedUtc":  "2026-11-03T14:34:00.1890000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-create-openness-cli\\bin\\Release\\net48\\TiaClaude.OpennessCli.exe",
+                                                                                "DateModified":  "2026/11/03 14:34:00.189",
+                                                                                "FileHash":  "qNAHN8x/luU6w8B9LGQaV+kRCmMCQyEPkbhpgMymz9c="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-create-openness-cli\\bin\\Release\\net48\\TiaClaude.OpennessCli.exe",
+                                                             "entryName":  "Entry (9)"
+                                                         }
+                                                     ],
+                                         "registryPath":  "Microsoft.PowerShell.Core\\Registry::HKEY_LOCAL_MACHINE\\SOFTWARE\\Siemens\\Automation\\Openness\\20.0\\Whitelist\\TiaClaude.OpennessCli.exe",
+                                         "exeName":  "TiaClaude.OpennessCli.exe",
+                                         "entryCount":  10
+                                     },
+                                     {
+                                         "entries":  [
+                                                         {
+                                                             "fileHash":  "3eK4qVjgpgXXA85tnPwZIINUFbPX92482nfX4IMnGEo=",
+                                                             "dateModifiedRaw":  "2026/11/12 11:40:53.068",
+                                                             "dateModifiedUtc":  "2026-11-12T11:40:53.0680000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\AppData\\Local\\Temp\\opencode\\TiaDiagnostic\\bin\\Release\\net48\\TiaDiagnostic.exe",
+                                                                                "DateModified":  "2026/11/12 11:40:53.068",
+                                                                                "FileHash":  "3eK4qVjgpgXXA85tnPwZIINUFbPX92482nfX4IMnGEo="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\AppData\\Local\\Temp\\opencode\\TiaDiagnostic\\bin\\Release\\net48\\TiaDiagnostic.exe",
+                                                             "entryName":  "Entry"
+                                                         }
+                                                     ],
+                                         "registryPath":  "Microsoft.PowerShell.Core\\Registry::HKEY_LOCAL_MACHINE\\SOFTWARE\\Siemens\\Automation\\Openness\\20.0\\Whitelist\\TiaDiagnostic.exe",
+                                         "exeName":  "TiaDiagnostic.exe",
+                                         "entryCount":  1
+                                     },
+                                     {
+                                         "entries":  [
+                                                         {
+                                                             "fileHash":  "TI46/9TRVo82HsoWMdTN1wMBHKOQ12oUwlJjSvH/N50=",
+                                                             "dateModifiedRaw":  "2026/11/12 11:43:13.880",
+                                                             "dateModifiedUtc":  "2026-11-12T11:43:13.8800000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\AppData\\Local\\Temp\\opencode\\TiaDiagnostic2\\bin\\Release\\net48\\TiaDiagnostic2.exe",
+                                                                                "DateModified":  "2026/11/12 11:43:13.880",
+                                                                                "FileHash":  "TI46/9TRVo82HsoWMdTN1wMBHKOQ12oUwlJjSvH/N50="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\AppData\\Local\\Temp\\opencode\\TiaDiagnostic2\\bin\\Release\\net48\\TiaDiagnostic2.exe",
+                                                             "entryName":  "Entry"
+                                                         }
+                                                     ],
+                                         "registryPath":  "Microsoft.PowerShell.Core\\Registry::HKEY_LOCAL_MACHINE\\SOFTWARE\\Siemens\\Automation\\Openness\\20.0\\Whitelist\\TiaDiagnostic2.exe",
+                                         "exeName":  "TiaDiagnostic2.exe",
+                                         "entryCount":  1
+                                     },
+                                     {
+                                         "entries":  [
+                                                         {
+                                                             "fileHash":  "UwqQt6BgdRrjhaDfDu+Ll5cfi1E2Xe/ior5QsRGmu0A=",
+                                                             "dateModifiedRaw":  "2026/11/12 12:50:19.795",
+                                                             "dateModifiedUtc":  "2026-11-12T12:50:19.7950000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\AppData\\Local\\Temp\\opencode\\TiaDiagnostic4\\bin\\Release\\net48\\TiaDiagnostic4.exe",
+                                                                                "DateModified":  "2026/11/12 12:50:19.795",
+                                                                                "FileHash":  "UwqQt6BgdRrjhaDfDu+Ll5cfi1E2Xe/ior5QsRGmu0A="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\AppData\\Local\\Temp\\opencode\\TiaDiagnostic4\\bin\\Release\\net48\\TiaDiagnostic4.exe",
+                                                             "entryName":  "Entry"
+                                                         }
+                                                     ],
+                                         "registryPath":  "Microsoft.PowerShell.Core\\Registry::HKEY_LOCAL_MACHINE\\SOFTWARE\\Siemens\\Automation\\Openness\\20.0\\Whitelist\\TiaDiagnostic4.exe",
+                                         "exeName":  "TiaDiagnostic4.exe",
+                                         "entryCount":  1
+                                     },
+                                     {
+                                         "entries":  [
+                                                         {
+                                                             "fileHash":  "2t+7Nz8ibJP90nGaXItAT31N4EbiglQ70afJEINORWA=",
+                                                             "dateModifiedRaw":  "2026/11/12 12:57:21.995",
+                                                             "dateModifiedUtc":  "2026-11-12T12:57:21.9950000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\AppData\\Local\\Temp\\opencode\\TiaFindPlcSW\\bin\\Release\\net48\\TiaFindPlcSW.exe",
+                                                                                "DateModified":  "2026/11/12 12:57:21.995",
+                                                                                "FileHash":  "2t+7Nz8ibJP90nGaXItAT31N4EbiglQ70afJEINORWA="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\AppData\\Local\\Temp\\opencode\\TiaFindPlcSW\\bin\\Release\\net48\\TiaFindPlcSW.exe",
+                                                             "entryName":  "Entry"
+                                                         }
+                                                     ],
+                                         "registryPath":  "Microsoft.PowerShell.Core\\Registry::HKEY_LOCAL_MACHINE\\SOFTWARE\\Siemens\\Automation\\Openness\\20.0\\Whitelist\\TiaFindPlcSW.exe",
+                                         "exeName":  "TiaFindPlcSW.exe",
+                                         "entryCount":  1
+                                     },
+                                     {
+                                         "entries":  [
+                                                         {
+                                                             "fileHash":  "1rrKCfFEb86Rjx875iBsDwFc8/eN/+pqLM9VyNQdEuo=",
+                                                             "dateModifiedRaw":  "2026/11/12 11:36:33.629",
+                                                             "dateModifiedUtc":  "2026-11-12T11:36:33.6290000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\AppData\\Local\\Temp\\opencode\\TiaFullValidation\\bin\\Release\\net48\\TiaFullValidation.exe",
+                                                                                "DateModified":  "2026/11/12 11:36:33.629",
+                                                                                "FileHash":  "1rrKCfFEb86Rjx875iBsDwFc8/eN/+pqLM9VyNQdEuo="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\AppData\\Local\\Temp\\opencode\\TiaFullValidation\\bin\\Release\\net48\\TiaFullValidation.exe",
+                                                             "entryName":  "Entry"
+                                                         },
+                                                         {
+                                                             "fileHash":  "xhIxcCFZvpUIYHkSxZzn/QTiINxs5xq3+TxZ9Nb6Y0Y=",
+                                                             "dateModifiedRaw":  "2026/11/12 11:46:03.386",
+                                                             "dateModifiedUtc":  "2026-11-12T11:46:03.3860000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\AppData\\Local\\Temp\\opencode\\TiaFullValidation\\bin\\Release\\net48\\TiaFullValidation.exe",
+                                                                                "DateModified":  "2026/11/12 11:46:03.386",
+                                                                                "FileHash":  "xhIxcCFZvpUIYHkSxZzn/QTiINxs5xq3+TxZ9Nb6Y0Y="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\AppData\\Local\\Temp\\opencode\\TiaFullValidation\\bin\\Release\\net48\\TiaFullValidation.exe",
+                                                             "entryName":  "Entry (1)"
+                                                         },
+                                                         {
+                                                             "fileHash":  "3QCGKVRCY77F4HoYgzDfWvjJAsLKzsgiy+C/yLoxBZU=",
+                                                             "dateModifiedRaw":  "2026/11/12 12:18:21.507",
+                                                             "dateModifiedUtc":  "2026-11-12T12:18:21.5070000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\AppData\\Local\\Temp\\opencode\\TiaFullValidation\\bin\\Release\\net48\\TiaFullValidation.exe",
+                                                                                "DateModified":  "2026/11/12 12:18:21.507",
+                                                                                "FileHash":  "3QCGKVRCY77F4HoYgzDfWvjJAsLKzsgiy+C/yLoxBZU="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\AppData\\Local\\Temp\\opencode\\TiaFullValidation\\bin\\Release\\net48\\TiaFullValidation.exe",
+                                                             "entryName":  "Entry (2)"
+                                                         },
+                                                         {
+                                                             "fileHash":  "4t9dgcrQUFTJFioxNbvcO/Oc828s8LrAGZBVDyyQeZo=",
+                                                             "dateModifiedRaw":  "2026/11/12 12:44:10.098",
+                                                             "dateModifiedUtc":  "2026-11-12T12:44:10.0980000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\AppData\\Local\\Temp\\opencode\\TiaFullValidation\\bin\\Release\\net48\\TiaFullValidation.exe",
+                                                                                "DateModified":  "2026/11/12 12:44:10.098",
+                                                                                "FileHash":  "4t9dgcrQUFTJFioxNbvcO/Oc828s8LrAGZBVDyyQeZo="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\AppData\\Local\\Temp\\opencode\\TiaFullValidation\\bin\\Release\\net48\\TiaFullValidation.exe",
+                                                             "entryName":  "Entry (3)"
+                                                         },
+                                                         {
+                                                             "fileHash":  "4faWUeblwgdZPqrt/blOYlrXquGoMNahMqYcYE8r0IA=",
+                                                             "dateModifiedRaw":  "2026/11/12 12:45:44.872",
+                                                             "dateModifiedUtc":  "2026-11-12T12:45:44.8720000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\AppData\\Local\\Temp\\opencode\\TiaFullValidation\\bin\\Release\\net48\\TiaFullValidation.exe",
+                                                                                "DateModified":  "2026/11/12 12:45:44.872",
+                                                                                "FileHash":  "4faWUeblwgdZPqrt/blOYlrXquGoMNahMqYcYE8r0IA="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\AppData\\Local\\Temp\\opencode\\TiaFullValidation\\bin\\Release\\net48\\TiaFullValidation.exe",
+                                                             "entryName":  "Entry (4)"
+                                                         },
+                                                         {
+                                                             "fileHash":  "Bee5/WP7+IPl9uV8HaiuIUglhCfE9te/ItTcRg1aGs8=",
+                                                             "dateModifiedRaw":  "2026/11/12 12:54:51.774",
+                                                             "dateModifiedUtc":  "2026-11-12T12:54:51.7740000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\AppData\\Local\\Temp\\opencode\\TiaFullValidation\\bin\\Release\\net48\\TiaFullValidation.exe",
+                                                                                "DateModified":  "2026/11/12 12:54:51.774",
+                                                                                "FileHash":  "Bee5/WP7+IPl9uV8HaiuIUglhCfE9te/ItTcRg1aGs8="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\AppData\\Local\\Temp\\opencode\\TiaFullValidation\\bin\\Release\\net48\\TiaFullValidation.exe",
+                                                             "entryName":  "Entry (5)"
+                                                         }
+                                                     ],
+                                         "registryPath":  "Microsoft.PowerShell.Core\\Registry::HKEY_LOCAL_MACHINE\\SOFTWARE\\Siemens\\Automation\\Openness\\20.0\\Whitelist\\TiaFullValidation.exe",
+                                         "exeName":  "TiaFullValidation.exe",
+                                         "entryCount":  6
+                                     },
+                                     {
+                                         "entries":  [
+                                                         {
+                                                             "fileHash":  "0briN026KrqEIdicJUarAC34uLqQXKBzKzk8MLrkyKs=",
+                                                             "dateModifiedRaw":  "2026/09/28 09:58:32.315",
+                                                             "dateModifiedUtc":  "2026-09-28T09:58:32.3150000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
+                                                                                "DateModified":  "2026/09/28 09:58:32.315",
+                                                                                "FileHash":  "0briN026KrqEIdicJUarAC34uLqQXKBzKzk8MLrkyKs="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
+                                                             "entryName":  "Entry"
+                                                         },
+                                                         {
+                                                             "fileHash":  "8zG3/XscosxnNISam3NNT1k09HWVG70gFQIqKBelsEg=",
+                                                             "dateModifiedRaw":  "2026/09/15 07:08:51.076",
+                                                             "dateModifiedUtc":  "2026-09-15T07:08:51.0760000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\TIA-Claude\\30-tools\\mcp\\tia-create\\bin\\v20\\TiaMcpServer.exe",
+                                                                                "DateModified":  "2026/09/15 07:08:51.076",
+                                                                                "FileHash":  "8zG3/XscosxnNISam3NNT1k09HWVG70gFQIqKBelsEg="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\TIA-Claude\\30-tools\\mcp\\tia-create\\bin\\v20\\TiaMcpServer.exe",
+                                                             "entryName":  "Entry (1)"
+                                                         },
+                                                         {
+                                                             "fileHash":  "3DwVeVP5W4d/EZwMyrFQaxsi75vt3bLBOaGxBHqj34g=",
+                                                             "dateModifiedRaw":  "2026/09/28 09:52:05.488",
+                                                             "dateModifiedUtc":  "2026-09-28T09:52:05.4880000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\TIA-Claude\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
+                                                                                "DateModified":  "2026/09/28 09:52:05.488",
+                                                                                "FileHash":  "3DwVeVP5W4d/EZwMyrFQaxsi75vt3bLBOaGxBHqj34g="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\TIA-Claude\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
+                                                             "entryName":  "Entry (10)"
+                                                         },
+                                                         {
+                                                             "fileHash":  "0briN026KrqEIdicJUarAC34uLqQXKBzKzk8MLrkyKs=",
+                                                             "dateModifiedRaw":  "2026/09/28 09:58:32.315",
+                                                             "dateModifiedUtc":  "2026-09-28T09:58:32.3150000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
+                                                                                "DateModified":  "2026/09/28 09:58:32.315",
+                                                                                "FileHash":  "0briN026KrqEIdicJUarAC34uLqQXKBzKzk8MLrkyKs="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
+                                                             "entryName":  "Entry (11)"
+                                                         },
+                                                         {
+                                                             "fileHash":  "UVsRPVI63fDRvAT4vJdfY0ht96ArxoD9e+JSq3zt85k=",
+                                                             "dateModifiedRaw":  "2026/09/25 10:21:17.677",
+                                                             "dateModifiedUtc":  "2026-09-25T10:21:17.6770000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-create\\bin\\v20\\TiaMcpServer.exe",
+                                                                                "DateModified":  "2026/09/25 10:21:17.677",
+                                                                                "FileHash":  "UVsRPVI63fDRvAT4vJdfY0ht96ArxoD9e+JSq3zt85k="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-create\\bin\\v20\\TiaMcpServer.exe",
+                                                             "entryName":  "Entry (12)"
+                                                         },
+                                                         {
+                                                             "fileHash":  "c3PPo8p7nMFxTKM2RU1fMOski30WZMxtnkqoml4XzD0=",
+                                                             "dateModifiedRaw":  "2026/11/05 11:36:13.621",
+                                                             "dateModifiedUtc":  "2026-11-05T11:36:13.6210000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude-cli-anything\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
+                                                                                "DateModified":  "2026/11/05 11:36:13.621",
+                                                                                "FileHash":  "c3PPo8p7nMFxTKM2RU1fMOski30WZMxtnkqoml4XzD0="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude-cli-anything\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
+                                                             "entryName":  "Entry (13)"
+                                                         },
+                                                         {
+                                                             "fileHash":  "vUGbYo01CiKs/HRmOIATnCqPXjVyfYdBsLoaac4YPN4=",
+                                                             "dateModifiedRaw":  "2026/11/06 09:38:33.006",
+                                                             "dateModifiedUtc":  "2026-11-06T09:38:33.0060000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude-cli-anything\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
+                                                                                "DateModified":  "2026/11/06 09:38:33.006",
+                                                                                "FileHash":  "vUGbYo01CiKs/HRmOIATnCqPXjVyfYdBsLoaac4YPN4="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude-cli-anything\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
+                                                             "entryName":  "Entry (14)"
+                                                         },
+                                                         {
+                                                             "fileHash":  "e+fhVam6cOH/uHCAM0YoZe2XB9HsfC75mRbgnNYCjo0=",
+                                                             "dateModifiedRaw":  "2026/11/09 13:01:46.289",
+                                                             "dateModifiedUtc":  "2026-11-09T13:01:46.2890000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude-cli-anything\\30-tools\\mcp\\tia-create\\bin\\v20\\TiaMcpServer.exe",
+                                                                                "DateModified":  "2026/11/09 13:01:46.289",
+                                                                                "FileHash":  "e+fhVam6cOH/uHCAM0YoZe2XB9HsfC75mRbgnNYCjo0="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude-cli-anything\\30-tools\\mcp\\tia-create\\bin\\v20\\TiaMcpServer.exe",
+                                                             "entryName":  "Entry (15)"
+                                                         },
+                                                         {
+                                                             "fileHash":  "IBDk/zHtXq5N1TzgTlllSj10FqRnCmpDubocHXDymQI=",
+                                                             "dateModifiedRaw":  "2026/09/15 13:13:26.989",
+                                                             "dateModifiedUtc":  "2026-09-15T13:13:26.9890000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\TIA-Claude\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
+                                                                                "DateModified":  "2026/09/15 13:13:26.989",
+                                                                                "FileHash":  "IBDk/zHtXq5N1TzgTlllSj10FqRnCmpDubocHXDymQI="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\TIA-Claude\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
+                                                             "entryName":  "Entry (2)"
+                                                         },
+                                                         {
+                                                             "fileHash":  "MQZHdpHzW9iW979XvDU+VBG1nhRrjI3v0jzV5Cr8jXA=",
+                                                             "dateModifiedRaw":  "2026/09/21 09:20:14.863",
+                                                             "dateModifiedUtc":  "2026-09-21T09:20:14.8630000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\TIA-Claude\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
+                                                                                "DateModified":  "2026/09/21 09:20:14.863",
+                                                                                "FileHash":  "MQZHdpHzW9iW979XvDU+VBG1nhRrjI3v0jzV5Cr8jXA="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\TIA-Claude\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
+                                                             "entryName":  "Entry (3)"
+                                                         },
+                                                         {
+                                                             "fileHash":  "rYlm2Y8RgBiaYS0OZkM5kUv95j3SU6AkTkXJubNqHeo=",
+                                                             "dateModifiedRaw":  "2026/09/22 12:14:48.287",
+                                                             "dateModifiedUtc":  "2026-09-22T12:14:48.2870000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\TIA-Claude\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
+                                                                                "DateModified":  "2026/09/22 12:14:48.287",
+                                                                                "FileHash":  "rYlm2Y8RgBiaYS0OZkM5kUv95j3SU6AkTkXJubNqHeo="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\TIA-Claude\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
+                                                             "entryName":  "Entry (4)"
+                                                         },
+                                                         {
+                                                             "fileHash":  "rYlm2Y8RgBiaYS0OZkM5kUv95j3SU6AkTkXJubNqHeo=",
+                                                             "dateModifiedRaw":  "2026/09/22 13:01:57.776",
+                                                             "dateModifiedUtc":  "2026-09-22T13:01:57.7760000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\TIA-Claude\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
+                                                                                "DateModified":  "2026/09/22 13:01:57.776",
+                                                                                "FileHash":  "rYlm2Y8RgBiaYS0OZkM5kUv95j3SU6AkTkXJubNqHeo="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\TIA-Claude\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
+                                                             "entryName":  "Entry (5)"
+                                                         },
+                                                         {
+                                                             "fileHash":  "5IZp3T1hd9fXzMaPBJQB/Tbu03dm+qBI/tjqz7foBes=",
+                                                             "dateModifiedRaw":  "2026/09/25 10:14:35.817",
+                                                             "dateModifiedUtc":  "2026-09-25T10:14:35.8170000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\TIA-Claude\\90-tmp\\tia-create-src-audit-20260925\\tools\\tiaportal-mcp\\src\\TiaMcpServer\\bin-v20\\Release\\net481\\TiaMcpServer.exe",
+                                                                                "DateModified":  "2026/09/25 10:14:35.817",
+                                                                                "FileHash":  "5IZp3T1hd9fXzMaPBJQB/Tbu03dm+qBI/tjqz7foBes="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\TIA-Claude\\90-tmp\\tia-create-src-audit-20260925\\tools\\tiaportal-mcp\\src\\TiaMcpServer\\bin-v20\\Release\\net481\\TiaMcpServer.exe",
+                                                             "entryName":  "Entry (6)"
+                                                         },
+                                                         {
+                                                             "fileHash":  "UVsRPVI63fDRvAT4vJdfY0ht96ArxoD9e+JSq3zt85k=",
+                                                             "dateModifiedRaw":  "2026/09/25 10:21:17.677",
+                                                             "dateModifiedUtc":  "2026-09-25T10:21:17.6770000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\TIA-Claude\\30-tools\\mcp\\tia-create\\bin\\v20\\TiaMcpServer.exe",
+                                                                                "DateModified":  "2026/09/25 10:21:17.677",
+                                                                                "FileHash":  "UVsRPVI63fDRvAT4vJdfY0ht96ArxoD9e+JSq3zt85k="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\TIA-Claude\\30-tools\\mcp\\tia-create\\bin\\v20\\TiaMcpServer.exe",
+                                                             "entryName":  "Entry (7)"
+                                                         },
+                                                         {
+                                                             "fileHash":  "6z1fO7eo5fZMe4U1LggQPurL2FNiMreMkSuxRBZ45Bo=",
+                                                             "dateModifiedRaw":  "2026/09/28 08:44:01.984",
+                                                             "dateModifiedUtc":  "2026-09-28T08:44:01.9840000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\TIA-Claude\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
+                                                                                "DateModified":  "2026/09/28 08:44:01.984",
+                                                                                "FileHash":  "6z1fO7eo5fZMe4U1LggQPurL2FNiMreMkSuxRBZ45Bo="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\TIA-Claude\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
+                                                             "entryName":  "Entry (8)"
+                                                         },
+                                                         {
+                                                             "fileHash":  "dPopMm6b26hU3i2BjM+Aq2B0VkaM4/SbpH5Rv3yGMr4=",
+                                                             "dateModifiedRaw":  "2026/09/28 09:42:44.834",
+                                                             "dateModifiedUtc":  "2026-09-28T09:42:44.8340000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\TIA-Claude\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
+                                                                                "DateModified":  "2026/09/28 09:42:44.834",
+                                                                                "FileHash":  "dPopMm6b26hU3i2BjM+Aq2B0VkaM4/SbpH5Rv3yGMr4="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\TIA-Claude\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
+                                                             "entryName":  "Entry (9)"
+                                                         }
+                                                     ],
+                                         "registryPath":  "Microsoft.PowerShell.Core\\Registry::HKEY_LOCAL_MACHINE\\SOFTWARE\\Siemens\\Automation\\Openness\\20.0\\Whitelist\\TiaMcpServer.exe",
+                                         "exeName":  "TiaMcpServer.exe",
+                                         "entryCount":  16
+                                     },
+                                     {
+                                         "entries":  [
+                                                         {
+                                                             "fileHash":  "vIH9t+bwdjcGnoyvdwdq+RXOyI3eX4Eq1RNJvr93gkc=",
+                                                             "dateModifiedRaw":  "2026/11/12 11:01:55.994",
+                                                             "dateModifiedUtc":  "2026-11-12T11:01:55.9940000Z",
+                                                             "properties":  {
+                                                                                "Path":  "C:\\Users\\jose.mellid\\AppData\\Local\\Temp\\opencode\\TiaValidation2\\TiaValidation\\bin\\Release\\net48\\TiaValidation.exe",
+                                                                                "DateModified":  "2026/11/12 11:01:55.994",
+                                                                                "FileHash":  "vIH9t+bwdjcGnoyvdwdq+RXOyI3eX4Eq1RNJvr93gkc="
+                                                                            },
+                                                             "path":  "C:\\Users\\jose.mellid\\AppData\\Local\\Temp\\opencode\\TiaValidation2\\TiaValidation\\bin\\Release\\net48\\TiaValidation.exe",
+                                                             "entryName":  "Entry"
+                                                         }
+                                                     ],
+                                         "registryPath":  "Microsoft.PowerShell.Core\\Registry::HKEY_LOCAL_MACHINE\\SOFTWARE\\Siemens\\Automation\\Openness\\20.0\\Whitelist\\TiaValidation.exe",
+                                         "exeName":  "TiaValidation.exe",
+                                         "entryCount":  1
+                                     }
+                                 ]
+                  },
+    "inventory":  [
+                      {
+                          "path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude-openness-v20-fix\\30-tools\\openness\\bin\\Release\\net48\\TiaClaude.DirectOpennessProbe.exe",
+                          "source":  "openness-probe",
+                          "name":  "TiaClaude.DirectOpennessProbe.exe",
+                          "lastWriteTimeUtc":  "2026-11-12T12:31:12.2666902Z",
+                          "version":  "1.0.0.0",
+                          "exists":  true,
+                          "lastWriteTimeNormalized":  "2026-11-12T12:31:12.2660000Z",
+                          "hashHex":  "68392c6b3b4752a5c0bcb79770f503cc1adf99eeed08e4085dfde7a90ac60f34",
+                          "relevance":  "sonda-diagnostico",
+                          "worktree":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude-openness-v20-fix",
+                          "rawPath":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude-openness-v20-fix\\30-tools\\openness\\bin\\Release\\net48\\TiaClaude.DirectOpennessProbe.exe",
+                          "hashReadable":  true,
+                          "hashBase64":  "aDksaztHUqXAvLeXcPUDzBrfme7tCOQIXf3nqQrGDzQ="
+                      },
+                      {
+                          "path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
+                          "source":  "tia-inspect",
+                          "name":  "TiaMcpServer.exe",
+                          "lastWriteTimeUtc":  "2026-09-28T09:58:32.3156110Z",
+                          "version":  "0.1.0.0",
+                          "exists":  true,
+                          "lastWriteTimeNormalized":  "2026-09-28T09:58:32.3150000Z",
+                          "hashHex":  "d1bae2374dba2aba8421d89c2546ab002df8b8ba905ca0732b393c30bae4c8ab",
+                          "relevance":  "operativo-mcp",
+                          "worktree":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude",
+                          "rawPath":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
+                          "hashReadable":  true,
+                          "hashBase64":  "0briN026KrqEIdicJUarAC34uLqQXKBzKzk8MLrkyKs="
+                      },
+                      {
+                          "path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-create\\bin\\v20\\TiaMcpServer.exe",
+                          "source":  "tia-create",
+                          "name":  "TiaMcpServer.exe",
+                          "lastWriteTimeUtc":  "2026-09-25T10:21:17.6772360Z",
+                          "version":  "2.7.2.0",
+                          "exists":  true,
+                          "lastWriteTimeNormalized":  "2026-09-25T10:21:17.6770000Z",
+                          "hashHex":  "515b113d523addf0d1bc04f8bc975f63486df7a02bc680fd7be252ab7cedf399",
+                          "relevance":  "operativo-mcp",
+                          "worktree":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude",
+                          "rawPath":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-create\\bin\\v20\\TiaMcpServer.exe",
+                          "hashReadable":  true,
+                          "hashBase64":  "UVsRPVI63fDRvAT4vJdfY0ht96ArxoD9e+JSq3zt85k="
+                      },
+                      {
+                          "path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-create-openness-cli\\bin\\Release\\net48\\TiaClaude.OpennessCli.exe",
+                          "source":  "tia-create-openness-cli",
+                          "name":  "TiaClaude.OpennessCli.exe",
+                          "lastWriteTimeUtc":  "2026-11-04T06:47:11.9134990Z",
+                          "version":  "1.0.0.0",
+                          "exists":  true,
+                          "lastWriteTimeNormalized":  "2026-11-04T06:47:11.9130000Z",
+                          "hashHex":  "99ccc6971197b3c39f08f67924f94d475127933cc110eebd5c55b5771a645203",
+                          "relevance":  "operativo-cli",
+                          "worktree":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude",
+                          "rawPath":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-create-openness-cli\\bin\\Release\\net48\\TiaClaude.OpennessCli.exe",
+                          "hashReadable":  true,
+                          "hashBase64":  "mczGlxGXs8OfCPZ5JPlNR1EnkzzBEO69XFW1dxpkUgM="
+                      },
+                      {
+                          "path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\openness\\bin\\Release\\net48\\TiaClaude.DirectOpennessProbe.exe",
+                          "source":  "openness-probe",
+                          "name":  "TiaClaude.DirectOpennessProbe.exe",
+                          "lastWriteTimeUtc":  "2026-11-03T12:46:50.7498472Z",
+                          "version":  "1.0.0.0",
+                          "exists":  true,
+                          "lastWriteTimeNormalized":  "2026-11-03T12:46:50.7490000Z",
+                          "hashHex":  "bd3945e4026fa8e1cccaf2d9517c201521a7a5ca5a293ab5ddbac673a0722404",
+                          "relevance":  "sonda-diagnostico",
+                          "worktree":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude",
+                          "rawPath":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\openness\\bin\\Release\\net48\\TiaClaude.DirectOpennessProbe.exe",
+                          "hashReadable":  true,
+                          "hashBase64":  "vTlF5AJvqOHMyvLZUXwgFSGnpcpaKTq13brGc6ByJAQ="
+                      },
+                      {
+                          "path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude-cli-anything\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
+                          "source":  "tia-inspect",
+                          "name":  "TiaMcpServer.exe",
+                          "lastWriteTimeUtc":  "2026-11-06T09:38:33.0065841Z",
+                          "version":  "0.1.0.0",
+                          "exists":  true,
+                          "lastWriteTimeNormalized":  "2026-11-06T09:38:33.0060000Z",
+                          "hashHex":  "bd419b628d350a22acfc74663880139c2a8f5e35727d8741b0ba1a69ce183cde",
+                          "relevance":  "operativo-mcp",
+                          "worktree":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude-cli-anything",
+                          "rawPath":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude-cli-anything\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
+                          "hashReadable":  true,
+                          "hashBase64":  "vUGbYo01CiKs/HRmOIATnCqPXjVyfYdBsLoaac4YPN4="
+                      },
+                      {
+                          "path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude-cli-anything\\30-tools\\mcp\\tia-create\\bin\\v20\\TiaMcpServer.exe",
+                          "source":  "tia-create",
+                          "name":  "TiaMcpServer.exe",
+                          "lastWriteTimeUtc":  "2026-11-09T13:01:46.2899245Z",
+                          "version":  "2.7.2.0",
+                          "exists":  true,
+                          "lastWriteTimeNormalized":  "2026-11-09T13:01:46.2890000Z",
+                          "hashHex":  "7be7e155a9ba70e1ffb8708033462865ed9707d1ec7c2ef99916e09cd6028e8d",
+                          "relevance":  "operativo-mcp",
+                          "worktree":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude-cli-anything",
+                          "rawPath":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude-cli-anything\\30-tools\\mcp\\tia-create\\bin\\v20\\TiaMcpServer.exe",
+                          "hashReadable":  true,
+                          "hashBase64":  "e+fhVam6cOH/uHCAM0YoZe2XB9HsfC75mRbgnNYCjo0="
+                      }
+                  ],
+    "comparison":  [
+                       {
+                           "isValid":  false,
+                           "path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude-openness-v20-fix\\30-tools\\openness\\bin\\Release\\net48\\TiaClaude.DirectOpennessProbe.exe",
+                           "evidence":  [
+                                            "MISSING: no existe ninguna entrada de whitelist para el ejecutable TiaClaude.DirectOpennessProbe.exe",
+                                            "Se producira ventana de autorizacion al conectar"
+                                        ],
+                           "version":  "1.0.0.0",
+                           "hashBase64":  "aDksaztHUqXAvLeXcPUDzBrfme7tCOQIXf3nqQrGDzQ=",
+                           "matchedEntry":  null,
+                           "exists":  true,
+                           "hashReadable":  true,
+                           "authorizationStatus":  "MISSING",
+                           "lastWriteTimeUtc":  "2026-11-12T12:31:12.2666902Z",
+                           "relevance":  "sonda-diagnostico",
+                           "lastWriteTimeNormalized":  "2026-11-12T12:31:12.2660000Z",
+                           "hashHex":  "68392c6b3b4752a5c0bcb79770f503cc1adf99eeed08e4085dfde7a90ac60f34",
+                           "source":  "openness-probe",
+                           "whitelistGroupFound":  false,
+                           "statusReason":  "MISSING: no existe ninguna entrada de whitelist para el ejecutable TiaClaude.DirectOpennessProbe.exe",
+                           "exeName":  "TiaClaude.DirectOpennessProbe.exe",
+                           "isAuthorized":  false,
+                           "whitelistCandidateCount":  0
+                       },
+                       {
+                           "isValid":  true,
+                           "path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
+                           "evidence":  [
+                                            "VALID: ruta, fecha (UTC/milisegundos) y SHA-256 coinciden con la sub-entrada Entry"
+                                        ],
+                           "version":  "0.1.0.0",
+                           "hashBase64":  "0briN026KrqEIdicJUarAC34uLqQXKBzKzk8MLrkyKs=",
+                           "matchedEntry":  "Entry",
+                           "exists":  true,
+                           "hashReadable":  true,
+                           "authorizationStatus":  "VALID",
+                           "lastWriteTimeUtc":  "2026-09-28T09:58:32.3156110Z",
+                           "relevance":  "operativo-mcp",
+                           "lastWriteTimeNormalized":  "2026-09-28T09:58:32.3150000Z",
+                           "hashHex":  "d1bae2374dba2aba8421d89c2546ab002df8b8ba905ca0732b393c30bae4c8ab",
+                           "source":  "tia-inspect",
+                           "whitelistGroupFound":  true,
+                           "statusReason":  "VALID: ruta, fecha (UTC/milisegundos) y SHA-256 coinciden con la sub-entrada Entry",
+                           "exeName":  "TiaMcpServer.exe",
+                           "isAuthorized":  true,
+                           "whitelistCandidateCount":  16
+                       },
+                       {
+                           "isValid":  true,
+                           "path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-create\\bin\\v20\\TiaMcpServer.exe",
+                           "evidence":  [
+                                            "VALID: ruta, fecha (UTC/milisegundos) y SHA-256 coinciden con la sub-entrada Entry (12)"
+                                        ],
+                           "version":  "2.7.2.0",
+                           "hashBase64":  "UVsRPVI63fDRvAT4vJdfY0ht96ArxoD9e+JSq3zt85k=",
+                           "matchedEntry":  "Entry (12)",
+                           "exists":  true,
+                           "hashReadable":  true,
+                           "authorizationStatus":  "VALID",
+                           "lastWriteTimeUtc":  "2026-09-25T10:21:17.6772360Z",
+                           "relevance":  "operativo-mcp",
+                           "lastWriteTimeNormalized":  "2026-09-25T10:21:17.6770000Z",
+                           "hashHex":  "515b113d523addf0d1bc04f8bc975f63486df7a02bc680fd7be252ab7cedf399",
+                           "source":  "tia-create",
+                           "whitelistGroupFound":  true,
+                           "statusReason":  "VALID: ruta, fecha (UTC/milisegundos) y SHA-256 coinciden con la sub-entrada Entry (12)",
+                           "exeName":  "TiaMcpServer.exe",
+                           "isAuthorized":  true,
+                           "whitelistCandidateCount":  16
+                       },
+                       {
+                           "isValid":  false,
+                           "path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\mcp\\tia-create-openness-cli\\bin\\Release\\net48\\TiaClaude.OpennessCli.exe",
+                           "evidence":  [
+                                            "STALE: la ruta coincide con Entry pero la fecha y/o el SHA-256 difieren"
+                                        ],
+                           "version":  "1.0.0.0",
+                           "hashBase64":  "mczGlxGXs8OfCPZ5JPlNR1EnkzzBEO69XFW1dxpkUgM=",
+                           "matchedEntry":  "Entry (9)",
+                           "exists":  true,
+                           "hashReadable":  true,
+                           "authorizationStatus":  "STALE",
+                           "lastWriteTimeUtc":  "2026-11-04T06:47:11.9134990Z",
+                           "relevance":  "operativo-cli",
+                           "lastWriteTimeNormalized":  "2026-11-04T06:47:11.9130000Z",
+                           "hashHex":  "99ccc6971197b3c39f08f67924f94d475127933cc110eebd5c55b5771a645203",
+                           "source":  "tia-create-openness-cli",
+                           "whitelistGroupFound":  true,
+                           "statusReason":  "STALE: la ruta coincide con Entry pero la fecha y/o el SHA-256 difieren",
+                           "exeName":  "TiaClaude.OpennessCli.exe",
+                           "isAuthorized":  false,
+                           "whitelistCandidateCount":  10
+                       },
+                       {
+                           "isValid":  false,
+                           "path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\30-tools\\openness\\bin\\Release\\net48\\TiaClaude.DirectOpennessProbe.exe",
+                           "evidence":  [
+                                            "MISSING: no existe ninguna entrada de whitelist para el ejecutable TiaClaude.DirectOpennessProbe.exe",
+                                            "Se producira ventana de autorizacion al conectar"
+                                        ],
+                           "version":  "1.0.0.0",
+                           "hashBase64":  "vTlF5AJvqOHMyvLZUXwgFSGnpcpaKTq13brGc6ByJAQ=",
+                           "matchedEntry":  null,
+                           "exists":  true,
+                           "hashReadable":  true,
+                           "authorizationStatus":  "MISSING",
+                           "lastWriteTimeUtc":  "2026-11-03T12:46:50.7498472Z",
+                           "relevance":  "sonda-diagnostico",
+                           "lastWriteTimeNormalized":  "2026-11-03T12:46:50.7490000Z",
+                           "hashHex":  "bd3945e4026fa8e1cccaf2d9517c201521a7a5ca5a293ab5ddbac673a0722404",
+                           "source":  "openness-probe",
+                           "whitelistGroupFound":  false,
+                           "statusReason":  "MISSING: no existe ninguna entrada de whitelist para el ejecutable TiaClaude.DirectOpennessProbe.exe",
+                           "exeName":  "TiaClaude.DirectOpennessProbe.exe",
+                           "isAuthorized":  false,
+                           "whitelistCandidateCount":  0
+                       },
+                       {
+                           "isValid":  true,
+                           "path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude-cli-anything\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
+                           "evidence":  [
+                                            "VALID: ruta, fecha (UTC/milisegundos) y SHA-256 coinciden con la sub-entrada Entry (14)"
+                                        ],
+                           "version":  "0.1.0.0",
+                           "hashBase64":  "vUGbYo01CiKs/HRmOIATnCqPXjVyfYdBsLoaac4YPN4=",
+                           "matchedEntry":  "Entry (14)",
+                           "exists":  true,
+                           "hashReadable":  true,
+                           "authorizationStatus":  "VALID",
+                           "lastWriteTimeUtc":  "2026-11-06T09:38:33.0065841Z",
+                           "relevance":  "operativo-mcp",
+                           "lastWriteTimeNormalized":  "2026-11-06T09:38:33.0060000Z",
+                           "hashHex":  "bd419b628d350a22acfc74663880139c2a8f5e35727d8741b0ba1a69ce183cde",
+                           "source":  "tia-inspect",
+                           "whitelistGroupFound":  true,
+                           "statusReason":  "VALID: ruta, fecha (UTC/milisegundos) y SHA-256 coinciden con la sub-entrada Entry (14)",
+                           "exeName":  "TiaMcpServer.exe",
+                           "isAuthorized":  true,
+                           "whitelistCandidateCount":  16
+                       },
+                       {
+                           "isValid":  true,
+                           "path":  "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude-cli-anything\\30-tools\\mcp\\tia-create\\bin\\v20\\TiaMcpServer.exe",
+                           "evidence":  [
+                                            "VALID: ruta, fecha (UTC/milisegundos) y SHA-256 coinciden con la sub-entrada Entry (15)"
+                                        ],
+                           "version":  "2.7.2.0",
+                           "hashBase64":  "e+fhVam6cOH/uHCAM0YoZe2XB9HsfC75mRbgnNYCjo0=",
+                           "matchedEntry":  "Entry (15)",
+                           "exists":  true,
+                           "hashReadable":  true,
+                           "authorizationStatus":  "VALID",
+                           "lastWriteTimeUtc":  "2026-11-09T13:01:46.2899245Z",
+                           "relevance":  "operativo-mcp",
+                           "lastWriteTimeNormalized":  "2026-11-09T13:01:46.2890000Z",
+                           "hashHex":  "7be7e155a9ba70e1ffb8708033462865ed9707d1ec7c2ef99916e09cd6028e8d",
+                           "source":  "tia-create",
+                           "whitelistGroupFound":  true,
+                           "statusReason":  "VALID: ruta, fecha (UTC/milisegundos) y SHA-256 coinciden con la sub-entrada Entry (15)",
+                           "exeName":  "TiaMcpServer.exe",
+                           "isAuthorized":  true,
+                           "whitelistCandidateCount":  16
+                       }
+                   ],
+    "summary":  {
+                    "totalExecutables":  7,
+                    "validCount":  4,
+                    "staleCount":  1,
+                    "missingCount":  2,
+                    "unknownCount":  0,
+                    "notValidCount":  3,
+                    "whitelistedCount":  4,
+                    "notWhitelistedCount":  3,
+                    "allWhitelisted":  false,
+                    "operationalCount":  5,
+                    "probeCount":  2,
+                    "invariants":  {
+                                       "total":  7,
+                                       "validPlusNotValidEqualsTotal":  true,
+                                       "statusSum":  7,
+                                       "validPlusNotValid":  7,
+                                       "statusSumEqualsTotal":  true
+                                   }
+                },
+    "recommendations":  [
+                            "Ejecutables sin autorizacion (MISSING): 2. Provocaran dialogo de autorizacion al conectar.",
+                            "Ejecutables con autorizacion historica obsoleta (STALE): 1. Requieren re-autorizacion mediante el dialogo de TIA Portal."
+                        ]
+}
