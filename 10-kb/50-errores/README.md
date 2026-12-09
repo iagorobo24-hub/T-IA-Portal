@@ -835,3 +835,18 @@ pulsar Load mientras la fila Compile del Load preview siga en rojo.
 Fuentes: [niveles de acceso S7-1500, STEP 7 V20](https://docs.tia.siemens.cloud/r/en-us/v20/functional-description-of-s7-1500-cpus-s7-1500/setting-the-operating-behavior-s7-1500/protection-security-s7-1500/settings-for-access-levels-s7-1500/configuring-access-levels-s7-1500)
 y [Access level setting, Openness V20](https://docs.tia.siemens.cloud/r/en-us/v20/tia-portal-openness-api-for-automation-of-engineering-workflows/tia-portal-openness-api/functions-for-accessing-the-data-of-a-plc-device/functions-for-accessing-plc-service/access-level-setting).
 
+### `ExportAsDocuments` / `ImportBlocksFromDocuments` rechazan bloques SCL en TIA V20 sin Update 4
+
+**Síntoma:** `ExportAsDocuments` devuelve `SIMATIC SD export failed due to project modifications made with a TIA Portal version earlier than V20 Update 4`. `ImportBlocksFromDocuments` con `.s7dcl` responde `Failure: 整个文档未导入` (documento completo rechazado). `ExportBlock` (XML SimaticML) sí funciona para lectura.
+
+**Causa:** el proyecto `DEMO-Cinta01` fue creado con una versión de TIA Portal **anterior a V20 Update 4**. La exportación/importación en formato SIMATIC SD (`.s7dcl`/`.s7res`) para bloques SCL solo está disponible desde **V20 Update 4**. Sin el Add-In `SimaticSdEnabler` (SIOS ID 109994073) instalado, `tia-create` no puede ni exportar ni importar bloques SCL mediante documentos.
+
+**Arreglo:** usar `ExportBlock` (XML SimaticML) para leer/exportar bloques existentes. Para modificar un bloque SCL:
+1. Exportar con `ExportBlock` → XML
+2. Editar el XML manualmente (o generar uno nuevo)
+3. Re-importar con `ImportBlock` (XML SimaticML), no con `ImportBlocksFromDocuments`/.s7dcl
+
+O instalar el Add-In `SimaticSdEnabler` si se necesita importación/exportación masiva de `.s7dcl`.
+
+**Evidencia:** error de `ExportAsDocuments` y `ImportBlocksFromDocuments` en sesión aislada del 2026-12-09 con `DEMO-Cinta01` (TIA V20 Update 7). `ExportBlock` generó `FB_Motor.xml` (29860 bytes) con éxito.
+
