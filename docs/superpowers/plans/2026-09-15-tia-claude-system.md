@@ -42,7 +42,7 @@
 - [x] Run the test and verify it fails because the script does not exist.
 - [x] Implement the script using read-only PowerShell queries and invoke the existing MCP doctor through the checked-in executable.
 - [x] Run the test and verify the output is valid JSON and contains the current V20 installation.
-- [x] Run the report against `C:\Users\jose.mellid\TIA-Claude\70-runs\environment\latest.json` and record the actual current values.
+- [x] Run the report against `<PRIVATE_WINDOWS_PROFILE>\TIA-Claude\70-runs\environment\latest.json` and record the actual current values.
 
 ### Task 0.2: Correct stale status documentation
 

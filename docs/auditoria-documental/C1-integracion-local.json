@@ -1,0 +1,54 @@
+{
+  "observed_at": "2026-11-13T08:38:39.897586+01:00",
+  "head": "d1db3c6",
+  "branch": "feat/cli-anything",
+  "status": "LOCAL_CLI_INTEGRATED_UNCOMMITTED",
+  "files": [
+    {
+      "relative_path": "30-tools/cli/agent-harness/cli_anything/tia/utils/binding.py",
+      "sha256_before": "d5acba6ee794019a977b59f83bd5f6d1ecb8b5bc0763ab972badb0c87773f5d9",
+      "sha256_expected_after": "5430449efe48d517dd4739f825102d8a77b3e5d663f7ce37169d8f6a0adde9ba"
+    },
+    {
+      "relative_path": "30-tools/cli/agent-harness/cli_anything/tia/tia_cli.py",
+      "sha256_before": "df44af56527e4790fe91a5ea5ef322cf7a4b58829431796cb8eda8ac2ba3bc5c",
+      "sha256_expected_after": "4bf8df4146711034eca12d4ca5d22b1c5bab7524f4885b01b481850fba7f174f"
+    },
+    {
+      "relative_path": "30-tools/cli/agent-harness/cli_anything/tia/core/engine.py",
+      "sha256_before": "df572ef389a24e378e8edc0bbaac2b088f312e3f807687dbb2755c9871702a86",
+      "sha256_expected_after": "5275abe9d8f08c7d2ce43711038ae147835dd1ccb561ce4b7801e775ddddf174"
+    },
+    {
+      "relative_path": "30-tools/cli/agent-harness/tests/test_control.py",
+      "sha256_before": "30ab88ccb264714adcdf2346192a58d914d5cfbac336446b6b274c67baa72de3",
+      "sha256_expected_after": "975eada7316eb1ae180532b09194e6f127f2cd46225a3b3a4b31a739aef3f562"
+    },
+    {
+      "relative_path": "30-tools/cli/agent-harness/tests/test_c1_binding_identity.py",
+      "sha256_before": "",
+      "sha256_expected_after": "1161fe865a00578945c0ff622ff0ab8a6660d2a28f672b5254dd795f3221dd04"
+    }
+  ],
+  "patch_sha256": "2b6331e2f80a33cb171da7d51ef74572971d6556b94208d11ae1fbdb982b0ff1",
+  "backup_temp_directory": "OMITTED_LOCAL_PRIVATE_TEMP_BACKUP",
+  "staged": false,
+  "runtime_live_tested": false,
+  "verified_at": "2026-11-13T08:43:42.578349+01:00",
+  "sha256_patch": "6768d22f476102610a995554d6e839a54a301a73efa2bb1c2b4d969d49cc7f64",
+  "patch_replay": "PASS_EXACT_SHA256_5_OF_5",
+  "current_cli_files_modified": true,
+  "offline_regressions": {
+    "passed": 184,
+    "failed": 0,
+    "exit_code": 0,
+    "environment": "TIA_CLI_HOME isolated, TIA_CLI_TRANSPORT mock"
+  },
+  "real_mcp_contract_review": "STATIC_CSHARP_SOURCE + SYNTHETIC_FIXTURES; no live TIA attach or project read",
+  "gates_py_changed": false,
+  "untracked_test_file_added": true,
+  "git_actions": [
+    "working_tree_edit_only"
+  ],
+  "git_remote_ci": "NOT_RUN"
+}

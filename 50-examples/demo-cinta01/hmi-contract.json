@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "generatedAt": "2026-10-22T07:16:55.3053041+02:00",
-  "project": "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\40-projects\\DEMO-Cinta01\\tia\\DEMO-Cinta01\\DEMO-Cinta01.ap20",
+  "project": "C:\\T-IA-Portal\\40-projects\\DEMO-Cinta01\\tia\\DEMO-Cinta01\\DEMO-Cinta01.ap20",
   "hmiSoftwarePath": "HMI_RT_1",
   "plcName": "PLC_1",
   "plcTagCount": 10,
@@ -163,5 +163,5 @@
     }
   ],
   "scope": "Verifica el contrato HMI-PLC leyendo el proyecto. NO comprueba la HMI en runtime: eso exige WinCC Unified Runtime instalado y arrancado.",
-  "reportPath": "C:\\Users\\jose.mellid\\AppData\\Local\\Temp\\tia-hmi-contract-457bbab8.json"
+  "reportPath": "C:\\EXAMPLE_PROFILE\\AppData\\Local\\Temp\\tia-hmi-contract-457bbab8.json"
 }

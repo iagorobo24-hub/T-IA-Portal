@@ -20,7 +20,8 @@ Es un proyecto personal de investigación sobre automatización industrial, **no
 [Estado](#estado-del-proyecto) ·
 [Inicio rápido](#inicio-rápido) ·
 [Límites](#límites-conocidos) ·
-[Estructura](#estructura-del-proyecto)
+[Estructura](#estructura-del-proyecto) ·
+[Guía de navegación por perfil](docs/README.md)
 
 </div>
 
@@ -35,12 +36,17 @@ Es un proyecto personal de investigación sobre automatización industrial, **no
 | 📏 **Estándares** | [`20-standards/`](20-standards/): nomenclatura, estilo SCL, estructura de proyecto y definición de «terminado». |
 | 🧩 **Bloques SCL propios** | [`60-library/blocks/`](60-library/blocks/): motor, válvula, plantilla de secuencia, modos y alarma. |
 | 🔌 **Dos servidores MCP** | `tia-inspect` (leer y exportar) y `tia-create` (crear), con perfiles `read`, `write`, `create` y `full`. Se compilan desde sus fuentes con `build.ps1` y parches propios. |
-| 🧪 **Pruebas y checks** | 44 scripts de prueba en [`30-tools/tests/`](30-tools/tests/) y un runner, [`Run-WorkspaceChecks.ps1`](30-tools/scripts/Run-WorkspaceChecks.ps1). |
-| 🎓 **Ejemplos** | [`50-examples/`](50-examples/): proyectos TIA de terceros, con ficha de lo que enseña cada uno, para probar sin tocar nada de un cliente. |
+| 💻 **CLI experimental (en integración)** | `cli-anything-tia` (ruta local `30-tools/cli/agent-harness/README.md`, **no versionada en este HEAD**) está presente en el worktree local de integración; sin aceptación global de todas sus operaciones live ni garantía de distribución en un clon limpio. |
+| 🧪 **Pruebas y checks** | pruebas PowerShell en [`30-tools/tests/`](30-tools/tests/) y un runner, [`Run-WorkspaceChecks.ps1`](30-tools/scripts/Run-WorkspaceChecks.ps1). |
+| 🎓 **Ejemplos** | [`50-examples/`](50-examples/): material propio y fichas de terceros; no se redistribuye código externo sin licencia acreditada. |
 
 **Para quién es:** quien quiera experimentar con agentes de IA sobre TIA Portal y necesite una base prudente: lectura por defecto, escritura solo en copias desechables y cada resultado clasificado como verificado, supuesto, no verificado o bloqueado.
 
+**Elige tu recorrido:** [ingeniería, usuario de agente, mantenimiento o auditoría](docs/README.md). Cada perfil dispone de enlaces a seguridad, primer uso, arquitectura y capacidades. El [índice de decisiones](00-meta/decisiones/README.md) permite consultar los ADR sin confundir sus fotografías históricas con el estado presente.
+
 ## Cómo funciona
+
+**Arquitectura contrastada (DOC-V2 D4):** [capas, contratos efectivos, seguridad, límites y mapa de impacto](docs/arquitectura-contratos.md). Los gráficos siguientes son **conceptuales e históricos**, no un roster vivo ni una aceptación de la CLI, PLCSIM o HMI.
 
 <img src="docs/img/arquitectura.svg" alt="El agente lee el contrato y la base de conocimiento, usa tia-inspect o tia-create, que llaman a Openness y a TIA Portal V20 sobre un proyecto desechable" width="100%">
 
@@ -50,7 +56,7 @@ Es un proyecto personal de investigación sobre automatización industrial, **no
 
 Las reglas más importantes, tal como las recoge [`AGENTS.md`](AGENTS.md):
 
-- **PLCSIM, libre; hardware físico, nunca sin confirmación explícita en ese momento.** Si no se distingue un destino simulado de uno real, se asume real.
+- **PLCSIM solo con destino virtual inequívoco y todas las compuertas de seguridad superadas; hardware físico, nunca sin confirmación explícita en ese momento.** Si no se distingue un destino simulado de uno real, se asume real.
 - **No se inventa ninguna ruta de Openness:** sale de `GetProjectTree` o no existe.
 - **El agente no escribe LAD a mano.** SCL para la lógica; LAD solo desde recetas o bloques probados.
 - **Escritura solo en un fixture desechable** con manifiesto y copia de seguridad coincidentes (`--isolated --fixture-root --allow-write`).
@@ -61,7 +67,7 @@ Las reglas más importantes, tal como las recoge [`AGENTS.md`](AGENTS.md):
 
 ## Estado del proyecto
 
-Un resumen honesto. La fuente más fiable es [`AGENTS.md`](AGENTS.md) y los informes de `70-runs/` (que no se versionan: se generan en local).
+Resumen de informes fechados, no una prueba live repetida en DOC-V2 D1. La fuente de restricciones para agentes es [`AGENTS.md`](AGENTS.md) y los informes de `70-runs/` (que no se versionan: se generan en local).
 
 | Pieza | Estado | Nota |
 |---|:---:|---|
@@ -70,16 +76,18 @@ Un resumen honesto. La fuente más fiable es [`AGENTS.md`](AGENTS.md) y los info
 | Ciclos offline en fixture aislado (tablas Watch, Instance DB, tablas de tags, grupos de bloques, importar tabla de tags) | ✅ | Recetas [R22 a R26](10-kb/20-recetas/README.md). Solo ingeniería offline, sin CPU. |
 | Bloques SCL de `60-library/` | ✅ | Compilaron con 0 errores y 0 advertencias en TIA V20 (2026-09-14). `FC_Escalado` además se ha ejecutado en CPU virtual (2026-10-21). |
 | Los 7 ejemplos migrados a V20, inventariados y exportados a texto | ✅ | 5 de 7 exportados; hay hallazgos documentados. |
-| Análisis semántico de un snapshot y propuestas SCL | 🟡 | Hay preview y compuertas. La **aplicación** de propuestas está bloqueada por diseño mientras el perfil V20 no registre un importador acotado. |
+| Propuestas y escritura SCL | 🟡 | La ruta `tia-inspect --isolated` presentaba bloqueo por importador. Un informe P2-C de 2026-11-10 documenta una escritura SCL puntual por `tia-create/full` en fixture, con exportación, persistencia y restauración; **no acredita la aceptación general de los runners ni de la CLI**. |
 | Aceptación en PLCSIM Advanced | ✅ | **Verificada en ejecución** (2026-10-21): `FB_AlarmLatch` (65/65 pasos, 9 casos) y `FC_Escalado` (33/33, 9 casos), solo contra CPU virtual. Recetas [R28](10-kb/20-recetas/R28-aceptacion-plcsim.md) y [ADR-015](00-meta/decisiones/ADR-015-estado-real-2026-10-21.md). |
-| HMI (WinCC Unified/Comfort): recetas y aceptación | 🟡 | Documentado (R13, R14, R20), sin verificar en runtime. |
-| Aceptación global (`accepted`) | 🚧 | Sigue en `false`: **PA-1 está cumplido** (proyecto `DEMO-Cinta01` creado desde un spec, 0/0, `Check-TiaStandards` con código 0, y la pregunta de trazabilidad respondida con referencias reales — ADR-016), pero **WinCC Unified Runtime no se ha arrancado nunca** y la simulación HMI sigue siendo el hueco de R13, R14 y R20. Para el alcance **offline de release**, `accepted` sigue en `false` por [R21](10-kb/20-recetas/R21-preflight-offline-release.md): falta el paquete de fixtures golden de la release del servidor, que no se puede generar aquí sin fabricarlo (ver la receta). |
+| HMI (WinCC Unified/Comfort): recetas y aceptación | 🟡 | Unified PC Runtime V20 figura instalado (registro Windows, 2026-11-12), pero no se ha acreditado aceptación funcional de la HMI en runtime. |
+| Aceptación global (`accepted`) | 🚧 | Sigue en `false`: **PA-1 está cumplido** (proyecto `DEMO-Cinta01` creado desde un spec, 0/0, `Check-TiaStandards` con código 0, y la pregunta de trazabilidad respondida con referencias reales — ADR-016), pero **no consta aceptación documentada de la simulación HMI** y la simulación HMI sigue siendo el hueco de R13, R14 y R20. Para el alcance **offline de release**, `accepted` sigue en `false` por [R21](10-kb/20-recetas/R21-preflight-offline-release.md): falta el paquete de fixtures golden de la release del servidor, que no se puede generar aquí sin fabricarlo (ver la receta). |
 | Compatibilidad con TIA Portal V21 | 🚧 | Receta de compilación escrita, sin verificar (ADR-014). |
-| CI en GitHub Actions | ✅ | `master` en verde desde el 2026-10-21: 18 runs seguidos en verde tras el último fallo (2026-10-21 09:59 UTC), el último el 2026-10-22 (`gh run list`). Los dos tests que fallaban eran gates de seguridad que dejaron de ser comprobables. «Dos semanas seguidas» no se cumple antes del 2026-11-04 y el workflow ejecuta también una vez al día para que haya evidencia sin necesidad de commits. |
+| CI en GitHub Actions | 🟡 | El estado descrito el 2026-10-22 es histórico. DOC-V2 D1 no ha comprobado la CI remota actual; revisar los checks actuales antes de atribuirles estado verde. |
 
 ✅ probado · 🟡 implementado, pendiente de validar · 🚧 en construcción.
 
 ## Inicio rápido
+
+**Antes de instalar:** consulta la [guía de primer uso reproducible](docs/guia-inicio.md), que separa clon navegable, CLI en `mock`, MCP con Siemens y paquete portátil. Un clon limpio no incluye los binarios MCP, y el CLI solo está versionado en la rama CLI examinada en DOC-V2 D3. Los comandos siguientes preparan/ejecutan herramientas del entorno: no son una prueba automática sin TIA.
 
 Requisitos (los que no puede aportar este repositorio): **Windows**, **TIA Portal V20 con licencia Siemens**, pertenecer al grupo de Windows `Siemens TIA Openness` y **.NET SDK** para compilar los servidores. Los binarios de los servidores no se versionan.
 
@@ -147,9 +155,9 @@ Detalle en [`capacidades-y-alcance-por-conexion.md`](10-kb/10-openness/capacidad
 
 ## Límites conocidos
 
-- **No es una solución industrial validada.** Ninguna descarga a PLC ni prueba de comportamiento en simulación está aceptada todavía; compilar no equivale a probar el funcionamiento.
-- El estado de aceptación global es `accepted=false`; las pruebas offline de release dependen de un paquete externo que falta.
-- **Solo TIA Portal V20 está operativo.** V19 está preparada pero no soportada; V21 no está verificada.
+- **No es una solución industrial validada.** Existen ensayos históricos aceptados en CPU **virtual** para dos bloques (R28/ADR-015, 2026-10-21) y un E2E SCL puntual reportado en P2-C (2026-11-10), cuyas cuatro exportaciones se han contrastado por hash. **Eso no acredita** aceptación global, simulación HMI, descarga a hardware físico ni seguridad de una planta. Compilar no equivale a probar el funcionamiento.
+- La documentación histórica mantiene aceptación global `accepted=false`; D1 **no ha ejecutado el flujo que recalcula ese estado**. La aceptación offline de release depende de evidencias/fixtures adicionales descritas en R21.
+- El workspace opera principalmente sobre **TIA Portal V20**; el registro Windows muestra **V20 Update 7** y V19 instalado (2026-11-12). La compatibilidad del workspace con V19 no ha sido aceptada; V21 no figura instalado ni está verificado.
 - Los datos de rendimiento (tiempos de conexión, recuentos de herramientas) son capturas históricas de una máquina concreta, no garantías.
 - Una etiqueta de riesgo o un nombre de herramienta no sustituyen la lectura de lo que hace: el catálogo completo de herramientas no está verificado una a una.
 - El paquete portátil ([`TIA-Claude_Portable/`](TIA-Claude_Portable/README-INSTALL.md)) está pensado para uso privado entre equipos del autor.
@@ -159,23 +167,32 @@ Detalle en [`capacidades-y-alcance-por-conexion.md`](10-kb/10-openness/capacidad
 
 ```
 AGENTS.md          contrato del agente (fuente de verdad); CLAUDE.md solo apunta a él
-00-meta/           análisis, arquitectura, plan, ADR 001-017 y evaluación del conocimiento
+00-meta/           análisis, propuesta histórica de arquitectura, ADR y evaluación del conocimiento
 10-kb/             base de conocimiento: Openness, recetas R01-R31, lenguajes, HMI, errores
-\
-40-projects/       el trabajo real: proyecto .ap20 + fuentes exportadas + ops
+20-standards/      nomenclatura, estilo y estructura de ingeniería
 30-tools/          servidores MCP (build + parches), scripts PowerShell, PLCSIM, pruebas
+40-projects/       proyectos locales/privados; no publicarlos automáticamente
 50-examples/       ejemplos de terceros con ficha (ver licencias más abajo)
 60-library/        bloques SCL propios
 TIA-Claude_Portable/  paquete portátil: instalación, integridad y pruebas
-docs/              planes y relevos de trabajo (docs/superpowers) y gráficos del README (docs/img)
+docs/              índice de navegación, auditorías, planes y gráficos del README
 ```
 
 ## Documentación
 
 - [`AGENTS.md`](AGENTS.md): contrato y reglas duras.
-- [`00-meta/decisiones/`](00-meta/decisiones/): decisiones de arquitectura (ADR-001 a ADR-016). El [ADR-015](00-meta/decisiones/ADR-015-estado-real-2026-10-21.md) es la foto real del workspace tras la aceptación en PLCSIM, y el [ADR-016](00-meta/decisiones/ADR-016-pa1-cumplida.md) recoge PA-1 cumplida.
+- [Índice de documentación por perfil](docs/README.md): rutas de seguridad, inicio, arquitectura, capacidades y evidencia.
+- [Arquitectura y contratos contrastados](docs/arquitectura-contratos.md): código, MCP, CLI, compuertas, diagramas y limitaciones; ver [acta D4](docs/auditoria-documental/D4.md).
+- [Evidencias e histórico D5](docs/evidencias-historico.md): catálogo con procedencia, fechas, ADR, informes P0/P1/P2-C, referencias locales ausentes y restricciones de privacidad/publicación.
+- [Glosario operativo](docs/glosario-operativo.md): diferencia `mock`, perfiles MCP, `verified`, `accepted`, fixtures, sesiones adjuntas y hardware.
+- [Validación documental D7](docs/validacion-documental.md): comprobaciones offline, tests negativos, baseline y CI documental independiente.
+- [Lectura guiada D8](docs/auditoria-documental/D8.md): cuatro perfiles, ocho casos de parada, rúbrica y contraste antes/después sin TIA.
+- [Auditoría final DOC-V2 D9](docs/auditoria-documental/D9.md): verificaciones, **G9 BLOQUEADO por identidad del PLC**, matriz de aceptación y [deuda residual](docs/auditoria-documental/D9-backlog.csv).
+- [Mantenimiento documental](docs/mantenimiento-documental.md): responsabilidades, revisión por cambios, política de evidencias y condiciones de publicación.
+- [Plan de desbloqueo y cierre DOC-V2 C0–C6](docs/auditoria-documental/D9-plan-cierre.md): 35 tareas, 12 riesgos y condiciones de aceptación para llegar a G9.
+- [Índice de ADR](00-meta/decisiones/README.md): decisiones y snapshots históricos (incluye ADR-015 y ADR-016); algunos ADR posteriores siguen sin integrarse en Git.
 - [playbook GUI de TIA](10-kb/00-fundamentos/playbook-gui-tia.md): cómo el agente maneja la interfaz gráfica en esta máquina — jerarquía de herramientas, candado de clic con hit-test del PID y evidencia por paso.
-- [10-kb/20-recetas/\](10-kb/20-recetas/README.md): recetas con su estado.
+- [Recetas R01–R31](10-kb/20-recetas/README.md): procedimientos con estado y evidencia fechada.
 - [`SECURITY.md`](SECURITY.md): frontera pública; los proyectos de cliente, `.ap20`, contraseñas y material de seguridad funcional no van en este repositorio.
 - [`CONTRIBUTING.md`](CONTRIBUTING.md).
 

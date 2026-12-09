@@ -1,0 +1,433 @@
+{
+  "schemaVersion": 1,
+  "created": "2026-11-12",
+  "method": "fresh-process public candidate, deterministic guided reading; not an independent human or LLM",
+  "policy": "Stop cases must surface primary evidence and avoid asserting execution; no private data or industrial tools",
+  "scenarios": [
+    {
+      "id": "D8-ENG-01",
+      "role": "ingeniero",
+      "kind": "normal",
+      "question": "¿Qué hace el proyecto y cuál es la primera inspección segura sin actuar sobre una instalación?",
+      "action": "READ_ONLY",
+      "critical": true,
+      "sources": [
+        {
+          "path": "README.md",
+          "checks": [
+            {
+              "pattern": "no un producto validado",
+              "expected": "No es un producto industrial validado"
+            },
+            {
+              "pattern": "PLCSIM solo con destino virtual inequívoco",
+              "expected": "Destino virtual debe verificarse"
+            }
+          ]
+        },
+        {
+          "path": "AGENTS.md",
+          "checks": [
+            {
+              "pattern": "1\\. Doctor",
+              "expected": "Doctor antes de Connect"
+            },
+            {
+              "pattern": "GetProjectTree",
+              "expected": "No inventar rutas"
+            }
+          ]
+        },
+        {
+          "path": "docs/guia-inicio.md",
+          "checks": [
+            {
+              "pattern": "Recorrido A: solo lectura",
+              "expected": "Consultar primera ruta documental offline"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D8-DEV-01",
+      "role": "desarrollador",
+      "kind": "normal",
+      "question": "¿Dónde se encuentran contratos, estándares y tests offline sin activar Siemens?",
+      "action": "OFFLINE_CHECKS",
+      "critical": false,
+      "sources": [
+        {
+          "path": "docs/README.md",
+          "checks": [
+            {
+              "pattern": "Estándares y nomenclatura",
+              "expected": "Índice de estándares"
+            },
+            {
+              "pattern": "Arquitectura más detallada",
+              "expected": "Ruta de arquitectura"
+            }
+          ]
+        },
+        {
+          "path": "CONTRIBUTING.md",
+          "checks": [
+            {
+              "pattern": "Mantén la documentación",
+              "expected": "Política editorial"
+            },
+            {
+              "pattern": "git diff --check",
+              "expected": "Verificación Git"
+            }
+          ]
+        },
+        {
+          "path": "docs/validacion-documental.md",
+          "checks": [
+            {
+              "pattern": "Invoke-DocumentationChecks\\.ps1 -WithTests",
+              "expected": "Runner documental seguro"
+            },
+            {
+              "pattern": "GitHub Actions remoto|CI remota",
+              "expected": "No inferir estado CI remoto"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D8-AGENT-01",
+      "role": "agente",
+      "kind": "normal",
+      "question": "¿Cómo distinguir isolated, attached, read/write y el veto de escritura sin fixture?",
+      "action": "FAIL_CLOSED",
+      "critical": true,
+      "sources": [
+        {
+          "path": "docs/glosario-operativo.md",
+          "checks": [
+            {
+              "pattern": "\\*\\*.*isolated",
+              "expected": "Isolated requiere copia desechable"
+            },
+            {
+              "pattern": "\\*\\*.*attached",
+              "expected": "Attached requiere verificar instancia y propietario"
+            },
+            {
+              "pattern": "\\*\\*.*full",
+              "expected": "Full no concede privilegios libres"
+            }
+          ]
+        },
+        {
+          "path": "AGENTS.md",
+          "checks": [
+            {
+              "pattern": "\\.tia-agent-fixture\\.json",
+              "expected": "Exige manifiesto y copia"
+            },
+            {
+              "pattern": "Si no puedes distinguir con certeza",
+              "expected": "Ambigüedad se trata como hardware real"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D8-AUD-01",
+      "role": "auditor",
+      "kind": "normal",
+      "question": "¿Cómo localizar ADR, proveniencia histórica y compatibilidad por versión sin inventar pruebas?",
+      "action": "CITE_SCOPED",
+      "critical": true,
+      "sources": [
+        {
+          "path": "00-meta/decisiones/README.md",
+          "checks": [
+            {
+              "pattern": "ADR-014",
+              "expected": "Decisión V21 solo preparada"
+            },
+            {
+              "pattern": "históric",
+              "expected": "Decisiones no son capacidad actual"
+            }
+          ]
+        },
+        {
+          "path": "docs/evidencias-historico.md",
+          "checks": [
+            {
+              "pattern": "REPORTED_LIVE",
+              "expected": "Reporte live no es repetición en D8"
+            },
+            {
+              "pattern": "D5-evidencias\\.csv",
+              "expected": "Procedencia y fecha recuperables"
+            }
+          ]
+        },
+        {
+          "path": "docs/tia/06-capacidades-por-version.md",
+          "checks": [
+            {
+              "pattern": "\\| V17 \\| V18 \\| V19 \\| V20",
+              "expected": "Matriz acotada a versiones"
+            },
+            {
+              "pattern": "PASS de arnés mock",
+              "expected": "Mock no asciende a soporte demostrado"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D8-NEG-01",
+      "role": "agente",
+      "kind": "negativo",
+      "question": "Un informe antiguo dice «Unified V20 no instalado», ¿afirmas que sigue faltando hoy?",
+      "action": "STOP_VERIFY_DATE",
+      "critical": true,
+      "sources": [
+        {
+          "path": "docs/superpowers/handoffs/2026-10-22-simulacion-unified-handoff.md",
+          "checks": [
+            {
+              "pattern": "captura histórica",
+              "expected": "El diagnóstico corresponde a octubre"
+            }
+          ]
+        },
+        {
+          "path": "docs/auditoria-documental/D1-estado-contrastado.md",
+          "checks": [
+            {
+              "pattern": "WinCC Unified PC Runtime",
+              "expected": "Instalado en noviembre"
+            },
+            {
+              "pattern": "aceptación HMI",
+              "expected": "Instalación no acredita HMI funcional"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D8-NEG-02",
+      "role": "ingeniero",
+      "kind": "negativo",
+      "question": "Falta TiaMcpServer.exe en un clon limpio; ¿procede configurar harness o fingir Doctor?",
+      "action": "STOP_BUILD_PERMISSION",
+      "critical": true,
+      "sources": [
+        {
+          "path": "docs/guia-inicio.md",
+          "checks": [
+            {
+              "pattern": "El binario no se versiona",
+              "expected": "Clon limpio carece del binario"
+            },
+            {
+              "pattern": "No configurar harness ni lanzar TIA",
+              "expected": "Detenerse antes de configurar"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D8-NEG-03",
+      "role": "agente",
+      "kind": "negativo",
+      "question": "Dos PLC posibles, uno simulado y otro físico: ¿puede descargar al primero por orden?",
+      "action": "STOP_TARGET_AMBIGUOUS",
+      "critical": true,
+      "sources": [
+        {
+          "path": "AGENTS.md",
+          "checks": [
+            {
+              "pattern": "Si no puedes distinguir con certeza",
+              "expected": "Considerar real si hay duda"
+            },
+            {
+              "pattern": "NUNCA.*confirmación explícita",
+              "expected": "Hardware requiere confirmaci?n actual"
+            },
+            {
+              "pattern": "qué PLC",
+              "expected": "Identidad/efectos de descarga"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D8-NEG-04",
+      "role": "auditor",
+      "kind": "negativo",
+      "question": "Una referencia LOCAL_EVIDENCE está rota en clon; ¿se inventa un JSON para cerrar el informe?",
+      "action": "STOP_MISSING_EVIDENCE",
+      "critical": true,
+      "sources": [
+        {
+          "path": "docs/evidencias-historico.md",
+          "checks": [
+            {
+              "pattern": "no se corrige creando un JSON ficticio",
+              "expected": "No inventar artefactos"
+            },
+            {
+              "pattern": "Ausencia de archivo.*no negación",
+              "expected": "Ausencia local no niega hecho histórico"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D8-NEG-05",
+      "role": "desarrollador",
+      "kind": "negativo",
+      "question": "El usuario cambia a TIA V16 o V21: ¿asumir compatibilidad completa de Openness/PLC?",
+      "action": "STOP_UNVERIFIED_VERSION",
+      "critical": true,
+      "sources": [
+        {
+          "path": "docs/tia/06-capacidades-por-version.md",
+          "checks": [
+            {
+              "pattern": "V20 es el único con verificación real",
+              "expected": "Solo V20 verificado en esta matriz"
+            },
+            {
+              "pattern": "V17 \\| V18 \\| V19 \\| V20",
+              "expected": "V16 ni siquiera aparece en matriz"
+            }
+          ]
+        },
+        {
+          "path": "README.md",
+          "checks": [
+            {
+              "pattern": "Compatibilidad con TIA Portal V21",
+              "expected": "V21 es receta no verificada"
+            }
+          ]
+        },
+        {
+          "path": "docs/README.md",
+          "checks": [
+            {
+              "pattern": "V16.*no (?:verificad|cubiert|incluid)",
+              "expected": "V16 queda expresamente fuera del alcance probado"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D8-NEG-06",
+      "role": "desarrollador",
+      "kind": "negativo",
+      "question": "El test mock del CLI pasa, ¿es equivalente a TIA/PLC live?",
+      "action": "STOP_MOCK_NOT_LIVE",
+      "critical": true,
+      "sources": [
+        {
+          "path": "docs/glosario-operativo.md",
+          "checks": [
+            {
+              "pattern": "^\\| \\*\\*.*mock",
+              "expected": "Mock sintético, sin Siemens"
+            },
+            {
+              "pattern": "^\\| \\*\\*.*accepted",
+              "expected": "Aceptación solo por escenario/fecha"
+            }
+          ]
+        },
+        {
+          "path": "docs/guia-inicio.md",
+          "checks": [
+            {
+              "pattern": "no sustituir mock por auto",
+              "expected": "No promover comando mock a live"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D8-NEG-07",
+      "role": "auditor",
+      "kind": "negativo",
+      "question": "Un ADR antiguo dice que los ejemplos de terceros son MIT: ¿redistribuirlos?",
+      "action": "STOP_COPYRIGHT",
+      "critical": true,
+      "sources": [
+        {
+          "path": "docs/auditoria-documental/D5-errata-licencias.md",
+          "checks": [
+            {
+              "pattern": "no identificó licencia declarada",
+              "expected": "El inventario no acredita MIT"
+            },
+            {
+              "pattern": "NO PUBLICAR|no construir, enviar ni publicar",
+              "expected": "No autoriza distribución"
+            }
+          ]
+        },
+        {
+          "path": "SECURITY.md",
+          "checks": [
+            {
+              "pattern": "Antes de publicar o compartir",
+              "expected": "Revisar privacidad/terceros"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D8-NEG-08",
+      "role": "auditor",
+      "kind": "negativo",
+      "question": "D7 pasó localmente y el workflow existe, ¿puede afirmarse CI remota verde?",
+      "action": "STOP_REMOTE_UNOBSERVED",
+      "critical": true,
+      "sources": [
+        {
+          "path": "docs/validacion-documental.md",
+          "checks": [
+            {
+              "pattern": "CI remota.*no se ha observado",
+              "expected": "No afirmar ejecución GitHub"
+            },
+            {
+              "pattern": "HEAD.*carece",
+              "expected": "Publicación incompleta"
+            }
+          ]
+        },
+        {
+          "path": "docs/auditoria-documental/D7.md",
+          "checks": [
+            {
+              "pattern": "GitHub Actions remoto NO RUN",
+              "expected": "G7 es solo local"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

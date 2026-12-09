@@ -2,7 +2,7 @@
 
 El directorio `workspace/_ref/` contiene clones fijados a commits concretos para análisis local.
 
-- Siemens Openness snippets: términos Siemens y MIT para el código fuente según su licencia.
+- Siemens Openness snippets: licencia específica de Siemens «Royalty-free Software provided by Siemens on sharing platforms for developers/users of Siemens products»; consultar `LICENSE.md` del origen. **No es licencia MIT genérica** ni se redistribuye su código en este repositorio.
 - heilingbrunner/tiaportal-mcp: MIT.
 - Dego-Dantas/tia-integration-ai: MIT.
 - RobertOrsin/TIAPortalGames: no se encontró fichero de licencia en el clon.
