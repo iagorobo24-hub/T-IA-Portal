@@ -835,6 +835,16 @@ pulsar Load mientras la fila Compile del Load preview siga en rojo.
 Fuentes: [niveles de acceso S7-1500, STEP 7 V20](https://docs.tia.siemens.cloud/r/en-us/v20/functional-description-of-s7-1500-cpus-s7-1500/setting-the-operating-behavior-s7-1500/protection-security-s7-1500/settings-for-access-levels-s7-1500/configuring-access-levels-s7-1500)
 y [Access level setting, Openness V20](https://docs.tia.siemens.cloud/r/en-us/v20/tia-portal-openness-api-for-automation-of-engineering-workflows/tia-portal-openness-api/functions-for-accessing-the-data-of-a-plc-device/functions-for-accessing-plc-service/access-level-setting).
 
+### Descarga a PLC virtual falla con PLCSIM V20 (Softbus) — requiere PLCSIM Advanced
+
+**Síntoma:** `DownloadToPlc` falla con `Connect to module PLC_1 failed. Route used: PN/IE / PLCSIM [no IP] → 1 X1.` El `CheckDownloadReadiness` reporta `ready: true` y `downloadRouteCount: 1`, pero la ruta es `PLCSIM [no IP]` sin dirección IP asignada.
+
+**Causa:** PLCSIM V20 (clásico) usa Softbus, que **no es una ruta de red válida para el DownloadProvider de Openness**. Es una limitación de diseño documentada en el catálogo de errores (2026-10-23): "la descarga por API solo es posible con PLCSIM Advanced en TCP/IP".
+
+**Arreglo:** instalar PLCSIM Advanced V7.0 o posterior y crear una instancia en modo TCP/IP con IP fija en la subred. Sin PLCSIM Advanced instalado, no es posible completar B1/B4 (descarga y aceptación funcional en CPU virtual).
+
+**Evidencia:** error de `DownloadToPlc` en sesión del 2026-12-09 con TIA V20 + DEMO-Cinta01 + PLCSIM V20. `CheckDownloadReadiness` devolvió `downloadRoutes: [{mode: "PN/IE", pgPcInterface: "PLCSIM", pgPcAddresses: ""}]` — sin IP.
+
 ### `ExportAsDocuments` / `ImportBlocksFromDocuments` rechazan bloques SCL en TIA V20 sin Update 4
 
 **Síntoma:** `ExportAsDocuments` devuelve `SIMATIC SD export failed due to project modifications made with a TIA Portal version earlier than V20 Update 4`. `ImportBlocksFromDocuments` con `.s7dcl` responde `Failure: 整个文档未导入` (documento completo rechazado). `ExportBlock` (XML SimaticML) sí funciona para lectura.
