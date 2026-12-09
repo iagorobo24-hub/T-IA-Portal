@@ -1,0 +1,17 @@
+id,area,current_truth,evidence,evidence_class,boundary
+C2-01,REPO_NAME,"T-IA-Portal, T-IA-Portal-cli-anything",filesystem Git,VERIFIED_LOCAL,Physical worktrees renamed; references in historical dated reports remain historical
+C2-02,MAIN_HEAD,17e45c5,git rev-parse on integration,VERIFIED_LOCAL,Do not equate main HEAD with CLI C1 fix
+C2-03,CLI_HEAD,d1db3c6 (working-tree C1 changes),git rev-parse/status CLI,VERIFIED_LOCAL,C1 not committed/included in integration commit
+C2-04,CLI_CATALOG,87 verbs / 14 domains,cli capabilities.json current,STATIC_VERIFIED,Declaration is not 87 live accepted tools
+C2-05,CLI_MOCK_CHECK,87 declared / 87 available synthetic,CliRunner --transport mock capabilities --check,MOCK_VERIFIED,Does not verify TIA/Openness roster
+C2-06,CLI_HELP,capabilities --help -> exit 1; global --help -> 0,CliRunner isolated 2026-11-13,REPRODUCED_OFFLINE,CLI owner bug; do not turn into documentation gate
+C2-07,C1_BINDING,real MCP items schema / Doctor+GetProjectTree+GetSoftwareInfo / explicit project,C1.md and CLI current code,STATIC_AND_MOCK_VERIFIED,"No live server acceptance, integration CLI still pending C5"
+C2-08,TIA_V16,not covered nor verified,docs/tia/06-capacidades-por-version.md and D1,NOT_VERIFIED,No extrapolation from V17-V20
+C2-09,TIA_V21,"unverified recipe only, not found installed D1","D1, ADR-014",NOT_VERIFIED,Do not claim ready
+C2-10,TIA_V20,V20 Update 7 installed D1,D1 observed Windows installation,INSTALLED_REPORTED,No session run in C2; Openness permissions handled separately
+C2-11,WINCC_HMI,"Unified V20 runtime installed D1, no functional HMI acceptance",D1 and historical R31,INSTALLED_NOT_ACCEPTED,HMI real binding requires a type verifier
+C2-12,PLCSIM,"V7 installed D1, prior virtual acceptance only scoped","D1, R28, AGENTS and SECURITY",INSTALLED_WITH_REPORTED_SCOPED_TEST,PLCSIM libre shorthand is not a global authorization
+C2-13,LICENSING,ADR-005 MIT claim contradicted by D5 errata,ADR-005 and D5-errata-licencias.md,HISTORICAL_CONFLICT_DOCUMENTED,581 local external files excluded until license verification C4
+C2-14,CLI_MARKDOWN,9 ordinary broken links; 220 ignored private historical references,MarkdownIt scan of 148 CLI Markdown files,STATIC_VERIFIED,"CLI worktree owner must fix 8 relative paths, replace 1 private generated link"
+C2-15,SYSTEM_MAP,"draft only, README GitHub UNKNOWN vs manifest local partial",docs/system-map/README.md and manifest.yaml,DRAFT_UNVERIFIED,Do not activate canonical system map
+C2-16,GIT_PUBLICATION,local DOC-V2 untracked and CLI worktree separate,Git branches and status,NOT_PUBLISHED,No stage/commit/merge/push in C2

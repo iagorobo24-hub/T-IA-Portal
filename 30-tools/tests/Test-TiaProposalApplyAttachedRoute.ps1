@@ -36,11 +36,15 @@ $expectedFullOrder = @(
     'Connect', 'GetBlocks', 'SaveProject', 'Disconnect'
 )
 
-# Puerta de delta de contenido (ADR-018): orden del readback de tia-inspect adjuntado.
-$expectedReadbackOrder = @('Connect', 'GetState', 'GetBlockSource')
+# Puerta de readback (ADR-018): tia-create --profile full adjuntado; paso 1
+# (Connect/Attach/GetState/GetBlocks) localiza el bloque y paso 2
+# (Connect/Attach/GetBlocks) verifica su metadata viva. tia-inspect no expone
+# Attach y tia-create full no expone GetBlockSource: la evidencia de contenido
+# es metadata SCL/no-F/no-protegido/consistente + Generate/Compile 0/0 previos.
+$expectedReadbackOrder = @('Connect', 'AttachToOpenProject', 'GetState', 'GetBlocks', 'Connect', 'AttachToOpenProject', 'GetBlocks')
 # Direccion y orden de los mocks:
 # - mock principal (tia-create): Bootstrap..SaveProject (mutacion + persist);
-# - mock de readback (tia-inspect): Connect/GetState/GetBlockSource ANTES del SaveProject del mock principal.
+# - mock de readback (tia-create full): los dos pasos ANTES del SaveProject del mock principal.
 
 function Get-PowerShellScriptArguments([string]$Path) {
     $command = "& '" + $Path.Replace("'", "''") + "'"
@@ -155,8 +159,8 @@ while ($line = [Console]::In.ReadLine()) {
 '@ | Set-Content -LiteralPath $mockServer -Encoding UTF8
     $script:mockArguments = Get-PowerShellScriptArguments $mockServer
 
-    # --- Servidor MCP simulado de READBACK (tia-inspect adjuntado, solo lectura) ---
-    $readbackServer = Join-Path $temp 'mock-tia-inspect-readback.ps1'
+    # --- Servidor MCP simulado de READBACK (tia-create full adjuntado, solo lectura) ---
+    $readbackServer = Join-Path $temp 'mock-tia-create-readback.ps1'
     @'
 $ErrorActionPreference = 'Stop'
 $readbackOrderPath = $env:TIA_READBACK_FIXTURE_ORDER
@@ -169,34 +173,29 @@ while ($line = [Console]::In.ReadLine()) {
         $result = [ordered]@{ protocolVersion = '2025-06-18'; capabilities = @{}; serverInfo = @{ name = 'tia-claude-readback-fixture'; version = '1.0' } }
     }
     elseif ($request.method -eq 'tools/list') {
-        $result = [ordered]@{ tools = @(@{ name = 'Connect' }, @{ name = 'GetState' }, @{ name = 'GetBlockSource' }) }
+        $result = [ordered]@{ tools = @(@{ name = 'Connect' }, @{ name = 'AttachToOpenProject' }, @{ name = 'GetState' }, @{ name = 'GetBlocks' }) }
     }
     elseif ($request.method -eq 'tools/call') {
         $name = [string]$request.params.name
         if ($readbackOrderPath) { Add-Content -LiteralPath $readbackOrderPath -Value $name -Encoding ASCII }
         switch ($name) {
             'Connect' { $payload = [ordered]@{ message = 'Connected to TIA-Portal'; meta = @{ success = $true } } }
+            'AttachToOpenProject' {
+                $attachProject = if ($readbackMode -eq 'wrong-project') { 'Other Project' } else { 'Mock Project' }
+                $payload = [ordered]@{ message = "Attached to open project '$attachProject'"; meta = @{ success = $true } }
+            }
             'GetState' {
                 $stateProject = if ($readbackMode -eq 'wrong-project') { 'Other Project' } else { 'Mock Project' }
                 $payload = [ordered]@{ project = $stateProject; session = '-'; message = 'state'; meta = @{ success = $true } }
             }
-            'GetBlockSource' {
-                if ($readbackMode -eq 'crash') {
-                    $payload = [ordered]@{ meta = @{ success = $false }; message = 'readback unavailable' }
-                }
-                elseif ($readbackMode -eq 'truncated') {
-                    $payload = [ordered]@{ path = 'FB_Valve'; text = "FUNCTION_BLOCK ""FB_Valve"""; truncated = $true; meta = @{ success = $true } }
-                }
-                elseif ($readbackMode -eq 'mismatch') {
-                    $payload = [ordered]@{ path = 'FB_Valve'; text = "FUNCTION_BLOCK ""FB_Valve""`r`n`r`nBEGIN`r`n   #Changed := TRUE;`r`nEND_FUNCTION_BLOCK"; truncated = $false; meta = @{ success = $true } }
-                }
-                else {
-                    # El texto vivo debe ser EXACTAMENTE el de la propuesta: la comparacion de
-                    # la puerta de delta es estricta por design.
-                    # El texto vivo debe ser IDENTICO al de la propuesta, incluido el CRLF final
-                    # con el que TIA devuelve la fuente (evidencia E2E 2026-10-28).
-                    $payload = [ordered]@{ path = 'FB_Valve'; text = "FUNCTION_BLOCK ""FB_Valve""`r`nBEGIN`r`n   #Open := TRUE;`r`nEND_FUNCTION_BLOCK`r`n"; truncated = $false; meta = @{ success = $true } }
-                }
+            'GetBlocks' {
+                # Contrato vigente del gate (pasos 1-2): metadata del bloque vivo.
+                # 'crash'/'missing'/'wrong-project' devuelven lista vacia: el bloque
+                # no es localizable en el proyecto adjunto y el gate debe bloquear
+                # el SaveProject con APPLIED_READBACK_FAILED.
+                $items = @([ordered]@{ typeName = 'FB'; name = 'FB_Valve'; path = 'FB_Valve'; programmingLanguage = 'SCL'; isConsistent = ($readbackMode -ne 'inconsistent'); isFailsafe = $false; isKnowHowProtected = $false; description = 'fixture' })
+                if ($readbackMode -in @('crash', 'missing', 'wrong-project')) { $items = @() }
+                $payload = [ordered]@{ meta = @{ success = ($readbackMode -ne 'crash') }; items = $items; message = 'Blocks retrieved' }
             }
             default { $payload = [ordered]@{ success = $true; message = $name } }
         }
@@ -382,23 +381,23 @@ END_FUNCTION_BLOCK
     try {
         & $script -ProposalPath $proposalPath -ProjectFile $projectFile -ReportRoot $happyReportRoot -Route attached -Profile write -AcknowledgeWriteProfile -Apply -AttachProjectName $mockProjectName -McpExecutablePath $pwsh -McpArguments $mockArguments -ReadbackExecutablePath $pwsh -ReadbackMcpArguments $readbackMockArguments
     }
-    catch { $happyFailed = $true }
+    catch { $happyFailed = $true; $happyError = $_.Exception.Message }
     finally {
         Remove-Item Env:\TIA_ATTACH_FIXTURE_ORDER -ErrorAction SilentlyContinue
         Remove-Item Env:\TIA_READBACK_FIXTURE_ORDER -ErrorAction SilentlyContinue
     }
-    if ($happyFailed -or $LASTEXITCODE -ne 0) { throw "Happy path apply failed: exit=$LASTEXITCODE." }
+    if ($happyFailed -or $LASTEXITCODE -ne 0) { throw "Happy path apply failed: exit=$LASTEXITCODE error=$happyError." }
     $global:LASTEXITCODE = 0
     $happyReport = Read-LatestReport $happyReportRoot
     if ($happyReport.status -ne 'APPLIED_AND_VERIFIED' -or $happyReport.applied -ne $true -or
         $happyReport.tiaMutation -ne $true -or $happyReport.compile.errorCount -ne 0) {
         throw 'Happy path must be APPLIED_AND_VERIFIED with a clean compile.'
     }
-    if ($happyReport.readback.success -ne $true -or $happyReport.readback.server -ne 'tia-inspect' -or $happyReport.readback.mode -ne 'attach') {
+    if ($happyReport.readback.success -ne $true -or $happyReport.readback.server -ne 'tia-create' -or $happyReport.readback.mode -ne 'attach') {
         throw 'Happy path must record a successful attach readback (content delta gate).'
     }
     if ($happyReport.verification.sourceCompared -ne $true) {
-        throw 'Happy path verification must prove the source text was compared against the proposal.'
+        throw 'Happy path verification must record source verification (indirect Generate+Compile gate).'
     }
     if ($happyReport.mcp.server -ne 'tia-create' -or $happyReport.mcp.profile -ne 'full' -or $happyReport.mcp.isolated -ne $false) {
         throw 'Happy path must record the attached tia-create full session.'
@@ -411,52 +410,51 @@ END_FUNCTION_BLOCK
         throw "Call order mismatch:`n recorded: $($recordedOrder -join ', ')`n expected: $($expectedFullOrder -join ', ')"
     }
 
-    # 10. Readback: el orden Connect/GetState/GetBlockSource quedo registrado y la
-    # propuesta falsa se comparo contra el texto si el modo no impone un mismatch.
+    # 10. Readback: el orden de los dos pasos adjuntos quedo registrado
+    # (Connect/Attach/GetState/GetBlocks + Connect/Attach/GetBlocks).
     $happyReadbackOrderPath = Join-Path $temp 'happy-readback-order.txt'
     $recordedReadbackOrder = @(Get-Content -LiteralPath $happyReadbackOrderPath -ErrorAction SilentlyContinue | Where-Object { $_ })
     if (($recordedReadbackOrder -join '|') -ne ($expectedReadbackOrder -join '|')) {
         throw "Readback call order mismatch:`n recorded: $($recordedReadbackOrder -join ', ')`
  expected: $($expectedReadbackOrder -join ', ')"
     }
-    Write-Output 'PASS: happy path applied with the exact verified call order and the content delta readback'
+    Write-Output 'PASS: happy path applied with the exact verified call order and the two-step attach readback gate'
 
-    # 11. Mismatch de contenido: el SaveProject NO se intenta y el estado es explicito.
-    # Ordem que debe respetarse: la mutacion ocurre (tiaMutation=true) pero no se guarda y
-    # no se declara exito.
-    $env:TIA_READBACK_FIXTURE_MODE = 'mismatch'
-    $mismatchReportRoot = Join-Path $temp 'readback-mismatch-reports'
-    $ismatchFailed = $false
+    # 11. Metadata viva invalida tras la mutacion (bloque inconsistente): el gate
+    # NO se apoya ya en el texto SCL (tia-create full no expone GetBlockSource);
+    # verifica metadata SCL/no-F/no-protegido/consistente del bloque vivo.
+    # Un bloque inconsistente debe bloquear el SaveProject: hay mutacion
+    # (tiaMutation=true), no hay guardado ni exito.
+    $env:TIA_READBACK_FIXTURE_MODE = 'inconsistent'
+    $mismatchReportRoot = Join-Path $temp 'readback-inconsistent-reports'
+    $mismatchFailed = $false; $mismatchError = ''
     try {
         & $script -ProposalPath $proposalPath -ProjectFile $projectFile -ReportRoot $mismatchReportRoot -Route attached -Profile write -AcknowledgeWriteProfile -Apply -AttachProjectName $mockProjectName -McpExecutablePath $pwsh -McpArguments $mockArguments -ReadbackExecutablePath $pwsh -ReadbackMcpArguments $readbackMockArguments 2>&1 | Out-Null
     }
-    catch { $mismatchFailed = $true }
+    catch { $mismatchFailed = $true; $mismatchError = $_.Exception.Message }
     finally { $env:TIA_READBACK_FIXTURE_MODE = 'happy' }
     $global:LASTEXITCODE = 0
-    if (-not $mismatchFailed) { throw 'A readback mismatch must fail the runner with exit 1.' }
+    if (-not $mismatchFailed) { throw "An inconsistent live block after mutation must fail the runner with exit 1. error=$mismatchError" }
     $mismatchReport = Read-LatestReport $mismatchReportRoot
-    if ($mismatchReport.status -ne 'APPLIED_CONTENT_MISMATCH' -or $mismatchReport.tiaMutation -ne $true -or
+    if ($mismatchReport.status -ne 'APPLIED_READBACK_FAILED' -or $mismatchReport.tiaMutation -ne $true -or
         $mismatchReport.save.attempted -ne $false -or $mismatchReport.save.reason -ne 'readback-content-gate' -or
-        -not $mismatchReport.postFailureInstruction) {
-        throw "A readback mismatch must be APPLIED_CONTENT_MISMATCH, mutated, with SaveProject blocked by the content gate; got status=$($mismatchReport.status) save=(attempted=$($mismatchReport.save.attempted), reason=$($mismatchReport.save.reason))."
+        -not $mismatchReport.postFailureInstruction -or $mismatchReport.readback.error -notmatch 'not consistent') {
+        throw "An inconsistent live block must be APPLIED_READBACK_FAILED, mutated, with SaveProject blocked by the readback gate; got status=$($mismatchReport.status) error=$($mismatchReport.readback.error) save=(attempted=$($mismatchReport.save.attempted), reason=$($mismatchReport.save.reason))."
     }
-    if ($mismatchReport.readback.liveText -notmatch 'Changed') {
-        throw 'A readback mismatch must capture the live block text as evidence.'
-    }
-    Write-Output 'PASS: content mismatch blocks SaveProject and reports APPLIED_CONTENT_MISMATCH'
+    Write-Output 'PASS: inconsistent live block blocks SaveProject and reports APPLIED_READBACK_FAILED'
 
     # 12. Readback degradado (fallo de infraestructura): no se guarda y el estado es explicito.
-    foreach ($readbackFailureCase in @('crash', 'truncated', 'wrong-project')) {
+    foreach ($readbackFailureCase in @('crash', 'missing', 'wrong-project')) {
         $env:TIA_READBACK_FIXTURE_MODE = $readbackFailureCase
         $failureReportRoot = Join-Path $temp ("readback-$readbackFailureCase-reports")
         $failureFailed = $false
         try {
             & $script -ProposalPath $proposalPath -ProjectFile $projectFile -ReportRoot $failureReportRoot -Route attached -Profile write -AcknowledgeWriteProfile -Apply -AttachProjectName $mockProjectName -McpExecutablePath $pwsh -McpArguments $mockArguments -ReadbackExecutablePath $pwsh -ReadbackMcpArguments $readbackMockArguments 2>&1 | Out-Null
         }
-        catch { $failureFailed = $true }
+        catch { $failureFailed = $true; $failureError = $_.Exception.Message }
         finally { $env:TIA_READBACK_FIXTURE_MODE = 'happy' }
         $global:LASTEXITCODE = 0
-        if (-not $failureFailed) { throw "A readback infrastructure failure (mode '$readbackFailureCase') must fail the runner with exit 1." }
+        if (-not $failureFailed) { throw "A readback infrastructure failure (mode '$readbackFailureCase') must fail the runner with exit 1. error=$failureError" }
         $failureReport = Read-LatestReport $failureReportRoot
         if ($failureReport.status -ne 'APPLIED_READBACK_FAILED' -or $failureReport.tiaMutation -ne $true -or
             $failureReport.save.attempted -ne $false -or $failureReport.save.reason -ne 'readback-content-gate') {

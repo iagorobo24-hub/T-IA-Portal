@@ -123,3 +123,36 @@ clic sobre Excel.
 3. MCP `GetState` final, y en la conversación se dice qué estado quedó.
 4. No se matan procesos de simulación sin cerrar antes su ventana gráfica (Control Panel, TIA).
 5. No se cambia de escritorio virtual. Nunca.
+
+## 7. Ciclo de vida y límite de pestañas de edición
+
+Esta regla se aplica a pantallas HMI, faceplates, bloques y cualquier otro documento abierto en el
+editor de TIA. El árbol del proyecto y los paneles acoplados no cuentan como pestañas. El agente
+mantiene un recuento de las pestañas de edición abiertas para el proyecto activo y lo actualiza al
+abrir o cerrar cada una.
+
+| Nivel | Límite | Acción |
+|---|---:|---|
+| Objetivo | 3 | Mantener solo las pantallas necesarias para el trabajo activo. |
+| Máximo normal | 4 | Al llegar a 4, cerrar una pantalla ya revisada antes de abrir otra, si la hay. |
+| Absoluto | 5 | Abrir la quinta solo si las cuatro anteriores son necesarias para una comparación activa. Nunca superar 5; cerrar una en cuanto deje de ser necesaria. |
+
+Se pueden mantener varias pantallas abiertas cuando se comparan o modifican en paralelo, siempre
+dentro de esos límites. Tras revisar una pantalla, el agente registra su evidencia y resultado,
+guarda los cambios intencionados y comprueba que quedaron guardados (por readback, desaparición del
+indicador de cambios pendientes u otra señal verificable). Luego cierra solo la pestaña de esa
+pantalla y actualiza el recuento. El proyecto TIA permanece abierto.
+
+Si al cerrar una pestaña TIA pregunta si se guardan cambios, no elijas descartar: averigua qué
+documento está sucio; guarda solo si el cambio está autorizado y verificado. Si el origen o el estado
+del cambio es incierto, cancela el cierre de esa pestaña, déjala abierta y anota el bloqueo. Esa
+pestaña sigue contando para el límite.
+
+Si TIA está compilando, buscando, guardando o no responde, no cierres pantallas ni repitas entradas
+para intentar desbloquearlo. Espera y observa si recupera respuesta. Si no puede cerrarse con
+seguridad, conserva la sesión, documenta las pestañas pendientes y avanza las tareas independientes
+fuera de TIA. No mates el proceso ni cierres el proyecto para reducir el recuento.
+
+Al cerrar una tanda de trabajo, el agente deja en el registro de sesión el recuento final y cualquier
+pestaña que siga abierta, con su motivo y estado de guardado. Este mantenimiento es parte normal de
+la tarea: no requiere pedir autorización pantalla por pantalla.

@@ -1123,18 +1123,20 @@ index 2c622904ffc13f0db8d5cccf909eead95dddba21..955335d6e49141f235812455f5235cb7
          /// </summary>
          public static IReadOnlyList<TiaInstallation> GetInstalledTiaPortalVersions()
 diff --git a/src/TiaMcpServer/Siemens/Engineering.cs b/src/TiaMcpServer/Siemens/Engineering.cs
-index 322b6ff5572453449c1a5813bae65e6d3211b706..c58d0e60077aaafd10b7c55f3aa393fae67d9026 100644
+index 322b6ff5572453449c1a5813bae65e6d3211b706..1ae61a73127fea52d3f3c835de3ec294becc0cfd 100644
 --- a/src/TiaMcpServer/Siemens/Engineering.cs
 +++ b/src/TiaMcpServer/Siemens/Engineering.cs
-@@ -4,6 +4,7 @@
+@@ -4,6 +4,9 @@
  using System.IO;
  using System.Linq;
  using System.Reflection;
++using System.Security.Cryptography;
++using System.Text;
 +using System.Text.Json;
  
  namespace TiaMcpServer.Siemens
  {
-@@ -11,6 +12,69 @@ namespace TiaMcpServer.Siemens
+@@ -11,6 +14,175 @@ namespace TiaMcpServer.Siemens
      public class Engineering
      {
          public static int TiaMajorVersion { get; set; }
@@ -1163,6 +1165,11 @@ index 322b6ff5572453449c1a5813bae65e6d3211b706..c58d0e60077aaafd10b7c55f3aa393fa
 +        /// Authorizes opening only the exact project named by a fixture manifest underneath the
 +        /// configured fixture root. The manifest is an accident-prevention boundary, not a security
 +        /// signature; the caller must create it only after cloning a disposable project.
++        ///
++        /// This check is the authoritative gate for the public entry points (OpenProject and
++        /// OpenTiaProject). It deliberately enforces the same invariants as
++        /// 30-tools/scripts/Assert-TiaFixtureManifest.ps1 instead of a subset: a direct stdio client
++        /// bypasses that script, so a manifest the validator rejects must not open here either.
 +        /// </summary>
 +        public static bool IsDisposableFixtureProject(string path)
 +        {
@@ -1174,7 +1181,7 @@ index 322b6ff5572453449c1a5813bae65e6d3211b706..c58d0e60077aaafd10b7c55f3aa393fa
 +                var fullPath = Path.GetFullPath(path);
 +                var rootPrefix = root + Path.DirectorySeparatorChar;
 +                if (!fullPath.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase)) return false;
-+                if (!string.Equals(Path.GetExtension(fullPath), ".ap20", StringComparison.OrdinalIgnoreCase)) return false;
++                if (!IsV20ProjectFile(fullPath)) return false;
 +                if (!File.Exists(fullPath)) return false;
 +
 +                var manifestPath = Path.Combine(root, ".tia-agent-fixture.json");
@@ -1183,22 +1190,123 @@ index 322b6ff5572453449c1a5813bae65e6d3211b706..c58d0e60077aaafd10b7c55f3aa393fa
 +                using (var document = JsonDocument.Parse(File.ReadAllText(manifestPath)))
 +                {
 +                    var data = document.RootElement;
-+                    if (!data.TryGetProperty("schemaVersion", out var schemaVersion) || schemaVersion.GetInt32() != 1) return false;
++                    if (data.ValueKind != JsonValueKind.Object) return false;
++                    if (!data.TryGetProperty("schemaVersion", out var schemaVersion) ||
++                        schemaVersion.ValueKind != JsonValueKind.Number ||
++                        schemaVersion.GetInt32() != 1) return false;
 +                    if (!data.TryGetProperty("disposable", out var disposable) || disposable.ValueKind != JsonValueKind.True) return false;
-+                    if (!data.TryGetProperty("projectPath", out var projectPath) || projectPath.ValueKind != JsonValueKind.String) return false;
-+                    if (!data.TryGetProperty("backupProjectPath", out var backupProjectPath) || backupProjectPath.ValueKind != JsonValueKind.String) return false;
 +
-+                    var declaredPath = Path.GetFullPath(projectPath.GetString()!);
-+                    var backupFullPath = Path.GetFullPath(backupProjectPath.GetString()!);
-+                    return string.Equals(fullPath, declaredPath, StringComparison.OrdinalIgnoreCase)
-+                        && backupFullPath.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase)
-+                        && !string.Equals(fullPath, backupFullPath, StringComparison.OrdinalIgnoreCase)
-+                        && File.Exists(backupFullPath);
++                    if (!TryGetAbsolutePath(data, "projectPath", out var declaredPath)) return false;
++                    if (!TryGetAbsolutePath(data, "backupProjectPath", out var backupFullPath)) return false;
++                    if (!TryGetAbsolutePath(data, "sourceProjectPath", out var sourceFullPath)) return false;
++
++                    if (!string.Equals(fullPath, declaredPath, StringComparison.OrdinalIgnoreCase)) return false;
++                    if (!IsV20ProjectFile(declaredPath) || !IsV20ProjectFile(backupFullPath)) return false;
++                    if (!backupFullPath.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase)) return false;
++                    if (string.Equals(fullPath, backupFullPath, StringComparison.OrdinalIgnoreCase)) return false;
++                    if (!File.Exists(backupFullPath)) return false;
++
++                    // The source must stay outside the throwaway root and be a real project, so the
++                    // manifest cannot silently point at the clone itself (the original E2E defect).
++                    if (sourceFullPath.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase)) return false;
++                    if (string.Equals(sourceFullPath, fullPath, StringComparison.OrdinalIgnoreCase)) return false;
++                    if (string.Equals(sourceFullPath, backupFullPath, StringComparison.OrdinalIgnoreCase)) return false;
++                    if (!File.Exists(sourceFullPath)) return false;
++
++                    var projectDirectory = Path.GetDirectoryName(fullPath);
++                    var backupDirectory = Path.GetDirectoryName(backupFullPath);
++                    if (string.IsNullOrEmpty(projectDirectory) || string.IsNullOrEmpty(backupDirectory)) return false;
++                    if (string.Equals(projectDirectory, backupDirectory, StringComparison.OrdinalIgnoreCase)) return false;
++
++                    if (!TryGetSha256(data, "projectSnapshotSha256", out var expectedProject)) return false;
++                    if (!TryGetSha256(data, "backupSnapshotSha256", out var expectedBackup)) return false;
++
++                    // Recomputed here, not trusted: this is what rejects an empty/malformed/stale hash,
++                    // a backup altered after authorisation, and a manifest reused for another project.
++                    var projectSnapshot = GetDirectoryFingerprint(projectDirectory);
++                    var backupSnapshot = GetDirectoryFingerprint(backupDirectory);
++                    return string.Equals(projectSnapshot, expectedProject, StringComparison.Ordinal)
++                        && string.Equals(backupSnapshot, expectedBackup, StringComparison.Ordinal);
 +                }
 +            }
 +            catch
 +            {
 +                return false;
++            }
++        }
++
++        private static bool IsV20ProjectFile(string path)
++        {
++            return string.Equals(Path.GetExtension(path), ".ap20", StringComparison.OrdinalIgnoreCase);
++        }
++
++        private static bool TryGetAbsolutePath(JsonElement data, string propertyName, out string fullPath)
++        {
++            fullPath = string.Empty;
++            if (!data.TryGetProperty(propertyName, out var element) || element.ValueKind != JsonValueKind.String)
++            {
++                return false;
++            }
++
++            var value = element.GetString();
++            if (string.IsNullOrWhiteSpace(value) || !Path.IsPathRooted(value!))
++            {
++                return false;
++            }
++
++            fullPath = Path.GetFullPath(value!);
++            return true;
++        }
++
++        private static bool TryGetSha256(JsonElement data, string propertyName, out string expected)
++        {
++            expected = string.Empty;
++            if (!data.TryGetProperty(propertyName, out var element) || element.ValueKind != JsonValueKind.String)
++            {
++                return false;
++            }
++
++            var value = element.GetString();
++            if (string.IsNullOrEmpty(value) || value!.Length != 64 || !value.All(Uri.IsHexDigit))
++            {
++                return false;
++            }
++
++            expected = value.ToLowerInvariant();
++            return true;
++        }
++
++        /// <summary>
++        /// Directory fingerprint used by the fixture contract: SHA256 over the ordered
++        /// "relative\tfileSha256" lines, joined with '\n' and encoded as UTF-8.
++        ///
++        /// The order is ordinal, never culture-aware: .NET Framework (NLS) and .NET 5+ (ICU)
++        /// collate names such as "_4d.cfs" differently, so a culture-sensitive sort produces a
++        /// different fingerprint in the MCP host than in the PowerShell that wrote the manifest.
++        /// </summary>
++        private static string GetDirectoryFingerprint(string directory)
++        {
++            var directoryFull = Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
++            var lines = new List<string>();
++            foreach (var file in Directory.EnumerateFiles(directoryFull, "*", SearchOption.AllDirectories))
++            {
++                var relative = file.Substring(directoryFull.Length).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
++                string fileHash;
++                using (var sha = SHA256.Create())
++                using (var stream = File.OpenRead(file))
++                {
++                    fileHash = BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "").ToLowerInvariant();
++                }
++
++                lines.Add(relative + "\t" + fileHash);
++            }
++
++            lines.Sort(StringComparer.Ordinal);
++
++            using (var sha = SHA256.Create())
++            {
++                var payload = Encoding.UTF8.GetBytes(string.Join("\n", lines));
++                return BitConverter.ToString(sha.ComputeHash(payload)).Replace("-", "").ToLowerInvariant();
 +            }
 +        }
  

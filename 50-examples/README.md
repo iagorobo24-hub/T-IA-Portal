@@ -1,13 +1,11 @@
-# Ejemplos — proyectos TIA listos para abrir y modificar
+# Ejemplos — material propio y fichas de referencias externas
 
-Siete proyectos TIA Portal reales, **desempaquetados y preparados para editar**.
-No son referencias teóricas: se abren, se tocan y se rompen sin miedo.
+Un **clon limpio del repositorio no contiene** los proyectos ni binarios externos `npatel-*` y `orsin-*`: únicamente sus fichas propias. Las copias históricas locales no viajan en Git y su existencia no concede permiso para redistribuirlas. Consulta [LICENCIAS.md](LICENCIAS.md).
 
 Doble función:
 
-1. **Material propio reutilizable** — código, patrones y pantallas que puedes copiar o adaptar.
-2. **Banco de pruebas del workspace** — son los proyectos sobre los que validamos que la
-   conexión LLM ↔ TIA Portal funciona de verdad, sin arriesgar nada de un cliente.
+1. **Material propio**: ejemplos y especificaciones reutilizables según su licencia.
+2. **Referencias externas**: fichas de aprendizaje y resultados fechados; **no** un banco de pruebas reproducible desde un clon limpio ni permiso para copiar código de terceros.
 
 ---
 
@@ -15,17 +13,14 @@ Doble función:
 
 | Carpeta | Qué es | Enseña | Tamaño | V |
 |---|---|---|---|---|
-| [`npatel-basement-light`](npatel-basement-light/) | Control de luz de sótano con dos conmutadores | Lógica combinacional pura (XOR de 3 vías), LAD + HMI básico | 8,9 MB | V16 |
-| [`npatel-traffic-light`](npatel-traffic-light/) | Semáforo | Secuencia temporizada, temporizadores, máquina de estados | 19 MB | V16 |
-| [`npatel-sorting-plant`](npatel-sorting-plant/) | Planta clasificadora con **gemelo digital** | Virtual commissioning, SIL, TDD sobre PLC, PLCSIM Advanced + NX MCD | 25 MB | V16 |
-| [`npatel-iot`](npatel-iot/) | **Tres** proyectos: S7, OPC-UA, MQTT + Node-RED | El PLC como parte de un sistema: pasarela IOT2050, cloud, dashboards | 20 MB | V16 |
-| [`orsin-wincc-games`](orsin-wincc-games/) | Juegos en WinCC + VBScript | Hasta dónde llega WinCC: scripting, listas gráficas, animación, rendimiento | 38 MB | V16 |
-| [`siemens-snippets`](siemens-snippets/) | 91 snippets de la API Openness | No es un proyecto TIA: es código C# de referencia | — | V20 |
+| [`npatel-basement-light`](npatel-basement-light/FICHA.md) | Control de luz de sótano con dos conmutadores | Lógica combinacional pura (XOR de 3 vías), LAD + HMI básico | 8,9 MB | V16 |
+| [`npatel-traffic-light`](npatel-traffic-light/FICHA.md) | Semáforo | Secuencia temporizada, temporizadores, máquina de estados | 19 MB | V16 |
+| [`npatel-sorting-plant`](npatel-sorting-plant/FICHA.md) | Planta clasificadora con **gemelo digital** | Virtual commissioning, SIL, TDD sobre PLC, PLCSIM Advanced + NX MCD | 25 MB | V16 |
+| [`npatel-iot`](npatel-iot/FICHA.md) | **Tres** proyectos: S7, OPC-UA, MQTT + Node-RED | El PLC como parte de un sistema: pasarela IOT2050, cloud, dashboards | 20 MB | V16 |
+| [`orsin-wincc-games`](orsin-wincc-games/FICHA.md) | Juegos en WinCC + VBScript | Hasta dónde llega WinCC: scripting, listas gráficas, animación, rendimiento | 38 MB | V16 |
+| [`siemens-snippets`](siemens-snippets/README.md) | 91 snippets de la API Openness | No es un proyecto TIA: es código C# de referencia | — | V20 |
 
-**Todos son TIA V16**. En este workspace, `OpenWithUpgrade` abrió una copia de
-`npatel-basement-light` en V20 en 125 s. La ayuda Siemens V20 garantiza la actualización desde la
-versión inmediatamente anterior y advierte una excepción para una versión más antigua; ese ensayo
-concreto no garantiza la migración de los otros ejemplos. Conserva el original y procesa cada
+Los proyectos externos `npatel-*` y `orsin-*` proceden de V16; los fragmentos Siemens **no son proyectos V16**. Históricamente `OpenWithUpgrade` abrió una copia de `npatel-basement-light` en V20 en 125 s. La [guía oficial Siemens V20](https://docs.tia.siemens.cloud/r/es-es/v20/editar-proyectos/compatibilidad-de-proyectos/compatibilidad-entre-versiones-del-tia-portal) contempla migrar de V16 a V20, pero exige revisar cada proyecto, los dispositivos y el resultado; este dato no convierte las fichas en proyectos instalables desde Git. Conserva el original y procesa cada
 proyecto en una copia con revisión del log y compilación. Detalle en
 **[`MIGRACION-V16-a-V20.md`](MIGRACION-V16-a-V20.md)**.
 
@@ -35,7 +30,7 @@ proyecto en una copia con revisión del log y compilación. Detalle en
 
 | Carpeta | Qué es | V |
 |---|---|:---:|
-| [`demo-cinta01`](demo-cinta01/) | Proyecto **generado por el agente** para la aceptación PA-1: cinta con un motor (M01), seta de emergencia y HMI Unified. Trae el spec que lo crea, las fuentes SCL, la definición de la pantalla y el export real | V20 |
+| [`demo-cinta01`](demo-cinta01/README.md) | Proyecto **generado por el agente** para la aceptación PA-1: cinta con un motor (M01), seta de emergencia y HMI Unified. Trae el spec que lo crea, las fuentes SCL, la definición de la pantalla y el export real | V20 |
 
 No es un proyecto de terceros: lo crea `ScaffoldProject` a partir de
 [`specs/scaffold.json`](demo-cinta01/specs/scaffold.json) y lo compila con **0 errores y 0
@@ -46,7 +41,9 @@ especificación. Detalle y evidencia: [`pa1-evidencia.json`](demo-cinta01/pa1-ev
 
 ---
 
-## Estructura de cada carpeta
+## Estructura histórica de copias externas locales
+
+> El árbol siguiente describe las **copias locales históricas no versionadas**, no la estructura de un checkout limpio. En Git solo viajan las fichas propias de terceros.
 
 ```
 <ejemplo>/
@@ -98,11 +95,9 @@ Trae la **documentación oficial SCE de Siemens** sobre gemelo digital (`SCE-150
 PDF + el .docx editable). El proyecto hace *virtual commissioning*: PLC virtual + HMI simulado +
 modelo mecatrónico en NX MCD, todo unido por PLCSIM Advanced.
 
-✅ **Sí puedes ejecutar la parte importante.** Tienes **PLCSIM Advanced V6.0** instalado, así que
-el software-in-the-loop (PLC virtual + HMI simulado) es viable. Lo único que falta es **NX con
-opción MCD**, es decir, el modelo 3D — la parte visual del gemelo, no el método.
+**Situación del host (2026-11-12):** el registro de Windows indica **PLCSIM Advanced V7.0**. Eso no demuestra que el ejemplo V16, su CPU, la HMI y el software del gemelo puedan ejecutarse en V20 sin conversiones adicionales. NX MCD sigue siendo necesario para la parte 3D; comprobar CPU, firmware, licencias y herramientas del ejemplo antes de afirmar viabilidad.
 
-**Reutiliza:** la estructura del programa y el enfoque TDD sobre PLC — es de lo poco que hay
+**Estudia como referencia, sin copiar código no licenciado:** la estructura del programa y el enfoque TDD sobre PLC — es de lo poco que hay
 publicado sobre eso. **Y el documento SCE**, que es material formativo de Siemens de verdad.
 
 ### 🥉 `orsin-wincc-games` — el más raro y el más instructivo sobre WinCC
@@ -116,10 +111,9 @@ WinCC**. Scripting, listas gráficas, animación por sprites, gestión de estado
 **rendimiento en HMI física frente a simulación** — el autor documenta que necesita valores de
 `Sleep` 20 veces mayores en el panel real que en el PC (bomba: 400 en PC, 8000 en HMI).
 
-✅ **Migra sin problema:** tienes **WinCC Comfort/Advanced ES** instalado en V19 y V20, que era la
-duda. No hay que reescribir el VBScript a JavaScript.
+**Migración por verificar:** disponer de WinCC Comfort/Advanced ES no acredita que este proyecto externo V16 migre ni funcione en runtime. Preservar el origen y validar conversión, compilación y pruebas en una copia autorizada.
 
-**Reutiliza:** las técnicas de scripting y las listas gráficas. **No copies:** la estructura ni
+**Estudia sin copiar código externo sin permiso:** las técnicas de scripting y las listas gráficas. **No copies:** la estructura ni
 la nomenclatura. Va contra todo lo de `20-standards/`, y a propósito.
 
 ### `npatel-traffic-light` y `npatel-basement-light` — los de aprender

@@ -159,6 +159,16 @@ que devuelve la API. Si launch no entrega una ventana targetable, no repitas a c
 inventario otra vez y para si la ventana/proyecto no se puede identificar. No conectes MCP para
 compensar un inventario vacío.
 
+En cualquier tarea con varias pantallas de edición, aplica el ciclo obligatorio de recuento y cierre
+gradual de la sección 7 del [playbook GUI](10-kb/00-fundamentos/playbook-gui-tia.md): objetivo de 3
+pestañas, máximo normal de 4 y límite absoluto de 5. Al llegar a 4, cierra una pantalla ya revisada
+si la hay antes de abrir otra; solo abre una quinta si las cuatro anteriores siguen siendo necesarias
+para la comparación activa, y nunca dejes que el conjunto supere 5. Cada agente lo ejecuta de forma
+autónoma durante la tarea, sin esperar una indicación del usuario. Solo cierra la pestaña del editor, tras
+guardar y verificar cualquier cambio intencionado; no cierres el proyecto ni TIA como sustituto de
+ese mantenimiento. Si TIA no responde o el estado de guardado es incierto, no fuerces el cierre:
+deja esa pestaña contabilizada y continúa las tareas independientes que no dependan de ella.
+
 ### 3.4 Datos de cliente
 
 `40-projects/` puede contener know-how de cliente. **No lo copies a `10-kb/`, a `60-library/`
@@ -416,3 +426,48 @@ cuya carpeta supere 143 caracteres**; **el OB cíclico lo nombra TIA** (`"Main"`
 
 Si `Doctor` dice `User in 'Siemens TIA Openness' user group: False`, **nada va a funcionar**.
 Manda al usuario al README: hay que añadirse al grupo como administrador y cerrar sesión.
+
+<!-- gitnexus:start -->
+# GitNexus — Code Intelligence
+
+This project is indexed by GitNexus as **T-IA-Portal-RocaRoibas** (1897 symbols, 2494 relationships, 39 execution flows).
+
+> Index stale? Run `node .gitnexus/run.cjs analyze --index-only` from the project root — it auto-selects an available runner. No `.gitnexus/run.cjs` yet? Bootstrap with `npx`, `bunx`, or `pnpm dlx` — e.g. `bunx gitnexus@latest analyze` (npm 11 npx crash; #1939).
+
+## Always Do
+
+- **MUST run impact before editing.** Use `impact({target: "symbolName", direction: "upstream"})` or `node .gitnexus/run.cjs impact "symbolName" --direction upstream --repo .`; report callers, processes, and risk. Never substitute grep for graph analysis.
+- **MUST analyze graph changes before committing.** Use `detect_changes({scope: "all"})` (MCP) or `node .gitnexus/run.cjs detect-changes --scope all --repo .` (CLI fallback). `partial: true` or `truncated: true` is not a clean check — a zero means unseen, not unaffected; re-run it. For regression review: `detect_changes({scope: "compare", base_ref: "master"})` or `node .gitnexus/run.cjs detect-changes --scope compare --base-ref "master" --repo .`.
+- MUST warn on HIGH/CRITICAL `risk` pre-edit; never use `riskSharedAxes` to waive a HIGH/CRITICAL `risk` warning. Compare File/symbol: MCP File omits axes; Graph-RAG expands File.
+- **MUST treat `risk: UNKNOWN` as unresolved, not as low.** An empty caller set is not evidence the symbol is unused — it can also mean the callers are not resolvable by the index (plain-object property access, dynamic dispatch, cross-language calls). `impact` pairs `UNKNOWN` with a `riskNote` saying so. Confirm with a text search before treating the symbol as safe to change or delete; do not proceed on the strength of a zero.
+- **MUST use `query({search_query: "concept"})` for concepts/flows, `context({name: "symbolName"})` for a named symbol, or `impact` for blast radius, on read-only callers, dependencies, imports, or execution flow.** Graph first; text search only for empty/`UNKNOWN`/literals.
+- For security review, `explain({target: "fileOrSymbol"})` lists taint findings (source→sink flows; needs `analyze --pdg`).
+
+## Never Do
+
+- NEVER edit a function, class, or method before MCP/CLI impact analysis.
+- NEVER ignore HIGH or CRITICAL risk warnings from impact analysis, and never read `UNKNOWN` as an all-clear — it means the walk could not answer, which is the one verdict that requires confirming by other means.
+- NEVER rename symbols with find-and-replace — use `rename` which understands the call graph.
+- NEVER commit before MCP/CLI graph change analysis.
+
+## Resources
+
+| Resource | Use for |
+| --- | --- |
+| `gitnexus://repo/T-IA-Portal-RocaRoibas/context` | Codebase overview, check index freshness |
+| `gitnexus://repo/T-IA-Portal-RocaRoibas/clusters` | All functional areas |
+| `gitnexus://repo/T-IA-Portal-RocaRoibas/processes` | All execution flows |
+| `gitnexus://repo/T-IA-Portal-RocaRoibas/process/{name}` | Step-by-step execution trace |
+
+## CLI
+
+| Task | Read this skill file |
+| --- | --- |
+| Understand architecture / "How does X work?" | `.claude/skills/gitnexus-exploring/SKILL.md` |
+| Blast radius / "What breaks if I change X?" | `.claude/skills/gitnexus-impact-analysis/SKILL.md` |
+| Trace bugs / "Why is X failing?" | `.claude/skills/gitnexus-debugging/SKILL.md` |
+| Rename / extract / split / refactor | `.claude/skills/gitnexus-refactoring/SKILL.md` |
+| Tools, resources, schema reference | `.claude/skills/gitnexus-guide/SKILL.md` |
+| Index, status, clean, wiki CLI commands | `.claude/skills/gitnexus-cli/SKILL.md` |
+
+<!-- gitnexus:end -->

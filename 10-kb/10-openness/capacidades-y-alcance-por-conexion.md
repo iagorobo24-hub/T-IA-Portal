@@ -3,6 +3,8 @@
 > Documento de referencia único: para qué sirve cada forma de conectar un agente de IA a TIA
 > Portal en este workspace, qué puede hacer exactamente y qué no. No repite reglas de
 > `AGENTS.md` — las traduce en una matriz consultable. Si hay conflicto, `AGENTS.md` manda.
+>
+> **Nota editorial D6 (2026-11-12):** esta matriz compara **tipos de conexión**, no acredita 87 operaciones CLI live ni concede permisos. La [referencia de arquitectura y compuertas D4](../../docs/arquitectura-contratos.md) describe por separado CLI, MCP y scripts PowerShell.
 
 En el **camino MCP**, cada harness puede apuntar mediante `.mcp.json` (o su fichero equivalente) a
 uno de los servidores de `30-tools/mcp/` con un perfil de `30-tools/mcp/servers.json`; la
@@ -19,7 +21,7 @@ Codex, Claude Code, OpenCode u otros agentes.
 | Windows UI Automation (UIA) | Controles de TIA que publiquen propiedades/patrones accesibles; script .NET/PowerShell | Automatizar controles estables por selector semántico, con comprobaciones de estado | Candidato para flujos gráficos repetibles; todavía sin inspección/aceptación live de controles TIA V20. No usar coordenadas fijas para mutaciones |
 | Playwright | Página web abierta en un navegador compatible | Automatizar navegación y pruebas de aplicaciones web | No controla TIA Portal Desktop. Reservar para runtimes/paneles HMI que se ejecuten realmente en navegador; compatibilidad pendiente por modelo/runtime |
 
-El registro accionable del perfil MCP está en el apéndice del [plan maestro](../../../docs/superpowers/plans/2026-09-21-tia-agent-operating-model.md).
+El registro accionable del perfil MCP está en el apéndice del [plan maestro](../../docs/superpowers/plans/2026-09-21-tia-agent-operating-model.md).
 
 ---
 

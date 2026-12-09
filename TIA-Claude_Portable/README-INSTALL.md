@@ -25,7 +25,7 @@ paquete porque `10-kb/` se copia entero.
 3. Permisos de administrador para pertenecer al grupo `Siemens TIA Openness`.
 4. Windows con una sesión nueva después de modificar el grupo.
 5. Para el probe nativo de PLCSIM: LLVM `clang-cl`, Visual Studio C++ Build Tools con Windows
-   SDK y PLCSIM Advanced V6.0; es opcional para instalar el core y no se distribuyen DLL de Siemens.
+   SDK y una edición de PLCSIM Advanced compatible con la versión del proyecto (V7.0 para TIA V20; instalada en este host según registro 2026-11-12); este probe es opcional para instalar el core y no se distribuyen DLL de Siemens.
 
 ## Instalación en otro ordenador
 
@@ -57,17 +57,23 @@ por separado y solo cuando se necesitan.
 Para una modificación SCL, el flujo recomendado es generar primero el dossier y la propuesta,
 revisar el diff y ejecutar el preview local. La aplicación posterior debe pasar por
 `Invoke-TiaWorkflow.ps1 -Workflow apply` con `-Profile write -Apply -AcknowledgeWriteProfile
--FixtureRoot <run-dir>` y un fixture desechable con manifiesto válido. El runner bloquea antes de
-mutar cuando falta el importador acotado del roster V20 actual; no eludas ese bloqueo con una
-importación genérica.
+-FixtureRoot <run-dir>` y un fixture desechable con manifiesto válido. El runner debe bloquearse antes de mutar si carece del importador acotado, preflight de fixture y F/Safety, destino exacto o backup. No eludas ese veto con importaciones genéricas. El ensayo manual P2-C con `tia-create/full` (2026-11-10) no constituye aceptación de esta vía de aplicación de propuestas del paquete.
 
-## Comprobación
+## Comprobación del paquete instalado
+
+En el flujo **Core** actual, el builder **no distribuye** el verificador legado `Verify-TIA-Claude.ps1`. Comprueba la integridad con el verificador que sí viaja bajo `install/`:
 
 ```powershell
-.\Verify-TIA-Claude.ps1 -WorkspaceRoot 'C:\TIA-Claude' -RunDoctor
+& 'C:\TIA-Claude\install\Verify-CorePackage.ps1' -PackageRoot 'C:\TIA-Claude'
 ```
 
-La verificación debe mostrar los hashes correctos y un diagnóstico de TIA V20 válido. Si el grupo Openness no es correcto, detente, añádelo como administrador y cierra sesión en Windows.
+Ese script comprueba el manifiesto y los hashes, **no** ejecuta TIA/Doctor. Para diagnosticar Openness/TIA V20, una vez instalada la licencia, comprobados los permisos `Siemens TIA Openness` y autorizado el acceso al entorno, se puede invocar por separado el Doctor del servidor:
+
+```powershell
+& 'C:\TIA-Claude\30-tools\mcp\tia-inspect\bin\v20\TiaMcpServer.exe' --tia-major-version 20 --doctor
+```
+
+La prueba de integridad del núcleo existente pasó 345/345 archivos en Portatiltek (2026-11-12). **La instalación en otro ordenador y el diagnóstico live no se ejecutaron en DOC-V2 D3.** Si el grupo o la instalación Siemens no coinciden, detente; no ignores permisos ni cierres sesiones ajenas. Más detalles de onboarding en `docs/guia-inicio.md` del **repositorio de desarrollo**. La guía nueva no forma parte de los núcleos portátiles ya construidos; este README también se distribuye en la raíz del paquete, por lo que no depende de un enlace relativo externo al paquete.
 
 ## Seguridad
 

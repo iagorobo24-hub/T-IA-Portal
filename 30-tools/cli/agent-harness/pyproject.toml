@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cli-anything-tia"
+version = "0.2.0"
+description = "Agent-native CLI for Siemens TIA Portal V20, backed by the workspace Openness MCP servers"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["click>=8.0"]
+
+[project.optional-dependencies]
+test = ["pytest>=7.0"]
+
+[project.scripts]
+tia = "cli_anything.tia.tia_cli:main"
+cli-anything-tia = "cli_anything.tia.tia_cli:main"
+
+[tool.setuptools]
+packages = [
+    "cli_anything.tia",
+    "cli_anything.tia.core",
+    "cli_anything.tia.utils",
+    "cli_anything.tia.skills",
+]
+
+[tool.setuptools.package-data]
+"cli_anything.tia.skills" = ["SKILL.md"]

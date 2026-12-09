@@ -3,7 +3,7 @@
 > Esto es lo que el agente tiene que **saber** para trabajar en TIA Portal.
 > `20-standards/` es lo que tiene que **respetar**. Son cosas distintas.
 
-## Si solo vas a leer tres cosas
+## Si solo vas a leer cuatro cosas
 
 1. **[`10-openness/path-concept.md`](10-openness/path-concept.md)** — Openness navega por *paths*
    de objetos de ingeniería, no por nombres. Es el error nº1 de cualquier LLM con esta API.
@@ -20,9 +20,9 @@
 |---|---|---|
 | [`00-fundamentos/`](00-fundamentos/) | [Interfaz de TIA y computer use](00-fundamentos/tia-interfaz-y-computer-use.md) ✅ · versiones, licencias ⬜ | 🟡 |
 | [`10-openness/`](10-openness/) | [Concepto de path](10-openness/path-concept.md) ✅ · [Límites duros](10-openness/limites.md) ✅ · [Conexión y sesiones](10-openness/conexion-y-sesiones.md) ✅ · [Capacidades por conexión](10-openness/capacidades-y-alcance-por-conexion.md) ✅ | 🟢 núcleo listo |
-| [`20-recetas/`](20-recetas/) | **Runbooks**: R01-R04 ✅ · R05-R07 📄/fixture · R08-R12 ✅ · R13-R14 📄 no verificadas · R15-R16 ✅ · R17 🟡 runner verificado, runtime pendiente · R18-R20 📄 documentadas · R21 ✅ preflight offline · R22 ✅ Watch offline · R23 ✅ Instance DB offline (número explícito) · R24 ✅ tabla de tags offline · R25 ✅ grupo de bloques offline · R26 ✅ importación offline de tabla vacía y dos tags estándar | 🟡 |
+| [`20-recetas/`](20-recetas/) | **Runbooks**: R01-R04 ✅ · R05-R07 📄/fixture · R08-R12 ✅ · R13-R14 📄 no verificadas · R15-R16 ✅ · R17 🟡 aceptación general pendiente; R28 ✅ dos bloques probados en CPU virtual (2026-10-21) · R18-R20 📄 documentadas · R21 ✅ preflight offline · R22 ✅ Watch offline · R23 ✅ Instance DB offline (número explícito) · R24 ✅ tabla de tags offline · R25 ✅ grupo de bloques offline · R26 ✅ importación offline de tabla vacía y dos tags estándar | 🟡 |
 | [`30-lenguajes/`](30-lenguajes/) | [SCL](30-lenguajes/scl.md) ✅ · [Patrones por bloque](30-lenguajes/patrones-por-bloque.md) ✅ · [LAD](30-lenguajes/lad/README.md) 🟡 · FBD/STL/GRAPH ⬜ decisión documentada | 🟢 núcleo listo |
-| `40-hmi/` | WinCC Unified y Comfort/Advanced | 📄 documentado; runtime V20 pendiente |
+| `40-hmi/` | WinCC Unified y Comfort/Advanced | 📄 documentado; Unified PC Runtime V20 instalado (2026-11-12), ejecución HMI no aceptada |
 | [`50-errores/`](50-errores/) | [Catálogo](50-errores/README.md) síntoma → causa → arreglo. Buscarlo **antes** de reintentar un fallo ✅ | 🟢 incluye PLCSIM, la aceptación y el hardware en rojo del 2026-10-26 |
 | [`90-referencia/`](90-referencia/) | [Parámetros reales de `tia-inspect`](90-referencia/parametros-tia-inspect.md) ✅ · tipos, CPUs, memoria ⬜ | 🟡 |
 
@@ -57,7 +57,7 @@ Todo lo de aquí asume esta máquina, salvo que se diga lo contrario:
 | Openness | V20 (`Portal V20\PublicAPI\V20\Siemens.Engineering.dll`) |
 | STEP 7 | Professional + Safety |
 | WinCC | Comfort/Advanced ES, Unified ES, Basic ES |
-| Simulación | PLCSIM Advanced V6.0, PLCSIM V19, PLCSIM V5.4 |
+| Simulación | PLCSIM Advanced V7.0, PLCSIM V19/V20 y PLCSIM V5.4 (registro Windows del 2026-11-12; no certifica simulación funcional) |
 
 > ⚠️ **El idioma de la interfaz importa más de lo que parece.** Openness devuelve los nombres de
 > las carpetas de sistema **en el idioma de la interfaz**: en inglés son `Program blocks`,

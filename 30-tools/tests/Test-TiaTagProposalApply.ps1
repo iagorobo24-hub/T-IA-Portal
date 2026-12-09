@@ -28,12 +28,16 @@ function Assert-Equal($Expected, $Actual, [string]$Message) {
 
 function Get-TiaDirectoryFingerprint([string]$Directory) {
     $directoryFull = [IO.Path]::GetFullPath($Directory).TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar)
-    $lines = @(Get-ChildItem -LiteralPath $directoryFull -File -Recurse -Force | Sort-Object { $_.FullName.Substring($directoryFull.Length) } | ForEach-Object {
+    # Orden ordinal, nunca cultural: .NET Framework (NLS) y PowerShell 7 (ICU) clasifican
+    # distinto nombres como '_4d.cfs' o 'B.txt', y el manifiesto debe validar igual en ambos.
+    $entries = @(Get-ChildItem -LiteralPath $directoryFull -File -Recurse -Force | ForEach-Object {
         $relative = $_.FullName.Substring($directoryFull.Length).TrimStart([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar)
         $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
         "$relative`t$hash"
     })
-    $bytes = [Text.Encoding]::UTF8.GetBytes(($lines -join "`n"))
+    $sorted = [string[]]$entries
+    [Array]::Sort($sorted, [StringComparer]::Ordinal)
+    $bytes = [Text.Encoding]::UTF8.GetBytes(($sorted -join "`n"))
     $sha = [Security.Cryptography.SHA256]::Create()
     try { return [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-', '').ToLowerInvariant() }
     finally { $sha.Dispose() }
@@ -106,6 +110,7 @@ function Reset-Fixture {
     [IO.File]::WriteAllBytes($script:fixtureProject, $content)
     [IO.File]::WriteAllBytes($script:fixtureBackup, $content)
     $hash = Get-TiaDirectoryFingerprint (Split-Path -Parent $script:fixtureProject)
+    $backupHash = Get-TiaDirectoryFingerprint (Split-Path -Parent $script:fixtureBackup)
     [ordered]@{
         schemaVersion = 1
         disposable = $true
@@ -113,6 +118,7 @@ function Reset-Fixture {
         backupProjectPath = $script:fixtureBackup
         sourceProjectPath = $script:sourceProject
         projectSnapshotSha256 = $hash
+        backupSnapshotSha256 = $backupHash
     } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $script:manifestPath -Encoding UTF8
 }
 
