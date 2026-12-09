@@ -7,7 +7,7 @@ $SCRIPT_NAME       = 'tia-e2e-autonomy-test.ps1'
 $SCRIPT_VERSION    = '2.0'
 $REPORT_TIMESTAMP  = Get-Date -Format 'yyyy-MM-ddTHH:mm:sszzz'
 
-$MCP_SERVER_EXE    = 'C:\Users\jose.mellid\Desktop\BIBLIOGRAFIA\00. IA-go\01.Repositorios\TIA Portal\TIA-Claude\30-tools\mcp\tia-create\bin\v20\TiaMcpServer.exe'
+$MCP_SERVER_EXE = Join-Path $PSScriptRoot '30-tools\mcp\tia-create\bin\v20\TiaMcpServer.exe'
 $MCP_ARGS          = '--tia-major-version 20 --profile full'
 $TIA_PORTAL_EXE    = 'C:\Program Files\Siemens\Automation\Portal V20\Bin\Siemens.Automation.Portal.exe'
 
@@ -331,7 +331,7 @@ function Run-ScenarioB {
     Write-Host ''
     Write-Host '=== ESCENARIO B - Propuesta de modificación (offline) ===' -ForegroundColor Cyan
 
-    $mainSclPath = 'C:\Users\jose.mellid\Desktop\BIBLIOGRAFIA\00. IA-go\01.Repositorios\TIA Portal\TIA-Claude\40-projects\DEMO-Cinta01\src\OB_Main.scl'
+    $mainSclPath = Join-Path $PSScriptRoot '40-projects\DEMO-Cinta01\src\OB_Main.scl'
     $b1 = $false
     $currentValue = ''
     if (Test-Path -LiteralPath $mainSclPath -PathType Leaf) {
@@ -446,7 +446,7 @@ function Run-ScenarioC($copy) {
         $s2 = if ($c2 -and $fbHasStartTimeoutParam) { 'PASS' } else { 'FAIL' }
         Record-TestResult 'C' 'C.2 Exportar FB_Motor (baseline)' $s2 "StartTimeout parámetro: $fbHasStartTimeoutParam"
 
-        $mainSclSource = 'C:\Users\jose.mellid\Desktop\BIBLIOGRAFIA\00. IA-go\01.Repositorios\TIA Portal\TIA-Claude\40-projects\DEMO-Cinta01\src\OB_Main.scl'
+        $mainSclSource = Join-Path $PSScriptRoot '40-projects\DEMO-Cinta01\src\OB_Main.scl'
         $mainSclModified = Join-Path $STAGED_DIR 'E2E_C_Main_modified.scl'
         $externalSourceName = [IO.Path]::GetFileNameWithoutExtension($mainSclModified)
         $sclContent = Get-Content -LiteralPath $mainSclSource -Raw
@@ -736,7 +736,7 @@ try {
 
     $copy = New-DisposableCopy $FIXTURE_ROOT $E2E_ROOT
 
-    & 'C:\Users\jose.mellid\Desktop\BIBLIOGRAFIA\00. IA-go\01.Repositorios\TIA Portal\TIA-Claude\30-tools\scripts\Assert-TiaFixtureManifest.ps1' -FixtureRoot $copy.root 2>&1
+    & (Join-Path $PSScriptRoot '30-tools\scripts\Assert-TiaFixtureManifest.ps1') -FixtureRoot $copy.root 2>&1
     if (-not $?) {
         throw 'La copia desechable no pasó la validación de manifiesto.'
     }

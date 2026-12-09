@@ -1,0 +1,26 @@
+{
+  "date": "2026-11-13",
+  "status": "PRIVATE_FRESH_READER_CORPUS_PREPARED_NO_READER_RESULTS",
+  "candidate_source": "current P3 exact staged corpus + one withheld answer-key placeholder",
+  "source_head": "17e45c5",
+  "source_worktree_staging_files": 118,
+  "file_count": 168,
+  "actual_files_from_latest_git_snapshot": 167,
+  "answer_key_placeholder": "docs/auditoria-documental/D9-plan-cierre.md",
+  "changed_from_earlier_corpus": 31,
+  "manifest_sha256": "03ab79377a94c13eead1926da6e2bee624bb73b5d7d171279c45ddade11833ef",
+  "zip_sha256": "bc6330fff24c658dcb739639ec441e5c71e3467744877727ac28e9c5576363db",
+  "private_zip_path": "90-tmp/doc-v2-p4/C3-lector-vigente-20261113.zip",
+  "privacy": {
+    "profile": 0,
+    "username": 0,
+    "hostname": 0,
+    "email": 0,
+    "private_pem": 0,
+    "github_openai": 0
+  },
+  "external_transfer": "NOT_AUTHORIZED",
+  "independent_fresh_reader": "NOT_RUN",
+  "reason": "No available offline independent local model; prior external reader attempts failed",
+  "needs": "Uncoached 12 answers with citations on an authorized fresh reader, then score against 4 normal+8 negative cases"
+}

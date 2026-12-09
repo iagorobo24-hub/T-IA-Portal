@@ -1,6 +1,6 @@
 param(
     [string]$PlanPath,
-    [string]$AdapterPath = "C:\Users\jose.mellid\Desktop\BIBLIOGRAFIA\00. IA-go\01.Repositorios\TIA Portal\T-IA-Portal\30-tools\plcsim\bin\v7\tia-claude-plcsim-adapter.exe",
+    [string]$AdapterPath = (Join-Path (Split-Path -Parent $PSScriptRoot) 'plcsim\bin\v7\tia-claude-plcsim-adapter.exe'),
     [string]$InstanceName = "PLC_1",
     [string]$ResultPath = (Join-Path $env:LOCALAPPDATA 'Temp\opencode\plcsim\plan-existing-result.json'),
     [int]$TimeoutSeconds = 300

@@ -241,7 +241,7 @@ la instancia virtual se identifique positivamente como destino simulado.
   compilación quedó en 0 errores/0 avisos. `CheckDownloadReadiness` listó exactamente la ruta
   `Siemens PLCSIM Virtual Ethernet Adapter`.
 - **Verificado:** la NIC virtual Windows solo tenía `169.254.242.16/16`; la Wi-Fi estaba en
-  `192.168.1.0/24`. Con esa configuración TIA `GoOnline` devolvió `NotReachable`.
+  **una IP privada de Wi-Fi (/24; omitida)**. Con esa configuración TIA `GoOnline` devolvió `NotReachable`.
 - **Bloqueado:** asignar `192.168.0.2/24` a la NIC virtual requiere elevación. El intento
   read-only/actualización devolvió `Access denied` y no cambió ninguna interfaz. Hay que ejecutar
   el helper elevado una vez; el estado previo está documentado en

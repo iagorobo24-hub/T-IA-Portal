@@ -1,4 +1,4 @@
-# Arquitectura propuesta de `C:\Users\jose.mellid\T-IA-Portal`
+# Arquitectura propuesta de `<PRIVATE_WINDOWS_PROFILE>\T-IA-Portal`
 
 > Propuesta en ejecución. El estado comprobado de la instalación se mantiene en
 > `decisiones/ADR-010-estado-real-2026-09-15.md`.
@@ -23,7 +23,7 @@ Corolario: si mañana aparece un harness nuevo, escribes un adaptador de 20 lín
 ## Estructura de carpetas
 
 ```
-C:\Users\jose.mellid\T-IA-Portal\
+<PRIVATE_WINDOWS_PROFILE>\T-IA-Portal\
 │
 ├── README.md                 ← qué es esto, estado actual, por dónde empezar
 ├── AGENTS.md                 ← ★ contrato del agente (fuente de verdad)

@@ -1,5 +1,7 @@
 # Handoff — Simulación de WinCC Unified en TIA V20 (2026-10-22)
 
+> **Nota editorial (D6, 2026-11-12):** esta es una **captura histórica del 22/10/2026**. El registro de D1 confirmó posteriormente que WinCC Unified PC Runtime V20 estaba instalado, **sin acreditar una nueva ejecución HMI**. Las conclusiones y bloqueos del experimento original se conservan con su fecha. [Ver estado contrastado D1](../../auditoria-documental/D1-estado-contrastado.md).
+
 > Tarea: probar la **simulación de WinCC Unified con lo ya instalado** (sin descargar nada) y,
 > solo si falla por compatibilidad, que el usuario descargue el WinCC Unified Runtime V20.
 > **Veredicto: falla por compatibilidad.** El usuario tiene que instalar
@@ -11,9 +13,9 @@ Con **TIA Portal V20** y **WinCC Unified Runtime V19** (lo único instalado), la
 HMI Unified **no arranca**: TIA intenta la conexión online con el dispositivo HMI `HM_RT_1`, espera
 26 s y cancela, **sin llegar a lanzar ningún proceso de runtime**. Hace falta el runtime **V20**.
 
-Detalle y evidencia: [ADR-017](../../00-meta/decisiones/ADR-017-runtime-unified-igual-version.md),
-[R31](../../10-kb/20-recetas/R31-simulacion-plcsim-unified.md),
-[`50-examples/demo-cinta01/simulacion-unified-2026-10-22.json`](../../50-examples/demo-cinta01/simulacion-unified-2026-10-22.json).
+Detalle y evidencia: [ADR-017](../../../00-meta/decisiones/ADR-017-runtime-unified-igual-version.md),
+[R31](../../../10-kb/20-recetas/R31-simulacion-plcsim-unified.md),
+[`50-examples/demo-cinta01/simulacion-unified-2026-10-22.json`](../../../50-examples/demo-cinta01/simulacion-unified-2026-10-22.json).
 
 ## Lo que se resolvió por el camino (y era bloqueante de verdad)
 
@@ -50,8 +52,8 @@ simulador activo, o limpiar el destino en `Online access`.
 Nota: `CheckDownloadReadiness` sobre un PLC en S7-PLCSIM da `downloadRouteCount: 0` y
 `HasDownloadProvider: false` — el Softbus no es una ruta de red que vea el `DownloadProvider` de
 Openness. Con **PLCSIM Advanced** (que publica TCP/IP) sí hay rutas, y es el camino que el repo ya
-tiene verificado ([ADR-015](../../00-meta/decisiones/ADR-015-estado-real-2026-10-21.md),
-[R28](../../10-kb/20-recetas/R28-aceptacion-plcsim.md)).
+tiene verificado ([ADR-015](../../../00-meta/decisiones/ADR-015-estado-real-2026-10-21.md),
+[R28](../../../10-kb/20-recetas/R28-aceptacion-plcsim.md)).
 
 ## Qué pedir al usuario
 
@@ -66,7 +68,7 @@ agente no descarga software de Siemens ni recibe credenciales.
 ## Cómo se automatea la comprobación (para el que siga)
 
 ```powershell
-$ws = 'C:\Users\jose.mellid\Desktop\BIBLIOGRAFIA\00. IA-go\01.Repositorios\TIA Portal\TIA-Claude'
+$ws = '<WORKTREE_T-IA-PORTAL>'
 
 # 1. version del runtime instalado (V19 -> 500.30.8901.3)
 Get-ChildItem 'C:\Program Files\Siemens\Automation\WinCCUnified' -Recurse -Filter 'GfxRTS.exe' |

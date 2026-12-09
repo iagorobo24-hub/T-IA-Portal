@@ -15,8 +15,8 @@
     "language": "SCL"
   },
   "source": {
-    "originalPath": "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\50-examples\\demo-cinta01\\sources\\FB_Motor.scl",
-    "proposedPath": "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\50-examples\\demo-cinta01\\proposals\\FB_Motor\\FB_Motor.scl",
+    "originalPath": "C:\\T-IA-Portal\\50-examples\\demo-cinta01\\sources\\FB_Motor.scl",
+    "proposedPath": "C:\\T-IA-Portal\\50-examples\\demo-cinta01\\proposals\\FB_Motor\\FB_Motor.scl",
     "originalSha256": "24B579715FD0EE26C532086129F9DE0899AB16FD7CE9E92285A7A046A2F2CA2B",
     "proposedSha256": "1B7D85ED0815C236D782B33E0263CA19A23370560B7036FAA19C39BABEDB0B43",
     "matchCount": 1,

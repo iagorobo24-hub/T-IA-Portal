@@ -15,7 +15,8 @@ $SCRIPT_NAME       = 'persistence-verify.ps1'
 $SCRIPT_VERSION    = '3.5'
 $REPORT_TIMESTAMP  = Get-Date -Format 'yyyy-MM-ddTHH:mm:sszzz'
 
-$MCP_SERVER_EXE    = 'C:\Users\jose.mellid\Desktop\BIBLIOGRAFIA\00. IA-go\01.Repositorios\TIA Portal\T-IA-Portal\30-tools\mcp\tia-create\bin\v20\TiaMcpServer.exe'
+$WORKSPACE_ROOT    = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
+$MCP_SERVER_EXE    = Join-Path $WORKSPACE_ROOT '30-tools\mcp\tia-create\bin\v20\TiaMcpServer.exe'
 $MCP_ARGS          = '--tia-major-version 20 --profile full'
 $FIXTURE_ROOT      = 'C:\TIA-Work\fixture-DEMO-Cinta01-verified'
 $MANIFEST_PATH     = Join-Path $FIXTURE_ROOT '.tia-agent-fixture.json'
@@ -914,7 +915,7 @@ function Run-VerificationSession([int]$sessionNum) {
     if (Is-McpError $udtExp) {
         $errMsg = if ($udtExp.error) { $udtExp.error.message } else { 'MCP isError=true' }
         $gate2bDetails = 'ExportType MotorStatus MCP error: ' + $errMsg
-        $srcUdtPath = 'C:\Users\jose.mellid\Desktop\BIBLIOGRAFIA\00. IA-go\01.Repositorios\TIA Portal\T-IA-Portal\40-projects\DEMO-Cinta01\src\MotorStatus.udt.xml'
+        $srcUdtPath = Join-Path $WORKSPACE_ROOT '40-projects\DEMO-Cinta01\src\MotorStatus.udt.xml'
         if (Test-Path $srcUdtPath) {
             $srcUdtRaw = Get-Content $srcUdtPath -Raw
             if ($srcUdtRaw -match 'MotorStatus') {

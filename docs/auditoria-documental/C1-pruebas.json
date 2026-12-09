@@ -1,0 +1,34 @@
+{
+  "date": "2026-11-13",
+  "status": "CANDIDATE_TESTED_NOT_APPLIED",
+  "worktree_cli_branch": "feat/cli-anything",
+  "worktree_cli_head": "d1db3c6",
+  "baseline_new_security_suite": {
+    "failed": 22,
+    "passed": 1,
+    "phase": "before_patch"
+  },
+  "focused_after": {
+    "passed": 83,
+    "skipped": 1
+  },
+  "extended_after": {
+    "passed": 161,
+    "skipped": 5,
+    "failed": 0,
+    "exit_code": 0
+  },
+  "tests_transport": "MockTiaBackend and fake backends only; no Siemens",
+  "state_isolation": "TIA_CLI_HOME used in final test executions",
+  "git_apply_check": "PASS_ONLY_TEMP_COPY",
+  "git_apply_copy_sha_match": "5/5",
+  "current_cli_files_modified": false,
+  "source_owner_verified": false,
+  "product_gate_GC1": "PENDING_NOT_MERGED",
+  "sha256_patch": "a2cc69a3ba38aea2c3d2117f1472100d460e2906d7afaa2b82ec873b34efaf5f",
+  "strict_typed_enumeration": true,
+  "generic_raw_software_path_validation": true,
+  "verified_patch_reapplication": true,
+  "scope_warning": "No code written to CLI worktrees; target-owner and cross-project binding not independently verified",
+  "testing_limitation": "No Siemens runtime, no Openness, no real PLC"
+}

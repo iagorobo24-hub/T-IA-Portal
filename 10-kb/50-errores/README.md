@@ -687,7 +687,7 @@ etsh/Get-NetIPAddress, pero el registro NDIS HKLM\SYSTEM\CurrentControlSet\Contr
 
 **Síntoma**: Online → HMI → Start runtime sube procesos Siemens.Runtime.HmiUnified.Client + ControlCenter, pero **no hay ventana ni puerto web expuesto**; la pantalla Main no se muestra.
 
-**Causa**: runtime instalado SIMATIC WinCC Unified PC V19 (GfxRTS.exe 500.30.8901.3), proyecto TIA V20 → formato runtime  _Chrom_20.0.0.0_Rdf_20.0.0.0. **La simulación exige runtime de la misma versión que TIA** (ADR-017).
+**Causa**: runtime instalado SIMATIC WinCC Unified PC V19 (GfxRTS.exe 500.30.8901.3), proyecto TIA V20 → formato runtime \x00_Chrom_20.0.0.0_Rdf_20.0.0.0. **La simulación exige runtime de la misma versión que TIA** (ADR-017).
 
 **Arreglo**: instalar SIMATIC WinCC Unified PC V20. Sin licencia funciona en modo trial (aviso cada 10 min, 1 hora).
 

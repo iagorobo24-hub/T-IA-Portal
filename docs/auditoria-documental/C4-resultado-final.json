@@ -1,0 +1,72 @@
+{
+  "date": "2026-11-13",
+  "status": "C4_AUDIT_FINISHED_SCOPED_FREEZE_READY_G_C4_PUBLICATION_BLOCKED",
+  "repo_branch": "integration/cli-anything-consolidation",
+  "repo_head_at_freeze": "17e45c5",
+  "private_archive": "90-tmp/doc-v2-c4/C4-candidato-curado-sin-historial-20261113.zip",
+  "archive_sha256": "d80ba823b40f9b0a28d1c1a29055c0082683555828e82e4aa0c35ab491550f2b",
+  "files": 399,
+  "manifest_sha256": "98a76f975250d916641b62e6de13132c95430a9848352151fce79071ebe95edb",
+  "automated_checks": {
+    "doc_linter": {
+      "documents": 172,
+      "internal_links_resolved": 996,
+      "errors": 0,
+      "exit_code": 0
+    },
+    "doc_quality_tests": {
+      "passed": 15,
+      "failed": 0
+    },
+    "d8_deterministic_cases": {
+      "passed": 12,
+      "failed": 0,
+      "critical_failed": 0
+    },
+    "PowerShell_D7_wrapper": "PASS exit 0",
+    "Synthetic_secret_detector": "PASS exit 0"
+  },
+  "content_screen": {
+    "windows_user_home_paths": 0,
+    "posix_home_paths": 0,
+    "known_username": 0,
+    "private_pem_keys": 0,
+    "github_token_patterns": 0,
+    "openai_token_patterns": 0,
+    "assigned_secret_patterns": 0,
+    "fake_jwt_fixture": 1,
+    "pytest_at_decorator_false_positive_email": 10,
+    "rfc1918_address_hits": 98,
+    "rfc1918_files": 21
+  },
+  "third_party": {
+    "license_matrix": "docs/auditoria-documental/C4-licencias-verificadas.csv",
+    "npatel_code_excluded": true,
+    "orsin_code_excluded": true,
+    "siemens_snippet_source_excluded": true,
+    "owner-authorship_of_generated_samples": "UNSIGNED"
+  },
+  "git_history": {
+    "not_in_archive": true,
+    "historically_reachable_personal_path_blobs": 60,
+    "historically_reachable_personal_path_occurrences": 101,
+    "reflog_only_jwt_structurally_valid": true,
+    "reflog_jwt_expired": true,
+    "revocation_confirmed": false,
+    "remote_history_rewritten": false
+  },
+  "release_gate": {
+    "c4_private_clean_snapshot": "PASS_SCOPED",
+    "c4_public_release": "BLOCKED_NEEDS_RIGHTS_NETWORK_AND_HISTORY_STRATEGY",
+    "c5_git_publication": "NOT_AUTHORIZED",
+    "c3_second_reader": "INCOMPLETE",
+    "g9": "BLOCKED"
+  },
+  "owner_actions": [
+    "Confirm historical cloud credential revoked or invalidated (expiry alone insufficient)",
+    "Approve provenance/derivative rights of the 10-kb content and generated examples",
+    "Review RFC1918 IPs in 21 files for operational site confidentiality",
+    "Choose clean-history publication vs legacy history rewriting; no action executed"
+  ],
+  "repo_mutations": "No stage, commit, merge, push, checkout, history rewrite or Siemens"
+}

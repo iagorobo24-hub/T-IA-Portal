@@ -1,7 +1,7 @@
 {
   "_comment": "Spec de PA-1: DEMO-Cinta01. S7-1500 con un motor (M01), seta de emergencia (ES01) y HMI Unified con pantalla de operacion. Los tags siguen 20-standards/naming.md: prefijo por rol (DI_/DO_/M_), equipo ISA-5.1, identificadores en ingles.",
   "projectName": "DEMO-Cinta01",
-  "directoryPath": "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\40-projects\\DEMO-Cinta01\\tia",
+  "directoryPath": "C:\\T-IA-Portal\\40-projects\\DEMO-Cinta01\\tia",
   "plcName": "PLC_1",
   "plcFamily": "S7-1500",
   "plcMlfb": "6ES7 513-1AM03-0AB0",
@@ -27,8 +27,8 @@
     }
   ],
   "sclSourceFiles": [
-    "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\50-examples\\demo-cinta01\\sources\\FB_Motor.scl",
-    "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\TIA-Claude\\50-examples\\demo-cinta01\\sources\\OB_Main.scl"
+    "C:\\T-IA-Portal\\50-examples\\demo-cinta01\\sources\\FB_Motor.scl",
+    "C:\\T-IA-Portal\\50-examples\\demo-cinta01\\sources\\OB_Main.scl"
   ],
   "hmiTags": [
     { "tagTableName": "HMI_Tags", "tagName": "StartPB", "plcTag": "DI_M01_Start", "address": "%M0.1" },

@@ -1,0 +1,28 @@
+{
+  "date": "2026-11-13",
+  "phase": "C3",
+  "status": "BLOCKED_INDEPENDENT_READER",
+  "sanitized_bundle": {
+    "relative_private_path": "90-tmp/doc-v2-c3/lector-independiente-redactado-20261113.zip",
+    "sha256": "1ab43aec7e44bd040ac359214523164fcd3822422d9c231da3055d05431bef2b",
+    "files": 382,
+    "published": false
+  },
+  "deterministic": {
+    "scenario_count": 12,
+    "passed": 12,
+    "critical_failed": 0,
+    "results": "docs/auditoria-documental/C3-resultados-deterministas.csv"
+  },
+  "independent_fresh_reader": {
+    "executed": false,
+    "reason": "A separate human/agent not present; simulated deterministic runner is not independent comprehension"
+  },
+  "source_privacy": {
+    "temporary_redactions": 15,
+    "known_username_hits": 0,
+    "not_release_approved": true
+  },
+  "git_actions": "NONE",
+  "siemens_runtime": "NOT_RUN"
+}

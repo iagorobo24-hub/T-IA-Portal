@@ -73,7 +73,7 @@ Si falla        los modos de fallo conocidos y su arreglo
 | [R14](R14-binding-hmi-plc.md) | Binding de tags HMI â†” PLC | ðŸ“„ documentada, no verificada |
 | [R15](R15-lista-es.md) | Generar la lista de E/S | âœ… herramienta verificada en fixture y contra exportaciÃ³n XML real V20; requiere tags detalladas |
 | [R16](R16-descripcion-funcional.md) | Generar la descripciÃ³n funcional | âœ… generada contra ejemplo real; no sustituye validaciÃ³n funcional |
-| [R17](R17-aceptacion-plcsim.md) | AceptaciÃ³n conductual en PLCSIM Advanced | ðŸŸ¡ runner y protocolo verificados; comportamiento real pendiente |
+| [R17](R17-aceptacion-plcsim.md) | AceptaciÃ³n conductual en PLCSIM Advanced | ðŸŸ¡ runner general sin aceptación E2E propia; R28 acredita históricamente dos bloques en CPU virtual (2026-10-21) |
 
 ### Tanda 5 â€” diagnÃ³stico y aceptaciÃ³n por familia
 
@@ -81,7 +81,7 @@ Si falla        los modos de fallo conocidos y su arreglo
 |---|---|---|
 | [R18](R18-medidas-analogicas.md) | Medidas y seÃ±ales analÃ³gicas | ðŸ“„ procedimiento documentado; requiere mÃ³dulo/canal identificados y banco de prueba |
 | [R19](R19-diagnostico-comunicaciones.md) | DiagnÃ³stico de comunicaciones | ðŸ“„ procedimiento documentado; handshake solo en endpoint aislado |
-| [R20](R20-aceptacion-hmi-por-modelo.md) | AceptaciÃ³n HMI segÃºn modelo y Runtime | ðŸ“„ matriz documentada; Runtime/licencia local pendiente |
+| [R20](R20-aceptacion-hmi-por-modelo.md) | AceptaciÃ³n HMI segÃºn modelo y Runtime | ðŸ“„ matriz documentada; Runtime Unified PC V20 instalado (registro 2026-11-12); ejecución HMI y activación de licencia no verificadas |
 | [R21](R21-preflight-offline-release.md) | Preflight de la suite offline de release | âœ… preflight ejecutable; paquete de golden fixtures externo aÃºn bloqueado |
 
 ### Tanda 6 â€” ciclos PLC offline aceptados

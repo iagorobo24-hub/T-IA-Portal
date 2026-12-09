@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "policy": "No silent exceptions. Any newly reported error (including one already present in HEAD) is blocking; fixes must be present in the same public checkout as this checker.",
+  "sourceHead": "b36a8c5",
+  "exceptions": [],
+  "legacyDebt": [
+    {
+      "id": "3dd1c085a7d0bf2ac6e4",
+      "kind": "BROKEN_LINK",
+      "source": "00-meta/decisiones/ADR-017-runtime-unified-igual-version.md",
+      "target": "../10-kb/20-recetas/R31-simulacion-plcsim-unified.md",
+      "reason": "Present in committed HEAD b36a8c5; addressed locally in D6, not published as a commit.",
+      "status": "BLOCKING_UNTIL_PUBLISHED",
+      "reviewOn": "2026-12-15"
+    },
+    {
+      "id": "7116eaba794121247baa",
+      "kind": "OUTSIDE_ROOT",
+      "source": "10-kb/10-openness/capacidades-y-alcance-por-conexion.md",
+      "target": "../../../docs/superpowers/plans/2026-09-21-tia-agent-operating-model.md",
+      "reason": "Present in committed HEAD b36a8c5; addressed locally in D6, not published as a commit.",
+      "status": "BLOCKING_UNTIL_PUBLISHED",
+      "reviewOn": "2026-12-15"
+    },
+    {
+      "id": "6d2d565012cf9c3c2207",
+      "kind": "BAD_ANCHOR_TARGET_ENCODING",
+      "source": "10-kb/20-recetas/R01-inventariar-proyecto.md",
+      "target": "../50-errores/README.md#-user-in-siemens-tia-openness-user-group-false",
+      "reason": "Present in committed HEAD b36a8c5; addressed locally in D6, not published as a commit.",
+      "status": "BLOCKING_UNTIL_PUBLISHED",
+      "reviewOn": "2026-12-15"
+    },
+    {
+      "id": "3d85e741ebecbaaea056",
+      "kind": "BAD_ENCODING",
+      "source": "10-kb/50-errores/README.md",
+      "target": "<document>",
+      "reason": "Present in committed HEAD b36a8c5; addressed locally in D6, not published as a commit.",
+      "status": "BLOCKING_UNTIL_PUBLISHED",
+      "reviewOn": "2026-12-15"
+    },
+    {
+      "id": "ebbdffc8837319f1e779",
+      "kind": "OUTSIDE_ROOT",
+      "source": "50-examples/demo-cinta01/README.md",
+      "target": "../../../20-standards/naming.md",
+      "reason": "Present in committed HEAD b36a8c5; addressed locally in D6, not published as a commit.",
+      "status": "BLOCKING_UNTIL_PUBLISHED",
+      "reviewOn": "2026-12-15"
+    },
+    {
+      "id": "ad5c8e796d144b9dd16b",
+      "kind": "BROKEN_LINK",
+      "source": "50-examples/demo-cinta01/README.md",
+      "target": "ops/compile-report.json",
+      "reason": "Present in committed HEAD b36a8c5; addressed locally in D6, not published as a commit.",
+      "status": "BLOCKING_UNTIL_PUBLISHED",
+      "reviewOn": "2026-12-15"
+    },
+    {
+      "id": "fc363c8ecadf098ea7dc",
+      "kind": "BROKEN_LINK",
+      "source": "docs/superpowers/handoffs/2026-10-22-simulacion-unified-handoff.md",
+      "target": "../../00-meta/decisiones/ADR-017-runtime-unified-igual-version.md",
+      "reason": "Present in committed HEAD b36a8c5; addressed locally in D6, not published as a commit.",
+      "status": "BLOCKING_UNTIL_PUBLISHED",
+      "reviewOn": "2026-12-15"
+    },
+    {
+      "id": "762b309a0665fbe65453",
+      "kind": "BROKEN_LINK",
+      "source": "docs/superpowers/handoffs/2026-10-22-simulacion-unified-handoff.md",
+      "target": "../../10-kb/20-recetas/R31-simulacion-plcsim-unified.md",
+      "reason": "Present in committed HEAD b36a8c5; addressed locally in D6, not published as a commit.",
+      "status": "BLOCKING_UNTIL_PUBLISHED",
+      "reviewOn": "2026-12-15"
+    },
+    {
+      "id": "064eda69d731feb9ab9d",
+      "kind": "BROKEN_LINK",
+      "source": "docs/superpowers/handoffs/2026-10-22-simulacion-unified-handoff.md",
+      "target": "../../50-examples/demo-cinta01/simulacion-unified-2026-10-22.json",
+      "reason": "Present in committed HEAD b36a8c5; addressed locally in D6, not published as a commit.",
+      "status": "BLOCKING_UNTIL_PUBLISHED",
+      "reviewOn": "2026-12-15"
+    },
+    {
+      "id": "46cd79c04a3ed9c08f98",
+      "kind": "BROKEN_LINK",
+      "source": "docs/superpowers/handoffs/2026-10-22-simulacion-unified-handoff.md",
+      "target": "../../00-meta/decisiones/ADR-015-estado-real-2026-10-21.md",
+      "reason": "Present in committed HEAD b36a8c5; addressed locally in D6, not published as a commit.",
+      "status": "BLOCKING_UNTIL_PUBLISHED",
+      "reviewOn": "2026-12-15"
+    },
+    {
+      "id": "c442c511ac840e2895e5",
+      "kind": "BROKEN_LINK",
+      "source": "docs/superpowers/handoffs/2026-10-22-simulacion-unified-handoff.md",
+      "target": "../../10-kb/20-recetas/R28-aceptacion-plcsim.md",
+      "reason": "Present in committed HEAD b36a8c5; addressed locally in D6, not published as a commit.",
+      "status": "BLOCKING_UNTIL_PUBLISHED",
+      "reviewOn": "2026-12-15"
+    }
+  ]
+}

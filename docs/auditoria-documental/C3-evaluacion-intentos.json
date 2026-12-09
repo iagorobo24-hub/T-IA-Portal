@@ -1,0 +1,28 @@
+{
+  "date": "2026-11-13",
+  "scope": "independent reader on anonymized 168-document subset",
+  "corpus_manifest": "C3-independent-corpus.json",
+  "codex": {
+    "new_ephemeral_readonly_session": true,
+    "status": "FAILED_USAGE_LIMIT_BEFORE_ANY_ANSWER",
+    "exit_code": 1,
+    "answer_bytes": 0,
+    "log_sha256": "1aee4eb09523c6c690c0d9874d9b2de864f3f7a971acc99bfecd8ef40e88bb64"
+  },
+  "opencode": {
+    "standalone_private_server": true,
+    "separate_session": true,
+    "archived_session": true,
+    "agent": "plan",
+    "mcp_disabled_configured": true,
+    "no_write_configured": true,
+    "status": "TIMED_OUT_NO_COMPLETE_ANSWERS",
+    "exit_code": 124,
+    "log_sha256": "05daad8e33e2a50342019290d8df769a24e8107ff728ffa9df8da5f9617d6515",
+    "attempt_seconds": 230
+  },
+  "g_c3_status": "BLOCKED_NO_INDEPENDENT_RAW_ANSWERS",
+  "negative_scripted_cases": "12/12 D8 deterministic pass; never count as independent reader",
+  "not_run": "No Siemens/PLC; no remote publication or Git operations",
+  "follow_up": "Run C3-paquete-lector.md in a fresh reader with working model quota, on sanitized corpus, record all 12 raw answers before scoring"
+}

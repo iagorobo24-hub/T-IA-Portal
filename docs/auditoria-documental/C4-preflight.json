@@ -1,0 +1,48 @@
+{
+  "date": "2026-11-13",
+  "worktree": "T-IA-Portal",
+  "git_head_at_c4": "17e45c5",
+  "state": "C4_CANDIDATE_SANITIZED_NOT_APPROVED_FOR_PUBLICATION",
+  "candidate": {
+    "files": 382,
+    "docs": 168,
+    "resolved_internal_links": 953,
+    "errors": 0,
+    "checks": "D7 local PASS 15/15; D8 deterministic 12/12"
+  },
+  "private_data": {
+    "unsanitized_source_windows_path_hits": 26,
+    "files_with_windows_paths": 13,
+    "source_email_pattern_hits": 10,
+    "files_with_email_patterns": 2,
+    "assigned_secret_pattern_hits": 0,
+    "temporary_copy_redacted_files": 15,
+    "post_redaction_known_username_hits": 0
+  },
+  "third_party": {
+    "local_unlicensed_external_files": 581,
+    "third_party_dirs": 5,
+    "currently_tracked_supplier_notes_only": 5,
+    "historic_vendor_paths_in_parent_of_a7aba0a": 77,
+    "historic_licenses_not_fully_cleared": true
+  },
+  "missing_evidence": {
+    "historical_references": 23,
+    "unique_expected_private_files": 18,
+    "classification": "NOT_RECOVERED"
+  },
+  "ci": {
+    "docs_workflow": "contents: read",
+    "local_wrapper_exit": 0,
+    "local_report_user_path_hits": 0,
+    "github_remote_ci": "NOT_RUN"
+  },
+  "privacy_publication_decision": "BLOCKED: 26 source paths in 13 files and historical rights review pending",
+  "no_code_changed": true,
+  "no_git_writes": true,
+  "open_items": [
+    "C4.03_SOURCE_REDACTION_OWNER_REVIEW",
+    "C4.03_GIT_HISTORY_RIGHTS",
+    "C4.05_REMOTE_CI_C5_ONLY"
+  ]
+}

@@ -1,0 +1,22 @@
+id,scope,method,expectation,observed,verdict,limits
+V01,Clean integration HEAD,git archive + temporary extraction,Read files exist,388 tar members; README/AGENTS/SECURITY/servers.json present,PASS,Not a GitHub remote clone
+V02,Clean CLI HEAD,git archive + temporary extraction,CLI sources exist,424 tar members; pyproject/README present,PASS,Not a package published on integration
+V03,Integration clone CLI,Check tracked clean extract,Identify availability,pyproject.toml and CLI README absent,PASS_EXPECTED_ABSENCE,CLI files present locally are untracked in integration
+V04,MCP binary distribution,Check clean extracts,Identify binaries,Neither clean branch includes MCP exe,PASS_EXPECTED_ABSENCE,Build or authorized portable required
+V05,CLI basic help,Python CLI clean archive,Exit 0,Exit 0 with usage/options,PASS,Click already installed on host
+V06,CLI mock read,Clean CLI + PYTHONDONTWRITEBYTECODE + separate TIA_CLI_HOME,Synthetic read exit 0,block list returns ok true and example FB/OB,PASS,No Openness/PLC involved
+V07,CLI subcommand help,Clean CLI capabilities --help,Exit 0,Outputs help but exit 1 (Click Exit 0 wrapped),CONFIRMED_DEFECT,D4/code issue outside D3; no code edited
+V08,PowerShell syntax 7 source files,PowerShell Parser ParseFile,No syntax errors,7 of 7 parser PASS,PASS,No execution of scripts
+V09,Portable existing CORE,Verify-CorePackage.ps1 -PackageRoot on local dist,Matching manifest hashes,345 files PASS,PASS,Existing package only; build not rerun
+V10,Portable bundled verifier,Inspect Build-PortablePackage.ps1 and dist,Operational scripts match manual,Install-CorePackage and Verify-CorePackage present; legacy verifier absent,PASS,Dist generated before new DOC-V2 docs
+V11,Manifest read profile,Inspect servers.json,read only tia-inspect,Only tia-inspect under read; write/full require gates,PASS,Configuration not regenerated
+V12,PowerShell guide snippets,PowerShell Parser ParseInput,All snippets syntactically valid,7/7 PowerShell fenced blocks passed Parser.ParseInput (PowerShell 5.1); no snippet executed,PASS,Syntactic parsing only; placeholders and prerequisites were not executed
+V13,Documentation links,Static relative link check,Zero broken new local links,158 Markdown links checked across six relevant D3/plan pages; zero missing local paths,PASS,"Offline relative paths; external URLs, browser anchors and live rendering not validated"
+V14,Portable installation another PC,Not run,Full install reproducible,Not verified,NOT_RUN,No additional authorized computer used
+V15,MCP build from clean clone,Not run,Compile on Siemens-equipped machine,Not verified,NOT_RUN,Requires vendor SDK/source and isolation
+V16,MCP Doctor / Openness live,Not run,Doctor real,Not verified,NOT_RUN,May contact Siemens environment
+V17,CLI editable pip install,Not run,Virtualenv install including Click,Not verified,NOT_RUN,Mock worked with already-installed Click
+V18,CI full test suite,Not run,CI reproducibility acceptance,Not verified,NOT_RUN,D7 dedicated CI checks
+V19,Harness configuration import,Not run,Imported to Claude/Codex/OpenCode,Not verified,NOT_RUN,Provider-specific paths vary
+V20,TIA/PLCSIM/HMI runtime,Not run,Functional operation,Not verified,NOT_RUN,Out of scope; never infer from mock
+V21,Temporary clean clone cleanup,TemporaryDirectory context,No leftovers,Temp extraction automatically removed,PASS,Original repository untouched
