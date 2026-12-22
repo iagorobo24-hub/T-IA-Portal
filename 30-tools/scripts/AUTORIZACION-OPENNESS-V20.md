@@ -1,3 +1,5 @@
+> **Nota de distribución:** los volcados JSON completos de autorización/whitelist y validación de sesiones se excluyen del candidato público por contener rutas y huellas del equipo. Las referencias siguientes a dichos archivos corresponden a evidencia local generada por el operador; no están incluidas en un clon limpio. Los resultados históricos no se reinterpretan ni se reproducen por esta revisión.
+
 # Gestión de Autorizaciones de Siemens TIA Portal Openness V20
 
 **Repositorio:** `TIA-Claude-openness-v20-fix`

@@ -24,6 +24,7 @@ from cli_anything.tia.utils.tia_backend import McpStdioBackend, ToolError
 REPO_ROOT = Path(__file__).resolve().parents[4]
 _bat = REPO_ROOT / "30-tools" / "mcp" / "tia-inspect" / "bin" / "v20" / "TiaMcpServer.bat"
 _py = REPO_ROOT / "30-tools" / "mcp" / "tia-inspect" / "bin" / "v20" / "TiaMcpServer.py"
+_exe = REPO_ROOT / "30-tools" / "mcp" / "tia-inspect" / "bin" / "v20" / "TiaMcpServer.exe"
 if _bat.is_file():
     BINARY = _bat
 elif _py.is_file():
@@ -34,8 +35,8 @@ GENERATOR = REPO_ROOT / "30-tools" / "scripts" / "New-TiaFixtureManifest.ps1"
 PWSH = shutil.which("pwsh") or shutil.which("powershell")
 
 pytestmark = pytest.mark.skipif(
-    not BINARY.is_file() or PWSH is None or not GENERATOR.is_file(),
-    reason="Requiere el binario tia-inspect V20 compilado y pwsh para generar el manifiesto.",
+    os.environ.get("TIA_TEST_NATIVE") != "1" or not BINARY.is_file() or PWSH is None or not GENERATOR.is_file(),
+    reason="Prueba nativa opt-in: requiere TIA_TEST_NATIVE=1, binario V20 y PowerShell.",
 )
 
 REFUSAL = "not the exact disposable project declared by the fixture manifest"

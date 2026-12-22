@@ -1,3 +1,5 @@
+> **Nota de distribución:** los volcados JSON completos de autorización/whitelist y validación de sesiones se excluyen del candidato público por contener rutas y huellas del equipo. Las referencias siguientes a dichos archivos corresponden a evidencia local generada por el operador; no están incluidas en un clon limpio. Los resultados históricos no se reinterpretan ni se reproducen por esta revisión.
+
 # Informe Final — Autorizaciones Siemens TIA Portal Openness V20
 
 **Repositorio:** `TIA-Claude-openness-v20-fix`
@@ -232,13 +234,13 @@ Ninguno de los cuatro ejecutables operativos requiere autorización nueva. Solo 
 
 5 archivos sustituyen `TIA-Claude` / `TIA-Claude-McpSession` / `TIAClaudeAcceptance_1513` por `T-IA-Portal` / `TIA-Portal-McpSession` / `TIA-PortalAcceptance_1513`:
 
-1. `bloques-de-funcion/fb-alarm-latch/README.md` — URL `T-IA-Portal-RocaRoibas` → `T-IA-Portal`
+1. `bloques-de-funcion/fb-alarm-latch/README.md` — URL `T-IA-Portal-ARCHIVE-REDACTED` → `T-IA-Portal`
 2. `bloques-de-funcion/fb-alarm-latch/informe-ejecucion-2026-10-19.md` — lease `Local\TIA-Claude-McpSession` → `Local\TIA-Portal-McpSession`; instancia `TIAClaudeAcceptance_1513` → `TIA-PortalAcceptance_1513`
 3. `bloques-de-funcion/fb-alarm-latch/matriz-compatibilidad.md` — `workspace TIA-Claude` → `workspace T-IA-Portal`
 4. `ia-tia-portal/README.md` — `workspace TIA-Claude` → `workspace T-IA-Portal`
 5. `ia-tia-portal/guias/conexion-profesional-v20.md` — `workspace TIA-Claude` → `workspace T-IA-Portal`
 
-**Evaluación:** el remoto Git verificado es `https://github.com/iagorobo24-hub/T-IA-Portal-RocaRoibas.git`; `T-IA-Portal` no es un remoto comprobable. Los cambios alteran nombres históricos de workspaces y de fixtures de ejecución. No se revirtieron (pueden ser trabajo de otro agente) ni se tocaron fuentes SCL/XML ni evidencias de ensayos.
+**Evaluación:** el remoto Git verificado es `https://github.com/iagorobo24-hub/T-IA-Portal-ARCHIVE-REDACTED.git`; `T-IA-Portal` no es un remoto comprobable. Los cambios alteran nombres históricos de workspaces y de fixtures de ejecución. No se revirtieron (pueden ser trabajo de otro agente) ni se tocaron fuentes SCL/XML ni evidencias de ensayos.
 
 ---
 

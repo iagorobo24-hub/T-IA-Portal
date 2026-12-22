@@ -98,7 +98,7 @@ def test_apply_proposal_wrong_project(tmp_path):
     engine = OperationEngine(backend)
     # Crear contexto directamente con bloque válido (SCL, consistente)
     engine._ctx = EngineContext(
-        project_path="Project_RocaRoibas",
+        project_path="Project_Demo",
         project_snapshot="abc123",
         software_path="PLC_1/Software",
         target_block="PLC_1/Program blocks/FB_Motor",
@@ -144,7 +144,7 @@ def test_apply_proposal_wrong_block(tmp_path):
     from cli_anything.tia.core.errors import NotFoundError, GateBlocked
     backend = MockTiaBackend()
     engine = OperationEngine(backend)
-    ctx = engine.inspect_project("Project_RocaRoibas", "PLC_1/Software")
+    ctx = engine.inspect_project("Project_Demo", "PLC_1/Software")
     # Intentar seleccionar un bloque que no existe
     try:
         engine.select_target_block("PLC_1/Program blocks/NonExistent")
@@ -163,7 +163,7 @@ def test_apply_content_mismatch_rejected(tmp_path):
     engine = OperationEngine(backend)
     # Crear contexto directamente con bloque SCL y consistente
     engine._ctx = EngineContext(
-        project_path="Project_RocaRoibas",
+        project_path="Project_Demo",
         project_snapshot="abc123",
         software_path="PLC_1/Software",
         target_block="PLC_1/Program blocks/FB_Motor",
@@ -181,7 +181,7 @@ def test_apply_content_mismatch_rejected(tmp_path):
     )
     # Crear propuesta con hash incorrecto
     proposal = EngineeringProposal(
-        project_path="Project_RocaRoibas",
+        project_path="Project_Demo",
         project_snapshot="abc123",
         software_path="PLC_1/Software",
         target_block="PLC_1/Program blocks/FB_Motor",
@@ -313,7 +313,7 @@ def test_import_failure_blocked(tmp_path):
 # Fase F — Tests de regresión (defectos P0/P1 de la auditoría Fase 4)
 # ---------------------------------------------------------------------------
 
-def _ctx_with_block(backend, tmp_path=None, project="Project_RocaRoibas", software="PLC_1/Software",
+def _ctx_with_block(backend, tmp_path=None, project="Project_Demo", software="PLC_1/Software",
                     block="PLC_1/Program blocks/FB_Motor",
                     is_failsafe=False, language="SCL",
                     is_know_how_protected=False, is_consistent=True,

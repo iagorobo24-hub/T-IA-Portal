@@ -11,7 +11,7 @@
 | HEAD | `4c80cf0 feat(cli): plano de control por dominios con registro y evidencia` |
 | Commit base | `74ac3a0` (v0.1) y `3cd2bd6` en `master` |
 | Worktrees | `TIA-Claude` (`master`, 3cd2bd6) y `TIA-Claude-cli-anything` (esta rama) |
-| Remoto | `origin` = `github.com/iagorobo24-hub/T-IA-Portal-RocaRoibas.git` |
+| Remoto | `origin` = `github.com/iagorobo24-hub/T-IA-Portal-ARCHIVE-REDACTED.git` |
 | Modificados / sin seguimiento | **ninguno** antes de esta auditoría |
 | Stash | vacío |
 | Ignorados | `.venv/`, `__pycache__/`, `*.egg-info`, `.pytest_cache`, `70-runs/`, `30-tools/mcp/*/bin/` |
