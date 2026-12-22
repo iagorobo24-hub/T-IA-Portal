@@ -17,7 +17,7 @@ Los ADR preservan **qué se decidió, cuándo y con qué limitaciones**. No son 
 
 ## Seguridad, publicación y conexión
 
-- [ADR-005 — Git y frontera pública](ADR-005-git.md) — **advertencia:** contiene una afirmación histórica errónea sobre licencia MIT de proyectos npatel/Orsin. Consultar la [fe de erratas D5](../../docs/auditoria-documental/D5-errata-licencias.md), [LICENCIAS.md](../../50-examples/LICENCIAS.md) y [D1](../../docs/auditoria-documental/D1-estado-contrastado.md); no interpretar el ADR como autorización de redistribución.
+- [ADR-005 — Git y frontera pública](ADR-005-git.md) — frontera público/privado. La atribución MIT original a npatel/Orsin se corrigió el 2026-12-22; consultar [LICENCIAS.md](../../50-examples/LICENCIAS.md). El historial de git sigue conteniendo los ejemplos retirados.
 - [ADR-006 — Límites de seguridad del agente](ADR-006-limites-seguridad.md) — verificar con [AGENTS](../../AGENTS.md) y [SECURITY](../../SECURITY.md).
 - [ADR-011 — Perfiles y proyectos abiertos](ADR-011-perfiles-y-proyectos-abiertos.md)
 - [ADR-012 — Connect frente a Attach](ADR-012-connect-no-es-attach.md)
