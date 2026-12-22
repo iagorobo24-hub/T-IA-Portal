@@ -4,7 +4,7 @@
 
 <br>
 
-![TIA Portal](https://img.shields.io/badge/TIA%20Portal-V20-009999)
+![TIA Portal](https://img.shields.io/badge/TIA%20Portal-V20%20experimental-009999)
 ![Openness](https://img.shields.io/badge/API-Openness-0A9EDC)
 ![MCP](https://img.shields.io/badge/MCP-tia--inspect%20%2B%20tia--create-F5A623)
 ![PowerShell](https://img.shields.io/badge/scripts-PowerShell-5391FE?logo=powershell&logoColor=white)
@@ -28,6 +28,18 @@ Es un proyecto personal de investigación sobre automatización industrial, **no
 
 ---
 
+## Prueba rápida sin Siemens (modo MOCK)
+
+**No necesitas TIA Portal, Openness, licencia Siemens ni un PLC** para probar el recorrido sintético. Se instala solo la CLI Python e inspecciona el proyecto ficticio. Una propuesta JSON se previsualiza sin ejecutarse y se comprueba que las variables permanecen intactas.
+
+~~~powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install .\30-tools\cli\agent-harness
+.\.venv\Scripts\python.exe .\50-examples\portfolio-mock\demo.py
+~~~
+
+El ejemplo informa explícitamente MOCK, tres bloques sintéticos y una propuesta sin aplicar (exit 3 esperado para la compuerta de preview). No se inicia un servidor Siemens, no se conecta a hardware ni se modifica un proyecto. Véase [recorrido reproducible](50-examples/portfolio-mock/README.md). Para pruebas de usuario y compatibilidad real, consulta los límites de la [guía de inicio](docs/guia-inicio.md).
+
 ## Qué hace
 
 | | |
@@ -37,7 +49,7 @@ Es un proyecto personal de investigación sobre automatización industrial, **no
 | 📏 **Estándares** | [`20-standards/`](20-standards/): nomenclatura, estilo SCL, estructura de proyecto y definición de «terminado». |
 | 🧩 **Bloques SCL propios** | [`60-library/blocks/`](60-library/blocks/): motor, válvula, plantilla de secuencia, modos y alarma. |
 | 🔌 **Dos servidores MCP** | `tia-inspect` (leer y exportar) y `tia-create` (crear), con perfiles `read`, `write`, `create` y `full`. Se compilan desde sus fuentes con `build.ps1` y parches propios. |
-| 💻 **CLI experimental (en integración)** | `cli-anything-tia` (ruta local `30-tools/cli/agent-harness/README.md`, **no versionada en este HEAD**) está presente en el worktree local de integración; sin aceptación global de todas sus operaciones live ni garantía de distribución en un clon limpio. |
+| **CLI experimental (MOCK)** | [CLI versionada](30-tools/cli/agent-harness/README.md), con registro de verbos, inspección y propuestas. El flujo mock puede usarse sin Siemens. La operación live sigue sin aceptación general de la CLI. |
 | 🧪 **Pruebas y checks** | pruebas PowerShell en [`30-tools/tests/`](30-tools/tests/) y un runner, [`Run-WorkspaceChecks.ps1`](30-tools/scripts/Run-WorkspaceChecks.ps1). |
 | 🎓 **Ejemplos** | [`50-examples/`](50-examples/): material propio y fichas de terceros; no se redistribuye código externo sin licencia acreditada. |
 
@@ -88,7 +100,7 @@ Resumen de informes fechados, no una prueba live repetida en DOC-V2 D1. La fuent
 
 ## Inicio rápido
 
-**Antes de instalar:** consulta la [guía de primer uso reproducible](docs/guia-inicio.md), que separa clon navegable, CLI en `mock`, MCP con Siemens y paquete portátil. Un clon limpio no incluye los binarios MCP, y el CLI solo está versionado en la rama CLI examinada en DOC-V2 D3. Los comandos siguientes preparan/ejecutan herramientas del entorno: no son una prueba automática sin TIA.
+**Antes de instalar:** consulta la [guía de primer uso reproducible](docs/guia-inicio.md), que separa clon navegable, CLI en `mock`, MCP con Siemens y paquete portátil. Un clon limpio no incluye los binarios MCP, y la API nativa requiere preparación; la CLI de este checkout sí está versionada y dispone de un recorrido mock. Los comandos siguientes preparan/ejecutan herramientas del entorno: no son una prueba automática sin TIA.
 
 Requisitos (los que no puede aportar este repositorio): **Windows**, **TIA Portal V20 con licencia Siemens**, pertenecer al grupo de Windows `Siemens TIA Openness` y **.NET SDK** para compilar los servidores. Los binarios de los servidores no se versionan.
 
@@ -199,7 +211,7 @@ docs/              índice de navegación, auditorías, planes y gráficos del R
 
 ## Licencia y créditos
 
-El código propio (Markdown, PowerShell, SCL) se distribuye bajo [MIT](LICENSE). Los servidores MCP se construyen a partir de proyectos de terceros ([`heilingbrunner/tiaportal-mcp`](https://github.com/heilingbrunner/tiaportal-mcp) y [`bulaofen0036-coder/TIA_Portal_Openness_MCP`](https://github.com/bulaofen0036-coder/TIA_Portal_Openness_MCP), ambos con licencia MIT según [`NOTICE-THIRD-PARTY.md`](TIA-Claude_Portable/docs/NOTICE-THIRD-PARTY.md)); sus binarios no se distribuyen. De `50-examples/` solo se versiona lo propio (`demo-cinta01`, `agent-demo`) y las fichas de ejemplos de terceros; los repositorios de origen de `npatel-*` y `orsin-*` **no declaran licencia**, así que su código no se republica. La revisión, con fecha y pendientes, está en [`50-examples/LICENCIAS.md`](50-examples/LICENCIAS.md). El historial de git todavía contiene los ejemplos retirados.
+El código propio (Markdown, PowerShell, SCL) se distribuye bajo [MIT](LICENSE). Los servidores MCP se construyen a partir de proyectos de terceros ([`heilingbrunner/tiaportal-mcp`](https://github.com/heilingbrunner/tiaportal-mcp) y [`bulaofen0036-coder/TIA_Portal_Openness_MCP`](https://github.com/bulaofen0036-coder/TIA_Portal_Openness_MCP), ambos con licencia MIT según [`NOTICE-THIRD-PARTY.md`](TIA-Claude_Portable/docs/NOTICE-THIRD-PARTY.md)); sus binarios no se distribuyen. De `50-examples/` solo se versiona lo propio (`demo-cinta01`, `agent-demo`) y las fichas de ejemplos de terceros; los repositorios de origen de `npatel-*` y `orsin-*` **no declaran licencia**, así que su código no se republica. La revisión, con fecha y pendientes, está en [`50-examples/LICENCIAS.md`](50-examples/LICENCIAS.md). La revisión del historial alcanzable de las ramas y etiquetas públicas localizadas no encontró rutas de esos ejemplos aparte de las fichas; el historial no alcanzable, copias ajenas y otros contenidos requieren revisión independiente.
 
 ---
 

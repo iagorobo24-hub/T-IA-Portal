@@ -16,7 +16,7 @@
 | T-IA-Portal-cli-anything | feat/cli-anything | d1db3c6 | 24 | https://github.com/iagorobo24-hub/T-IA-Portal.git |
 | T-IA-Portal-openness-v20-fix | fix/v20-openness-bootstrap-20261112 | 15e8ea8 | 2 | https://github.com/iagorobo24-hub/T-IA-Portal.git |
 
-Todos los remotos apuntan a `https://github.com/iagorobo24-hub/T-IA-Portal.git` (corregido de T-IA-Portal-RocaRoibas.git).
+Todos los remotos apuntan a `https://github.com/iagorobo24-hub/T-IA-Portal.git` (corregido de T-IA-Portal-ARCHIVE-REDACTED.git).
 
 ### Procesos activos
 - TIA Portal V20: PID 8788 (GUI, proyecto IOT2050_S7_CompleteProject_V20 abierto)
@@ -78,13 +78,13 @@ Todos los 4 ejecutables están **autorizados y verificados** en la whitelist de 
   "tiaMajorVersion": 20,
   "mcpServers": {
     "tia-inspect": {
-      "command": "C:\\Users\\jose.mellid\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\T-IA-Portal\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
+      "command": "<USER_HOME>\\Desktop\\BIBLIOGRAFIA\\00. IA-go\\01.Repositorios\\TIA Portal\\T-IA-Portal\\30-tools\\mcp\\tia-inspect\\bin\\v20\\TiaMcpServer.exe",
       "args": [
         "--tia-major-version",
         "20",
         "--isolated",
         "--fixture-root",
-        "C:\\Users\\jose.mellid\\AppData\\Local\\Temp\\T-IA-Portal-sync-test-780daeaecc4848b2a416e6d405c2bb63\\fixture",
+        "<USER_HOME>\\AppData\\Local\\Temp\\T-IA-Portal-sync-test-780daeaecc4848b2a416e6d405c2bb63\\fixture",
         "--allow-write"
       ]
     }
@@ -168,7 +168,7 @@ Todos los 4 ejecutables están **autorizados y verificados** en la whitelist de 
 | Procesos TIA Portal | 1 (PID 8788, abierto por el usuario) |
 | Procesos TiaMcpServer | 0 (todos cerrados) |
 | Procesos de prueba huérfanos | 0 |
-| Archivos temporales | En `C:\Users\jose.mellid\AppData\Local\Temp\opencode\` |
+| Archivos temporales | En `<USER_HOME>\AppData\Local\Temp\opencode\` |
 | Cambios en proyectos reales | Ninguno |
 | Cambios en worktrees ajenos | Ninguno |
 

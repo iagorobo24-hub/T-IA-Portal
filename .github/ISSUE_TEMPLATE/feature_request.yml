@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest an engineering assistance workflow
+body:
+  - type: textarea
+    id: usecase
+    attributes:
+      label: Use case
+      description: Describe a generic synthetic workflow.
+    validations:
+      required: true
+  - type: textarea
+    id: gates
+    attributes:
+      label: Required checks and safety boundaries
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Expected evidence and limitations
+    validations:
+      required: true
