@@ -1,4 +1,4 @@
-# System Map — T-IA-Portal-RocaRoibas
+# System Map — T-IA-Portal-ARCHIVE-REDACTED
 
 **Estado:** `draft` · **Perfil provisional:** `LITE` · **Fecha:** 2026-10-27  
 **Referencia GitHub examinada:** `master` @ `9636de28a02f7edcad8f7fba8da3fa3ee9ef9ab2`  

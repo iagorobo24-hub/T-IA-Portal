@@ -246,8 +246,8 @@ MOCK_DEVICES = {
 }
 
 MOCK_TREE = {
-    "name": "Project_RocaRoibas",
-    "path": "Project_RocaRoibas",
+    "name": "Project_Demo",
+    "path": "Project_Demo",
     "children": [
         {
             "name": "PLC_1",
@@ -322,7 +322,7 @@ class MockTiaBackend(_Backend):
 
     transport = "mock"
 
-    def __init__(self, project: str = "Project_RocaRoibas") -> None:
+    def __init__(self, project: str = "Project_Demo") -> None:
         self._state_file = self._state_path()
         self.compiled = False
         self.compiled_errors = 0

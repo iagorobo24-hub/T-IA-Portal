@@ -1,0 +1,30 @@
+name: CLI mock (offline)
+
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cli-mock:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    env:
+      TIA_TEST_NATIVE: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install CLI
+        run: python -m pip install './30-tools/cli/agent-harness[test]'
+      - name: Run mock and offline tests
+        working-directory: 30-tools/cli/agent-harness
+        run: python -m pytest tests -q
+      - name: Run reproducible mock demo
+        run: python 50-examples/portfolio-mock/demo.py
+      - name: Build CLI wheel
+        run: python -m pip wheel --no-deps ./30-tools/cli/agent-harness --wheel-dir dist

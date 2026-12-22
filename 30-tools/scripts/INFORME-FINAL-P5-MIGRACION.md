@@ -34,9 +34,9 @@ TIA Portal/
 
 | Worktree | Antes (origin) | Después (origin) |
 |----------|---------------|------------------|
-| T-IA-Portal | https://github.com/iagorobo24-hub/T-IA-Portal-RocaRoibas.git | https://github.com/iagorobo24-hub/T-IA-Portal.git |
-| T-IA-Portal-cli-anything | https://github.com/iagorobo24-hub/T-IA-Portal-RocaRoibas.git | https://github.com/iagorobo24-hub/T-IA-Portal.git |
-| T-IA-Portal-openness-v20-fix | https://github.com/iagorobo4-hub/T-IA-Portal-RocaRoibas.git | https://github.com/iagorobo24-hub/T-IA-Portal.git |
+| T-IA-Portal | https://github.com/iagorobo24-hub/T-IA-Portal-ARCHIVE-REDACTED.git | https://github.com/iagorobo24-hub/T-IA-Portal.git |
+| T-IA-Portal-cli-anything | https://github.com/iagorobo24-hub/T-IA-Portal-ARCHIVE-REDACTED.git | https://github.com/iagorobo24-hub/T-IA-Portal.git |
+| T-IA-Portal-openness-v20-fix | https://github.com/iagorobo4-hub/T-IA-Portal-ARCHIVE-REDACTED.git | https://github.com/iagorobo24-hub/T-IA-Portal.git |
 
 **Verificación:** `git remote -v` confirma la URL correcta en los 3 worktrees. No se hizo push, merge ni rebase.
 
@@ -73,7 +73,7 @@ Solo archivos propios de la misión Openness V20:
 | `30-tools/scripts/Invoke-PlcSimPlanOnExisting.ps1` | Ruta absoluta del adaptador PLCSIM |
 
 ### awesome-tia-portal (4 archivos, commit 8c11821)
-Solo actualización de URLs del repositorio (de `T-IA-Portal-RocaRoibas` a `T-IA-Portal`):
+Solo actualización de URLs del repositorio (de `T-IA-Portal-ARCHIVE-REDACTED` a `T-IA-Portal`):
 
 | Archivo | Cambio |
 |---------|--------|
@@ -114,7 +114,7 @@ Cobertura: 0/1/múltiples ejecutables, estados VALID/STALE/MISSING/UNKNOWN, inva
 | 4 | tia-create | instancia GUI | Connect → isConnected=true | Ninguno (0/11 ventanas) |
 | 5 | tia-create | fixture aislado | OpenProject + GetProjectTree → árbol real | Ninguno (0/18 ventanas) |
 
-**Evidencia:** `C:\Users\jose.mellid\AppData\Local\Temp\opencode\p4-evidence\` (27 ficheros)
+**Evidencia:** `<USER_HOME>\AppData\Local\Temp\opencode\p4-evidence\` (27 ficheros)
 
 ---
 
@@ -146,7 +146,7 @@ Cobertura: 0/1/múltiples ejecutables, estados VALID/STALE/MISSING/UNKNOWN, inva
 |---------------|--------|--------|
 | `30-tools/mcp/servers.local.json` (T-IA-Portal) | ACTUALIZADA | Ruta apuntaba a `TIA-Claude`, ahora apunta a `T-IA-Portal`. Verificado: ejecutable existe en la nueva ruta. |
 | `servers.local.json` (T-IA-Portal-cli-anything) | SIN CAMBIOS | No contiene rutas absolutas al worktree. |
-| `.codex/config.toml` | Referencia histórica a `c:\users\jose.mellid\tia-claude` | No es configuración operativa activa, es memoria del agente. No se modificó. |
+| `.codex/config.toml` | Referencia histórica a `<USER_HOME>\tia-claude` | No es configuración operativa activa, es memoria del agente. No se modificó. |
 | `AGENTS.md` en T-IA-Portal-openness-v20-fix | Referencia a `TIA-Claude` | Es el contrato del agente del worktree. No se modificó (es del workspace original). |
 
 ---
@@ -157,10 +157,10 @@ Se revisaron los 5 diffs detectados:
 
 | Archivo | Cambio | Decisión | Motivo |
 |---------|--------|----------|--------|
-| `fb-alarm-latch/README.md` | URL `T-IA-Portal-RocaRoibas` → `T-IA-Portal` | MANTENER | El remoto se renombró oficialmente. El enlace antiguo es obsoleto. |
+| `fb-alarm-latch/README.md` | URL `T-IA-Portal-ARCHIVE-REDACTED` → `T-IA-Portal` | MANTENER | El remoto se renombró oficialmente. El enlace antiguo es obsoleto. |
 | `fb-alarm-latch/matriz-compatibilidad.md` | `workspace TIA-Claude` → `workspace T-IA-Portal` | MANTENER | Referencia genérica al nombre del workspace, no a una instancia específica. |
-| `ia-tia-portal/README.md` | URL del workspace `T-IA-Portal-RocaRoibas` → `T-IA-Portal` | MANTENER | El remoto se renombró oficialmente. |
-| `ia-tia-portal/guias/conexion-profesional-v20.md` | URL del workspace `T-IA-Portal-RocaRoibas` → `T-IA-Portal` | MANTENER | El remoto se renombró oficialmente. |
+| `ia-tia-portal/README.md` | URL del workspace `T-IA-Portal-ARCHIVE-REDACTED` → `T-IA-Portal` | MANTENER | El remoto se renombró oficialmente. |
+| `ia-tia-portal/guias/conexion-profesional-v20.md` | URL del workspace `T-IA-Portal-ARCHIVE-REDACTED` → `T-IA-Portal` | MANTENER | El remoto se renombró oficialmente. |
 | `fb-alarm-latch/informe-ejecucion-2026-10-19.md` | Lease name `TIA-Claude-McpSession` → `TIA-Portal-McpSession` | REVERTIDO | Identificador contractual de sesión MCP. No se toca. |
 | `fb-alarm-latch/informe-ejecucion-2026-10-19.md` | Instancia PLCSIM `TIAClaudeAcceptance_1513` → `TIA-PortalAcceptance_1513` (×2) | REVERTIDO | Nombre de instancia PLCSIM histórica. No se alteran evidencias. |
 

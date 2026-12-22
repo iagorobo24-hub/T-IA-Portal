@@ -38,7 +38,11 @@ Sin instalar, desde el repo:
 PYTHONPATH=30-tools/cli/agent-harness python -m cli_anything.tia.tia_cli --transport mock block list
 ```
 
-## Uso típico
+## Primer recorrido: MOCK solamente
+
+El [ejemplo reproducible](../../../50-examples/portfolio-mock/README.md) ejecuta inspección de árbol y bloques, inventario de capacidades sintéticas y preview de una propuesta. No cambia tags. No utilices el transporte auto ni los comandos siguientes con TIA real hasta superar su propia revisión y aceptación.
+
+## Uso típico (documentación de interfaz; no ejecutar en el primer recorrido)
 
 ```bash
 tia doctor                          # entorno + Openness
@@ -78,8 +82,10 @@ Antes de usar el CLI, un agente debería leer `tia skill --print`.
 ## Tests
 
 ```bash
-./.venv/Scripts/python.exe -m pytest tests -q     # 44 tests
+./.venv/Scripts/python.exe -m pytest tests -q     # suite offline; pruebas nativas opt-in
 ```
+
+Las pruebas del binario requieren opt-in TIA_TEST_NATIVE=1 y binario local. En CI y en el primer uso sin Siemens mantenerlas desactivadas; los contratos sin fixtures reales se omiten, no se cuentan como aprobados.
 
 El estado (sesión, daemon, mock, backups, evidencia) vive en `%LOCALAPPDATA%\TIA-Claude\tia-cli`
 (override: `TIA_CLI_HOME`). Diseño: `docs/tia/09-plano-de-control-por-dominios.md`.
