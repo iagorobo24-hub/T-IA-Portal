@@ -22,7 +22,7 @@
 | Principal (integración) | `...\TIA Portal\TIA-Claude` | `integration/cli-anything-consolidation` | `b36a8c5` | Worktree de integración activa |
 | CLI-Anything (original) | `...\TIA Portal\TIA-Claude-cli-anything` | `feat/cli-anything` | `d1db3c6` | Sin cambios |
 
-Ambos worktrees pertenecen al **mismo repositorio Git** (`https://github.com/iagorobo24-hub/T-IA-Portal-RocaRoibas.git`).
+Ambos worktrees pertenecen al **mismo repositorio Git** (`https://github.com/iagorobo24-hub/T-IA-Portal-ARCHIVE-REDACTED.git`).
 
 ### Cambios Locales Preexistentes (no tocados)
 

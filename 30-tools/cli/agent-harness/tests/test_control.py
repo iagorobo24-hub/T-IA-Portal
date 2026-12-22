@@ -57,9 +57,13 @@ def test_binding_refuses_to_guess_between_two_plcs(monkeypatch):
     assert len(payload(result)["error"]["details"]["candidates"]) == 2
 
 
-def test_explicit_software_wins():
-    result = run("--json", "--transport", "mock", "bind", "--software", "PLC_9/Software")
-    assert payload(result)["data"]["source"] == "explicit"
+def test_explicit_software_requires_current_device_identity():
+    invalid = run("--json", "--transport", "mock", "bind", "--software", "PLC_9/Software")
+    assert invalid.exit_code == 1
+    assert payload(invalid)["error"]["code"] == "TIA_NOT_FOUND"
+    valid = run("--json", "--transport", "mock", "bind", "--software", "PLC_1/Software")
+    assert valid.exit_code == 0
+    assert payload(valid)["data"]["source"] == "explicit"
 
 
 def test_raw_args_required_marcas_el_marcador_como_faltante():

@@ -13,3 +13,11 @@ Antes de publicar o compartir un paquete:
 
 Un agente puede leer y modificar proyectos dentro del alcance del usuario, pero no debe copiar
 automáticamente contenido de `40-projects/` a la base de conocimiento, librería o paquete público.
+
+## Frontera de las pruebas y evidencias
+
+- El primer uso se limita al modo MOCK, con estado temporal aislado. No seleccionar auto, stdio, daemon, ni servidores nativos para una demostración pública. Las pruebas mock no prueban comportamiento de TIA Portal, PLC ni HMI.
+- Los informes de registro de Windows, autorización Openness, listas de ejecutables, hashes de instalación, rutas locales y reportes de sesiones son evidencia del operador. No deben versionarse; conserva solo resultados anonimizados que hayan sido revisados.
+- Un reporte JSON generado puede contener metadatos de rutas. Revisa antes de compartir, incluso si las fuentes de ejemplo son ficticias.
+- La limpieza del árbol actual no elimina datos de commits anteriores, ramas, etiquetas, clones o cachés. No reescribir ni borrar historial sin plan y autorización explícita.
+- Reporta vulnerabilidades de forma privada; no subas credenciales, proyectos reales ni detalles de seguridad de instalaciones a issues.

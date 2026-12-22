@@ -80,3 +80,9 @@ e2e/fb/run-e2e-fb-motor.ps1
 __pycache__/
 *.py[cod]
 .pytest_cache/
+
+# Local native evidence; do not stage machine-dependent authorization reports.
+/30-tools/scripts/openness-authorization-audit.json
+/30-tools/scripts/openness-whitelist-audit.json
+/30-tools/scripts/openness-p4-validation.json
+/e2e/fb/run-e2e-fb-motor.bat

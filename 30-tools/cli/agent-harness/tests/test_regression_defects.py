@@ -70,7 +70,7 @@ class _InstrumentedMock(MockTiaBackend):
 
 
 def _make_ctx(engine, block="PLC_1/Program blocks/FB_Motor",
-              project_path="Project_RocaRoibas/Demo.ap20", software_path="PLC_1/Software",
+              project_path="Project_Demo/Demo.ap20", software_path="PLC_1/Software",
               source_before="StartTimeout := T#5S;\n"):
     """Crea un contexto válido con backup del proyecto actual."""
     engine._ctx = EngineContext(
@@ -653,7 +653,7 @@ def test_make_backup_rejects_when_ap20_missing(tmp_path):
 # Helper para crear contexto con bloque
 # ============================================================================
 
-def _ctx_with_block(backend, tmp_path=None, project="Project_RocaRoibas", software="PLC_1/Software",
+def _ctx_with_block(backend, tmp_path=None, project="Project_Demo", software="PLC_1/Software",
                     block="PLC_1/Program blocks/FB_Motor",
                     is_failsafe=False, language="SCL",
                     is_know_how_protected=False, is_consistent=True,

@@ -217,23 +217,18 @@ def _roster(ctx: Cli) -> set[str]:
 
 def ensure_software(ctx: Cli, *, plc: str | None = None, explicit: str | None = None,
                     kind: str = "plc") -> str:
-    """Resuelve el `softwarePath` real del tipo pedido (plc/hmi). Nunca lo inventa."""
-    if explicit:
-        payload = {"softwarePath": explicit, "plc": plc, "kind": kind,
-                   "source": "explicit", "candidates": [explicit]}
-        session.set_binding(payload, kind)
-        return explicit
+    """Revalidate the requested or cached binding against current GetDevices.
+
+    Neither --software nor a previous session binding authorizes a target alone.
+    """
     backend = ctx.backend()
-    cache_key = f"{kind}::{id(backend)}::{plc or ''}"
-    if cache_key in _BINDING_CACHE:
-        return _BINDING_CACHE[cache_key]["softwarePath"]
-    bound = session.get_binding(kind) or {}
-    if bound.get("softwarePath") and (not plc or plc.lower() in bound["softwarePath"].lower()):
-        _BINDING_CACHE[cache_key] = bound
-        return bound["softwarePath"]
-    resolved = binding_mod.resolve(backend, plc=plc, kind=kind)
+    requested = explicit
+    if requested is None and not plc:
+        previous = session.get_binding(kind) or {}
+        if isinstance(previous, dict):
+            requested = previous.get("softwarePath")
+    resolved = binding_mod.resolve(backend, plc=plc, explicit=requested, kind=kind, project=ctx.project)
     session.set_binding(resolved, kind)
-    _BINDING_CACHE[cache_key] = resolved
     return resolved["softwarePath"]
 
 
@@ -640,6 +635,8 @@ def call_tool(ctx: Cli, tool: str, args_json: str, apply: bool) -> None:
     declared = registry.tool_level(reg, tool)
     level = gates.classify_tool(tool, declared, reg)
     state = session.load_state()
+    if "softwarePath" in arguments:
+        binding_mod.validate_software_argument(ctx.backend(), arguments["softwarePath"], project=ctx.project)
     online = probe_online(ctx, arguments.get("softwarePath")) if level == "write" else None
     gates.enforce(tool=tool, level=level, apply=apply,
                   confirm_online=False, confirm_hardware=False,
@@ -706,7 +703,7 @@ def skill(ctx: Cli, print_body: bool) -> None:
 def bind(ctx: Cli, software: str | None, plc: str | None, kind: str) -> None:
     """Fija el software (PLC o HMI) sobre el que trabajará el resto de comandos."""
     started = begin(ctx)
-    resolved = binding_mod.resolve(ctx.backend(), plc=plc, explicit=software, kind=kind)
+    resolved = binding_mod.resolve(ctx.backend(), plc=plc, explicit=software, kind=kind, project=ctx.project)
     session.set_binding(resolved, kind)
     emit(ctx, "bind", resolved, started=started,
          human=[f"{resolved['kind']}: {resolved['softwarePath']} ({resolved['source']})"])
@@ -816,6 +813,9 @@ def _verb_command(verb: Verb) -> click.Command:
         software = ensure_software(ctx, plc=kwargs.get("plc"), explicit=kwargs.get("software"),
                                    kind=verb.software_kind) if needs_software else None
         arguments = registry.build_arguments(verb, _verb_context(ctx, kwargs, software), extra)
+        if "softwarePath" in arguments:
+            binding_mod.resolve(ctx.backend(), explicit=arguments["softwarePath"],
+                                kind=verb.software_kind, project=ctx.project)
         tool = registry.resolve_tool(verb, _roster(ctx))
         if tool is None:
             raise SystemExit(fail(ctx, verb.key, ToolError(
@@ -956,6 +956,8 @@ def apply_proposal(ctx: Cli, proposal: str, apply: bool, confirm_online: bool,
             if any(isinstance(v, str) and "{softwarePath}" in v for v in arguments.values()):
                 arguments = {k: (ensure_software(ctx, plc=plc, explicit=software)
                                  if v == "{softwarePath}" else v) for k, v in arguments.items()}
+            if "softwarePath" in arguments:
+                binding_mod.validate_software_argument(ctx.backend(), arguments["softwarePath"], project=ctx.project)
             gates.enforce(tool=op["tool"], level=level, apply=True,
                           confirm_online=confirm_online,
                           confirm_hardware=confirm_hardware, target=op.get("target"),
@@ -1273,7 +1275,7 @@ def change_plan(ctx: Cli, project_path: str, software: str | None, plc: str | No
 
     # Resolver softwarePath
     backend = ctx.backend()
-    sw = software or ensure_software(ctx, plc=plc, explicit=None, kind="plc")
+    sw = ensure_software(ctx, plc=plc, explicit=software, kind="plc")
 
     # Crear motor y inspeccionar
     reg_path = Path(__file__).resolve().parent / "capabilities.json"
@@ -1464,7 +1466,7 @@ def change_verify(ctx: Cli, block_path: str, software: str | None, plc: str | No
     started = begin(ctx)
 
     backend = ctx.backend()
-    sw = software or ensure_software(ctx, plc=plc, explicit=None, kind="plc")
+    sw = ensure_software(ctx, plc=plc, explicit=software, kind="plc")
 
     result = backend.call_tool("GetBlockSource", {
         "softwarePath": sw,

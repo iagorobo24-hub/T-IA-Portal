@@ -4,6 +4,8 @@
 
 [Índice por perfiles](README.md) · [README principal](../README.md) · [Acta D3](auditoria-documental/D3.md)
 
+> **Actualización de alcance:** la CLI está incluida en el checkout actual, no solo en la rama examinada en D3. Empieza por el [ejemplo MOCK aislado](../50-examples/portfolio-mock/README.md); su previsualización no ejecuta cambios. Las observaciones D3/C2 siguientes son históricas, no certifican el estado actual. No pasar a auto/stdio/daemon ni a TIA real para este recorrido.
+
 ## 1. Escoge tu objetivo
 
 | Recorrido | Requisitos externos | Resultado verificable | Límite |

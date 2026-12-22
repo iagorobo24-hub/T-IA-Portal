@@ -32,6 +32,7 @@ from .errors import GateBlocked, NotFoundError, TiaCliError, ToolError, Transpor
 from .proposal import EngineeringProposal, ProposedChange
 from .registry import load as load_registry, tool_level
 from . import gates
+from ..utils import binding as binding_mod
 
 
 def sha256_text(text: str) -> str:
@@ -245,35 +246,11 @@ class OperationEngine:
 
         backend = self.backend
 
-        # Resolver softwarePath si no se proporciona explícitamente
-        if not software_path:
-            # Intentar obtener softwarePath del binding de sesión existente
-            # Si no hay, intentar listar dispositivos
-            try:
-                devices = backend.call_tool("GetDevices", {})
-            except ToolError as exc:
-                raise NotFoundError(
-                    "No se pudo enumerar dispositivos para resolver softwarePath.",
-                    hint="Proporcione --software explícitamente o asegúrese de que el "
-                         "proyecto esté abierto y accesible.",
-                    details={"cause": exc.message},
-                ) from exc
-
-            # Buscar el primer dispositivo PLC con softwarePath
-            candidates = self._find_software_paths(devices)
-            if not candidates:
-                raise NotFoundError(
-                    "No se encontró ningún software PLC en el proyecto.",
-                    hint="Proporcione --software explícitamente.",
-                )
-            if len(candidates) > 1:
-                raise TiaCliError(
-                    f"Se encontraron {len(candidates)} software PLC; especifique --software.",
-                    details={"candidates": candidates},
-                    code="TIA_BINDING_AMBIGUOUS",
-                    exit_code=1,
-                )
-            software_path = candidates[0]
+        # Always verify against the current device roster, even for an explicit path.
+        # A cached or operator-supplied string is not a trusted PLC identity.
+        software_path = binding_mod.resolve(
+            backend, explicit=software_path, kind="plc", project=project_path,
+        )["softwarePath"]
 
         # Leer bloques del proyecto
         blocks_result = backend.call_tool("GetBlocks", {"softwarePath": software_path})

@@ -45,7 +45,7 @@ def test_tree_returns_real_paths():
     result = run("--json", "--transport", "mock", "tree")
     assert result.exit_code == 0
     data = payload(result)["data"]
-    assert data["tree"]["name"] == "Project_RocaRoibas"
+    assert data["tree"]["name"] == "Project_Demo"
     assert any(child["path"] == "PLC_1" for child in data["tree"]["children"])
 
 
@@ -113,7 +113,7 @@ def test_stdio_transport_talks_jsonrpc_to_a_subprocess():
     result = run("--json", "--transport", "stdio", "--server-cmd", sys.executable,
                  "--server-arg", str(MOCK_SERVER), "tree")
     assert result.exit_code == 0, result.output
-    assert payload(result)["data"]["tree"]["name"] == "Project_RocaRoibas"
+    assert payload(result)["data"]["tree"]["name"] == "Project_Demo"
 
 
 def test_stdio_tools_roster_and_schema():

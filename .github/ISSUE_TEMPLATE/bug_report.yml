@@ -1,0 +1,30 @@
+name: Bug report (synthetic reproduction)
+description: Report a reproducible offline or mock issue
+body:
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal synthetic reproduction
+      description: No client projects, real PLC data, private paths, credentials or safety information.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Observed result and version
+      description: Specify MOCK/offline versus native, sanitized exit code and error.
+    validations:
+      required: true
+  - type: checkboxes
+    id: acknowledgement
+    attributes:
+      label: Data and safety
+      options:
+        - label: I have not included private or production installation data.
+          required: true

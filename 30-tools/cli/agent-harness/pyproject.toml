@@ -26,4 +26,5 @@ packages = [
 ]
 
 [tool.setuptools.package-data]
+"cli_anything.tia" = ["capabilities.json"]
 "cli_anything.tia.skills" = ["SKILL.md"]
