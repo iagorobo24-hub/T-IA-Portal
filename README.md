@@ -10,6 +10,7 @@
 ![PowerShell](https://img.shields.io/badge/scripts-PowerShell-5391FE?logo=powershell&logoColor=white)
 ![Licencia](https://img.shields.io/badge/licencia-MIT-green)
 ![Estado](https://img.shields.io/badge/estado-en%20construcci%C3%B3n-F5A623)
+[![CI](https://github.com/iagorobo24-hub/T-IA-Portal/actions/workflows/ci.yml/badge.svg)](https://github.com/iagorobo24-hub/T-IA-Portal/actions/workflows/ci.yml)
 
 **Un espacio de trabajo para que un agente de IA (Claude Code, Codex, OpenCode, Cursor...) opere Siemens TIA Portal**
 con conocimiento del dominio, estándares de ingeniería y reglas duras de seguridad, a través de servidores MCP y la API Openness.
@@ -81,7 +82,7 @@ Resumen de informes fechados, no una prueba live repetida en DOC-V2 D1. La fuent
 | HMI (WinCC Unified/Comfort): recetas y aceptación | 🟡 | Unified PC Runtime V20 figura instalado (registro Windows, 2026-11-12), pero no se ha acreditado aceptación funcional de la HMI en runtime. |
 | Aceptación global (`accepted`) | 🚧 | Sigue en `false`: **PA-1 está cumplido** (proyecto `DEMO-Cinta01` creado desde un spec, 0/0, `Check-TiaStandards` con código 0, y la pregunta de trazabilidad respondida con referencias reales — ADR-016), pero **no consta aceptación documentada de la simulación HMI** y la simulación HMI sigue siendo el hueco de R13, R14 y R20. Para el alcance **offline de release**, `accepted` sigue en `false` por [R21](10-kb/20-recetas/R21-preflight-offline-release.md): falta el paquete de fixtures golden de la release del servidor, que no se puede generar aquí sin fabricarlo (ver la receta). |
 | Compatibilidad con TIA Portal V21 | 🚧 | Receta de compilación escrita, sin verificar (ADR-014). |
-| CI en GitHub Actions | 🟡 | El estado descrito el 2026-10-22 es histórico. DOC-V2 D1 no ha comprobado la CI remota actual; revisar los checks actuales antes de atribuirles estado verde. |
+| CI en GitHub Actions | ✅ | La CI programada de `main` está en verde. Última ejecución comprobada: [run 50832246103](https://github.com/iagorobo24-hub/T-IA-Portal/actions/runs/50832246103) (2026-12-21, commit `f93b3c6`). Las ejecuciones diarias del 10 al 21 de diciembre de 2026 también terminaron en `success`. Esto acredita los checks de workspace en GitHub Actions, no TIA live ni aceptación industrial. |
 
 ✅ probado · 🟡 implementado, pendiente de validar · 🚧 en construcción.
 
