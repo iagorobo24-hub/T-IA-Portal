@@ -30,7 +30,7 @@ ficha de un repositorio sin licencia es una nota crítica, no una redistribució
 1. **Historial público.** El commit `a7aba0a` retiró del índice el código y los binarios de
    `npatel-*` y `orsin-*`, pero siguen en el historial de git de un repositorio público.
    Reescribir el historial, o aceptar el riesgo, es decisión de Iago.
-2. **ADR-005 dice otra cosa.** Afirma que los proyectos de npatel y Orsin «son MIT»; la API de GitHub no devuelve licencia para ninguno de los dos. Se ha seguido el dato de la API, que coincide con `NOTICE-THIRD-PARTY.md`. El ADR no se ha editado.
+2. **ADR-005.** El 2026-12-22 se corrigió la afirmación de que los proyectos de npatel y Orsin «son MIT». El ADR vigente coincide con esta revisión y con `NOTICE-THIRD-PARTY.md`: los repositorios de origen no declaran licencia.
 3. **Contenido de Roca.** Búsqueda de «roca» y «roibas» en los ficheros versionados: sin
    resultados. El único rastro es el nombre del repositorio remoto (`T-IA-Portal-RocaRoibas`).
    D-IAGO-08 sigue abierta; mientras tanto nada de Roca entra aquí.
