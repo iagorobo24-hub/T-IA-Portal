@@ -9,7 +9,7 @@ END_DATA_BLOCK
 ORGANIZATION_BLOCK "Main"
 { S7_Optimized_Access := 'TRUE' }
 VERSION : 0.1
-AUTHOR : JMellid
+AUTHOR : 'Iago Duran'
 FAMILY : Drives
 //==============================================================================
 // OB ciclico de la cinta DEMO-Cinta01.

@@ -136,7 +136,7 @@ Ejecutadas con `Investigate-TiaSclHeaderPersistence.ps1` sobre copia desechable 
 | Atributo | Delta | Estado | `liveText` contiene valor propuesto | `SaveProject` | Observación |
 |---|---|---|---|---|---|
 | `VERSION` | `0.1 → 0.99` | `BLOCKED` | - | No | Veto local ya existente. |
-| `AUTHOR` | `JMellid → E2EProbe` | `APPLIED_CONTENT_MISMATCH` | False | No | Openness ignora `AUTHOR`. Gate bloquea guardado. |
+| `AUTHOR` | `(autor anterior) → E2EProbe` | `APPLIED_CONTENT_MISMATCH` | False | No | Openness ignora `AUTHOR`. Gate bloquea guardado. |
 | `FAMILY` | `Drives → E2EProbe` | `APPLIED_CONTENT_MISMATCH` | False | No | Openness ignora `FAMILY`. Gate bloquea guardado. |
 | `TITLE` | Añadido (`TITLE : E2EProbe`) | `APPLIED_CONTENT_MISMATCH` | False | No | Openness ignora `TITLE`. Gate bloquea guardado. |
 

@@ -1,7 +1,7 @@
 FUNCTION_BLOCK "FB_SequenceTemplate"
 { S7_Optimized_Access := 'TRUE' }
 VERSION : 0.1
-AUTHOR : JMellid
+AUTHOR : 'Iago Duran'
 FAMILY : Sequence
 //==============================================================================
 // PLANTILLA de secuencia. No se usa tal cual: se copia y se rellenan los pasos.

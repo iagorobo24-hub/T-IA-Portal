@@ -20,7 +20,7 @@
 FUNCTION_BLOCK "FB_Motor"
 { S7_Optimized_Access := 'TRUE' }
 VERSION : 0.1
-AUTHOR : JMellid
+AUTHOR : 'Iago Duran'
 FAMILY : Drives
 //==============================================================================
 // Control de un motor de marcha/paro con confirmacion y deteccion de fallo.

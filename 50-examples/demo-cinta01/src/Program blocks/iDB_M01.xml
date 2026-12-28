@@ -37,7 +37,7 @@
   </DocumentInfo>
   <SW.Blocks.InstanceDB ID="0">
     <AttributeList>
-      <HeaderAuthor>JMellid</HeaderAuthor>
+      <HeaderAuthor>Iago Duran</HeaderAuthor>
       <HeaderFamily>Drives</HeaderFamily>
       <InstanceOfName>FB_Motor</InstanceOfName>
       <InstanceOfType>FB</InstanceOfType>
